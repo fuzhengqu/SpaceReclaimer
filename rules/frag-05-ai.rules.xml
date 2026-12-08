@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 05：AI Agent 应用缓存清理（新规）。
+  覆盖 Q13 选定的 10 大类：Claude / ChatGPT+Codex / GitHub Copilot / Cursor /
+  Windsurf / Ollama / LM Studio / ComfyUI / SD WebUI / Continue+Cline+Aider。
+  红线：绝不动「模型权重 / 生成作品 / 对话历史 / API Key 与凭据 / 配置文件」。
+  仅清官方或权威来源确认可自动重建的「清洗缓存/日志/临时/更新包」。
+  来源：docs/app-cache-boundaries.md（逐目录判据）。
+  本片段为纯增量。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-05-ai.rules.xml">
+
+  <!-- ===== AI-1 Claude Desktop / Claude Code ===== -->
+
+  <Item Id="ai-claude-desktop-cache" Name="Claude Desktop 缓存与日志" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Claude Desktop（Electron）的 Cache、Code Cache、GPUCache 与 logs；不含 claude_desktop_config.json（MCP/应用配置）。</Description>
+    <Warning>仅清缓存与日志；不影响登录与 MCP 配置。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Claude</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Claude\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Claude\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Claude\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Claude\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="ai-claude-code-log" Name="Claude Code (CLI) 日志" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Claude Code CLI 的诊断日志目录（~/.claude/logs）；不含 .claude.json 与 .claude 下的凭据/设置/项目历史。</Description>
+    <Warning>仅清日志；不影响账号凭据、设置与项目历史。默认勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.claude</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.claude\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-2 ChatGPT Desktop + Codex CLI ===== -->
+
+  <Item Id="ai-chatgpt-desktop-cache" Name="ChatGPT Desktop 缓存与日志" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>ChatGPT Desktop（MSIX 打包）LocalCache 容器内的 Cache / Code Cache / GPUCache / logs；不含登录态容器（EBWebView）。</Description>
+    <Warning>仅清缓存与日志；不影响登录（会话在 OpenAI 云端）。默认不勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_8wekyb3d8bbwe</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_8wekyb3d8bbwe\LocalCache\Roaming\ChatGPT\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_8wekyb3d8bbwe\LocalCache\Roaming\ChatGPT\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_8wekyb3d8bbwe\LocalCache\Roaming\ChatGPT\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_8wekyb3d8bbwe\LocalCache\Roaming\ChatGPT\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="ai-codex-cli-log" Name="Codex CLI 日志（保留凭据与配置）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Codex CLI（~/.codex）下的日志目录；不含 config、auth、sessions（配置与凭据）。</Description>
+    <Warning>仅清 log 子目录；绝不触碰 auth/config/sessions。默认不勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.codex</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\log\" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-3 GitHub Copilot ===== -->
+
+  <Item Id="ai-copilot-log-cache" Name="GitHub Copilot 日志与缓存（保留聊天记录）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Copilot Chat 扩展缓存（globalStorage\github.copilot-chat 下的 cache）与 CLI 诊断日志（~/.copilot/logs）；不含 chatSessions、session-state、state.vscdb。</Description>
+    <Warning>仅清缓存与诊断日志；聊天记录本体与全局状态 DB 不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\User\globalStorage\github.copilot-chat\">
+        <Query>cache</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.copilot\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-4 Cursor ===== -->
+
+  <Item Id="ai-cursor-cache" Name="Cursor 缓存与日志（保留会话与状态）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Cursor（VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User\globalStorage\state.vscdb 与 .cursor 下的会话记录。</Description>
+    <Warning>仅清缓存与日志；聊天历史与编辑器状态不动。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Cursor</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\CachedData\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-5 Windsurf (Codeium / Devin) ===== -->
+
+  <Item Id="ai-windsurf-cache" Name="Windsurf 缓存与日志（绝不触碰 cascade）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Windsurf 的 Cache\Cache_Data、CachedData、CachedExtensions、logs 与图形缓存；绝不触碰 .codeium\windsurf\cascade（对话历史）与 state.vscdb。</Description>
+    <Warning>仅清缓存与日志；对话历史(cascade)与鉴权状态不动。默认不勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Windsurf</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\Cache\Cache_Data\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\CachedData\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\CachedExtensions\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\DawnGraphiteCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\DawnWebGPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Windsurf\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-6 Ollama（绝不触碰模型） ===== -->
+
+  <Item Id="ai-ollama-log" Name="Ollama 日志（绝不触碰模型 blobs/manifests）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Ollama 的历史日志（%LOCALAPPDATA%\Ollama\*.log）；绝不触碰 ~/.ollama\models 下模型权重与清单。</Description>
+    <Warning>仅清日志；删除模型=需重新下载数十 GB，本规则绝不纳入模型目录。默认不勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Ollama</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Ollama\">
+        <Query>*.log</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-7 LM Studio（绝不触碰模型） ===== -->
+
+  <Item Id="ai-lmstudio-cache" Name="LM Studio 缓存与更新包（绝不触碰模型）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>LM Studio 应用状态缓存（%APPDATA%\LM Studio）与已下载的更新安装包（%LOCALAPPDATA%\lm-studio-updater）；绝不触碰 ~/.lmstudio\models。</Description>
+    <Warning>仅清应用缓存与更新包；模型目录不动。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\LM Studio</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\LM Studio\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\lm-studio-updater\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-8 ComfyUI（绝不触碰模型与输出） ===== -->
+
+  <Item Id="ai-comfyui-temp" Name="ComfyUI 预览临时图（绝不触碰模型与作品）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>ComfyUI 的预览临时目录（ComfyUI\temp）；绝不触碰 models（模型）与 output（生成作品）。需手动指定 ComfyUI 安装根。</Description>
+    <Warning>仅清 temp 预览临时图；models 与 output 绝对不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\ComfyUI\ComfyUI\temp\" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\ComfyUI\ComfyUI\temp\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-9 Stable Diffusion WebUI（绝不触碰模型与输出） ===== -->
+
+  <Item Id="ai-sdwebui-temp" Name="Stable Diffusion WebUI 临时与编译缓存（绝不触碰模型与作品）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>SD WebUI（A1111）的 tmp 与 __pycache__ 编译缓存；绝不触碰 models（模型）、outputs（作品）、embeddings。</Description>
+    <Warning>仅清临时与 Python 编译缓存；模型/作品/嵌入不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\stable-diffusion-webui\tmp\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AI-10 Continue.dev / Cline / Aider ===== -->
+
+  <Item Id="ai-continue-cache" Name="Continue.dev 缓存与索引" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Continue 扩展的缓存与索引子目录（~/.continue\index、cache）；不含 config.yaml/json（模型与规则配置）。</Description>
+    <Warning>仅清索引与缓存；config 不动（首次会重建索引）。默认勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.continue</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.continue\">
+        <Query>index</Query>
+        <Query>cache</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="ai-cline-cache" Name="Cline 扩展缓存（保留任务历史与设置）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Cline（saoudrizwan.claude-dev）扩展的 cache 子目录；不含 settings、taskHistory、checkpoints 与 secrets（API Key）。</Description>
+    <Warning>仅清 cache；任务历史/检查点/设置与凭据不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\User\globalStorage\saoudrizwan.claude-dev\cache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="ai-aider-cache" Name="Aider 缓存（保留配置与 API Key）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="AI Agent 应用">
+    <Description>Aider 的版本检查、模型价格、OpenRouter 列表等缓存（~/.aider/caches）与分析状态（analytics.json）；不含 oauth-keys.env / .aider.conf.yml / .env。</Description>
+    <Warning>仅清 caches 与非敏感分析状态；API Key 与配置不动。默认勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.aider</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.aider\caches\" />
+    </Paths>
+  </Item>
+
+</Rules>

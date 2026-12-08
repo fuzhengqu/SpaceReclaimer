@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 04：聊天 / 办公软件 白名单式缓存清理（新规）。
+  红线（最高优先级）：绝不删除聊天记录、接收的文件、办公文档。
+  策略：对每个应用只清「官方/权威来源确认可自动重建的缓存子目录」，
+        聊天记录库(Msg/db)、接收文件(File/FileRecv)、登录态、账号配置一律不纳入。
+  本片段所有 ChatOffice 类目路径强制 CacheOnly="true"（校验器强制）。
+  来源：docs/app-cache-boundaries.md（逐目录判据）。
+  本片段为纯增量。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-04-chat-office.rules.xml">
+
+  <!-- ===== 微信 3.x（旧版） ===== -->
+
+  <Item Id="chat-wechat3-cache" Name="微信 3.x 缓存（不含聊天记录与接收文件）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>微信 3.x 的各类缓存子目录：FileStorage\Cache、FileStorage\Temp、FileStorage\CustomEmotions、FileStorage\cache 按月子目录。</Description>
+    <Warning>仅清缓存；聊天记录(Msg)、接收文件(File)、图片/视频可重新下载。删后重新打开聊天需重新加载媒体。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\WeChat Files\" CacheOnly="true">
+        <Query>FileStorage\Cache</Query>
+        <Query>FileStorage\Temp</Query>
+        <Query>FileStorage\CustomEmotions</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== 微信 4.x（新版） ===== -->
+
+  <Item Id="chat-wechat4-cache" Name="微信 4.x 缓存（不含聊天记录与接收文件）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>微信 4.x（xwechat_files）的 msg\cache 缓存目录；不纳入 msg\file（接收文件）与 db_storage（聊天记录）。</Description>
+    <Warning>仅清缓存；聊天记录(db_storage)、接收文件(msg\file)不动。删后媒体需重新加载。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\xwechat_files\" CacheOnly="true">
+        <Query>msg\cache</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\xwechat\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>log</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== 企业微信 WXWork ===== -->
+
+  <Item Id="chat-wxwork-cache" Name="企业微信缓存（不含核心数据库与微盘文件）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>企业微信的 Cache\File、Cache\Image 文件/图片缓存、WxWorkCefCache 内嵌浏览器缓存、Avator 头像缓存、Emotion 表情缓存、Index 索引缓存。</Description>
+    <Warning>官方口径：文件/图片/语音按月存于 Cache；不纳入 Data（核心数据库）与 WeDrive（微盘文件）。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\WXWork\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>WxWorkCefCache</Query>
+        <Query>Avator</Query>
+        <Query>Emotion</Query>
+        <Query>Index</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== 钉钉 DingTalk ===== -->
+
+  <Item Id="chat-dingtalk-cache" Name="钉钉缓存与日志（不含会话数据库与配置文件）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>钉钉的主缓存(cache)、日志(logs)、CEF 缓存、头像缓存、资源缓存、默认表情；不纳入 config.json / data\*.db / DBFiles / Storage / ImageFiles。</Description>
+    <Warning>仅清缓存与日志；会话数据库与配置不动。删后图片需重新加载。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DingTalk\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DingTalk\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\DingTalk\_63\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\DingTalk\DingTalk_87\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DingTalk\" CacheOnly="true">
+        <Query>AvatarFiles</Query>
+        <Query>resource_cache</Query>
+        <Query>defEmotion</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== 飞书 / Lark ===== -->
+
+  <Item Id="chat-feishu-cache" Name="飞书 / Lark 缓存（不含登录态与本地库）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>飞书 LarkShell 的 Cache、Code Cache、GPUCache、DawnCache、GraphiteDawnCache、blob_storage、Service Worker、ScriptCache；不纳入 Local Storage / Session Storage / IndexedDB / sdk_storage。</Description>
+    <Warning>官方警告：删 Local Storage/IndexedDB 会要求重新登录、可能丢本地草稿——本规则均不纳入。仅清缓存。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\LarkShell\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>DawnCache</Query>
+        <Query>GraphiteDawnCache</Query>
+        <Query>blob_storage</Query>
+        <Query>Service Worker</Query>
+        <Query>ScriptCache</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== QQ (NT 版) ===== -->
+
+  <Item Id="chat-qq-cache" Name="QQ 缓存（不含聊天记录数据库与接收文件）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>QQ NT 的 nt_qq\nt_temp 临时目录、nt_data 下 Pic/Video/File 媒体缓存、Image/Video 缓存、%LOCALAPPDATA%\Tencent\QQ 下 logs/temp；不纳入 nt_db、Msg3.0.db、FileRecv。</Description>
+    <Warning>仅清媒体缓存与日志；聊天记录库(nt_db/Msg3.0.db)与接收文件(FileRecv)绝对不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\Tencent Files\" CacheOnly="true">
+        <Query>nt_qq\nt_temp</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQ\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQ\temp\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Telegram Desktop ===== -->
+
+  <Item Id="chat-telegram-cache" Name="Telegram 媒体缓存（云端可重下）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>Telegram 桌面版 tdata\user_data\cache 与 media_cache 媒体缓存；tdata 内登录会话与索引库不动。</Description>
+    <Warning>仅清媒体缓存；消息文本与登录不受影响，媒体需联网重下。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Telegram Desktop\tdata\user_data\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Telegram Desktop\tdata\user_data\media_cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Discord ===== -->
+
+  <Item Id="chat-discord-cache" Name="Discord 缓存（Electron）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>Discord 的 Cache、Code Cache、GPUCache；不纳入 Local Storage / Session Storage / settings.json。</Description>
+    <Warning>仅清缓存；不影响登录与消息（云端）。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\GPUCache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Slack ===== -->
+
+  <Item Id="chat-slack-cache" Name="Slack 缓存（含常见巨大 Service Worker 缓存）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>Slack 的 Cache\Cache_Data、Service Worker\CacheStorage（常见可达数 GB）、logs、Code Cache、GPUCache；不纳入 Network\Cookies / Local Storage / IndexedDB / storage。</Description>
+    <Warning>仅清缓存与日志；不影响登录与工作区（Cookies/Local Storage 不动）。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\Cache\Cache_Data\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\Service Worker\CacheStorage\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\GPUCache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Microsoft Teams（经典版，新版见 win11 片段） ===== -->
+
+  <Item Id="chat-teams-classic-cache" Name="Microsoft Teams（经典版）缓存与日志" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="聊天办公软件" CacheOnly="true">
+    <Description>经典版 Teams 的 Cache、Code Cache、GPUCache、logs；不纳入 IndexedDB / Local Storage。</Description>
+    <Warning>仅清缓存与日志；不影响登录与消息（云端）。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+</Rules>

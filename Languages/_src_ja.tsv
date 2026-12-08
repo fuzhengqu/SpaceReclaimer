@@ -1,0 +1,172 @@
+baseline-01-winsxs-superseded	#置き換えられた WinSxS コンポーネント	置き換えられたコンポーネントを整理し、コンポーネントストアを縮小します（公式の DISM インターフェースを使用）。	クリーンアップ後は更新プログラムをアンインストールできなくなります。ResetBase モードはシステムのリセットと競合するため、更新プログラムのアンインストールやシステムのリセットが必要な場合はチェックしないでください。
+baseline-02-previous-windows	#以前の Windows インストール	システムのアップグレードやロールバック後に残される Windows.old バックアップです。	削除後は、以前にインストールされていたシステムへロールバックできなくなります。
+baseline-03-old-dismpp	#以前の Dism++ コンポーネント	古いバージョンの Dism++ が使用した残留ファイルです（%0% はこのプログラムのディレクトリを返します）。	古い Dism++ ディレクトリから実行する場合のみ意味があります。古いツールに必要なファイルを削除する可能性があります。
+baseline-04-360se-oldver	#360 Browser 旧バージョンバックアップ	360 Browser が新バージョンへ更新された後に残されるバックアップです（バージョン番号付きディレクトリ）。ロールバック用です。	
+baseline-05-aliwangwang-oldver	#AliWangWang 旧バージョンバックアップ	AliWangWang の更新後にインストールディレクトリに残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-06-aliqintao-oldver	#AliQinTao 旧バージョンバックアップ	AliQinTao の更新後にインストールディレクトリに残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-07-chrome-oldver	#Chrome 旧バージョンバックアップ（Honry 作）	Chrome の更新後にインストールディレクトリに残される旧バージョンバックアップです（バージョンディレクトリ）。ロールバック用です。	
+baseline-08-opera-oldver	#Opera 旧バージョンバックアップ（MS-PC2 作）	Opera の更新後に残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-09-pplive-oldver	#PPLive 旧バージョンバックアップ（He Chao 作）	PPLive の更新後に残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-10-kugou-oldver	#Kugou Music 旧バージョンバックアップ（He Chao 作）	Kugou Music の更新後に残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-11-2345pinyin-oldver	#2345 拼音入力 旧バージョンバックアップ（He Chao 作）	2345 拼音入力の更新後に残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-12-wps-oldver	#WPS 旧バージョンバックアップ（Rambin 作）	WPS Office の更新後に残される旧バージョンバックアップです（バージョンディレクトリ）。	
+baseline-13-system-appx	#組み込み Appx アプリ	すべての組み込み Appx アプリを削除します（ストアから再ダウンロード可能）。	削除後は、ストアから再インストールするまでこれらのアプリを利用できません。
+baseline-14-windows-report	#Windows レポート	クラッシュ時に残されるシステム安定性レポート（WER アップロードディレクトリ）。	削除後はこれらのクラッシュレポートを Microsoft へ送信できなくなります。クラッシュダンプのルールと重複する場合があります。
+baseline-15-windows-event	#Windows イベント	Windows の実行中に生成されるイベントログ（オンライン時は公式の wevtutil インターフェースを使用）。	クリーンアップ後はイベントビューアーの履歴が失われ、フォレンジック証拠に影響する可能性があります。既定ではチェックされません。
+baseline-16-windows-update-record	#Windows Update インストール記録	Windows Update 経由で更新プログラムがインストールされた後に保存される記録（SoftwareDistribution\DataStore）。	削除後は更新履歴が消去されます。Windows Update サービスを一時停止し、公式ルートで処理する必要があります。
+baseline-17-installer-dir	#Installer ディレクトリ	置き換えられた msp パッチを整理し、Installer ディレクトリを縮小します（公式の NCInstallerFolderCleanup を使用）。	（実験的）クリーンアップ後は置き換えられた msp 更新プログラムをアンインストールできなくなります。既定ではチェックされません。
+baseline-18-corrupted-appx	#破損した Appx	破損した Appx を整理します（例：VS の UWP XAML デザイナーが強制削除した後に残される破損パッケージ）。	
+baseline-19-restore-point	#システムの復元ポイント	すべての復元ポイントを削除した後、（システムの復元が有効なら）新しい復元ポイントを作成します。	クリーンアップ後は、以前に作成した復元ポイントを使用できなくなります。
+baseline-20-retail-demo	#小売デモ用オフラインコンテンツ	Windows の小売デモモード用にキャッシュされたオフラインコンテンツです。	
+baseline-21-nuget-cache	#NuGet パッケージキャッシュ	VS で NuGet パッケージを参照する .NET アプリのビルド時に生成されるキャッシュです。	「NuGet による不足パッケージのダウンロードを許可する」がオフの場合、ビルドに失敗することがあります（ネットワークが必要）。
+baseline-22-windows-download-cache	#Windows ダウンロードキャッシュ	Windows が更新プログラムや Metro アプリをダウンロードする間の一時インストールパッケージです（SoftwareDistribution\Download）。	クリーンアップ後は進行中のダウンロードを再開する必要があります。Windows Update サービスを一時停止し、公式ルートで処理する必要があります。
+baseline-23-delivery-optimization	#配信最適化キャッシュ	Windows 更新プログラムや UWP アプリのダウンロード時に配信最適化が生成するキャッシュです。	
+baseline-24-tsclient-cache	#ターミナル サービス クライアント キャッシュ	ターミナル サービス クライアントの実行中に生成されるキャッシュファイルです（リモート デスクトップ接続履歴とお気に入りショートカットを含む）。	クリーンアップ後はリモート デスクトップの接続履歴と保存済みサーバーが消去され、再作成が必要です。既定ではチェックされません。
+baseline-25-xde-cache	#XDE キャッシュファイル	WP 開発中に保存される仮想マシンの状態ファイルです（頻繁なクリーンアップは推奨されません）。	
+baseline-26-pdb-cache	#PDB キャッシュファイル	デバッグ中に作成されるシンボルキャッシュです（%LOCALAPPDATA%\DBG。頻繁なクリーンアップは推奨されません）。	
+baseline-27-net-assembly-cache	#.NET アセンブリキャッシュ（Big Fatty Technician 作）	.NET アプリの実行中に生成されるネイティブコードキャッシュ（NativeImages）と一時ディレクトリです。	クリーンアップ後は .NET アプリの初回実行が遅くなります（イメージが再生成されます）。Temp ディレクトリのみが整理され、生成済みイメージはそのまま残ります。
+baseline-28-vs-trace-debugging	#Visual Studio IntelliTrace（LP 作）	Visual Studio でのデバッグ中に残される IntelliTrace キャッシュです。	
+baseline-29-prefetch	#Windows Prefetch ファイル（Chen g. 作）	次回のプログラム起動を高速化するために使用されます（Prefetch）。	クリーンアップ後はしばらくプログラムの起動がやや遅くなります（再生成されます）。
+baseline-30-thumbnail-cache	#サムネイル キャッシュ	エクスプローラーのサムネイルとアイコンのキャッシュです（現在のユーザー＋すべてのユーザー）。	クリーンアップ後はエクスプローラーを再起動する必要があり、サムネイルが再構築されます。
+baseline-31-wininet-webcache	#WinINet Web キャッシュ	各ユーザーおよびアプリ コンテナー配下の WinINet コンポーネントの Web キャッシュを整理します（既定のディレクトリのみ）。	クリーンアップ後は Web ページがキャッシュを再ダウンロードする必要があります。個々のアプリのオフラインコンテンツに影響する場合があります。既定ではチェックされません。
+baseline-32-wininet-cookies	#WinINet Cookies	各ユーザーおよびアプリ コンテナー配下の WinINet コンポーネントの Cookies を整理します（既定のディレクトリのみ）。	すべての Web サイトのログイン状態が消去され、すべてのサイト／アプリへ再サインインが必要です。既定ではチェックされません。
+baseline-33-package-cache	#Package Cache ディレクトリ	WIX インストーラーのインストール元キャッシュです（孤立した MSI キャッシュは公式ルートで整理）。	クリーンアップ後も WIX ベースのインストーラーは通常どおりアンインストールできます。アップグレード／修復／機能の追加にはネットワークまたはインストールメディアが必要です。
+baseline-34-defender-history	#Windows Defender 保護履歴	Windows Defender の保護履歴です（記録が過剰になると UI がクラッシュすることがあります）。	クリーンアップ後は検疫済みファイルを復元できません。
+baseline-35-webpi-cache	#WebPI キャッシュ	Web Platform Installer のキャッシュです。	
+baseline-36-vs-installer-cache	#Visual Studio 新インストール元キャッシュ	Visual Studio 2017 以降のインストール元キャッシュです。	クリーンアップ後は VS 2017 以降のアップグレード／修復／機能の追加／アンインストールにネットワークが必要です。
+baseline-37-boot-backup	#ブート バックアップ情報	ブート情報の変更後にシステムが作成するバックアップです（ロールバック用）。	削除後はブートの変更をロールバックできなくなります。既定ではチェックされません。
+baseline-38-hardlink-backup	#ハード リンク バックアップ	ハード リンク統合機能が残したバックアップファイルです（）。	削除後はハード リンク統合操作をロールバックできません！
+baseline-39-corel-videostudio	#Corel VideoStudio 素材アーカイブ	VideoStudio の使用中に SmartProxy ディレクトリへ生成される素材アーカイブです。	編集済みの動画がすべて保存されていることを確認してください！
+baseline-40-last-good-config	#前回正常起動時の構成（Stanlazy 作）	PC が最後に正常起動したときの構成のバックアップです（lastgood）。	削除後は「前回正常起動時の構成」を使用して復旧できなくなります。
+baseline-41-winsxs-temp	#WinSxS 一時ファイル	システム更新中に WinSxS 内へ生成される一時ファイルです（ManifestCache/CbsTemp）。	キャッシュと一時ディレクトリのみを整理し、コンポーネントストア自体は破損しません。既定ではチェックされません。
+baseline-42-windows-logs	#Windows ログ（chenyu、YukiSakura 作）	Windows の実行中に生成されるログ、バックアップ、デバッグ残留物です。	クリーンアップ後はこれらのログをフォレンジックに使用できません。既定ではチェックされません。
+baseline-43-temp-files	#一時ファイル	特定のユーザー向けにプログラムが生成する一時ファイルです（%TEMP% およびその他のシステム一時ディレクトリ）。	使用中の一時ファイルはスキップされます。先に実行中のプログラムを終了することを推奨します。
+baseline-44-driver-temp-extract	#一般的なドライバー一時展開ディレクトリ	Intel/AMD/NVIDIA ドライバーのインストール時にシステム ドライブのルートへ残される展開ディレクトリです（AMD/Intel/NVIDIA/Prog）。	最近ドライバーのインストールが行われていないことを確認してください。そうでないとドライバーのインストール／ロールバックに影響する可能性があります。既定ではチェックされません。
+baseline-45-windows-temp-setup	#Windows 一時セットアップファイル	システムのアップグレードやロールバック後に残される一時セットアップファイルです（.~BT/~WS/~LS）。	システムのアップグレードやロールバックが進行中でないことを確認してください。
+baseline-46-qq-temp	#QQ 一時データ	QQ の実行中に生成される一時ファイルとログです（QQ のメッセージ履歴には影響しません）。	
+baseline-47-yy-temp	#YY 一時ファイル	YY の実行中に生成される一時ファイルとログです。	
+baseline-48-tencent-temp-dir	#Tencent ソフトウェア ダウンロード ディレクトリ	Tencent のソフトウェア更新時に %ProgramData%\temp に残される残留物です。	このディレクトリは他のインストーラーが使用する場合があります。使用中のファイルはスキップされます。既定ではチェックされません。
+baseline-49-kunlun-input	#Microsoft 拼音のインストール ファイル	Microsoft 拼音（KunlunInput）のアップグレード プログラムが残したインストール ファイルです。	クリーンアップ後は Microsoft 拼音のアップグレード残留物が削除されます。インストール済みの IME には影響しません。既定ではチェックされません。
+baseline-50-baidu-netdisk-log	#Baidu Netdisk ログ	Baidu Netdisk の実行中に生成されるログファイルです。	クリーンアップ後も Netdisk のファイルには影響せず、ログのみが削除されます。既定ではチェックされません。
+baseline-51-fetion-log	#Fetion ログ	Fetion の実行中に生成されるログです。	クリーンアップ後はログのみが削除され、チャット履歴には影響しません。既定ではチェックされません。
+baseline-52-recycle-bin	#ごみ箱	すべてのボリュームのごみ箱を空にします（ユーザーが手動で削除したファイルが存在します）。	空にすると削除済みファイルを復元できません！既定ではチェックされません。
+baseline-53-crash-dumps	#システムおよびプログラムのクラッシュ dmp ファイル（YukiSakura 作）	ブルー スクリーンやアプリケーションのクラッシュ時に生成される dmp ファイルです。	
+baseline-54-ms-antimalware-files	#Microsoft マルウェア対策の不要ファイル	Microsoft マルウェア対策（WD/MSE/SCEP）の不要ファイルです（LocalCopy/Support など）。	
+baseline-55-vs-settings-logs	#Visual Studio ログ	Visual Studio の使用により生成されるログです（SettingsLogs）。	
+baseline-56-idm-temp	#IDM 一時ファイル（MS-PC2 作）	Internet Download Manager の一時ダウンロードファイルです。	IDM の一時ファイルを整理すると、進行中のダウンロードが最初からやり直しになる場合があります！
+baseline-59-obsolete-drivers	#使用されていないドライバー	未使用のドライバーを削除してドライバー ストアの領域を節約します（公式の pnputil ルートを使用）。	スリム化されたシステムやドライバーを手動管理している環境では、ドライバーの署名問題が発生する場合があります。クリーンアップ前にドライバーはロールバック用にエクスポートされます。既定ではチェックされません。
+baseline-60-obsolete-appx	#使用されていない Appx アプリ	Appx アプリの更新時に残される、古くて未使用のバージョンです。	一部のユーザーから、後で Appx アプリが開けなくなり再インストールが必要になったとの報告があります。既定ではチェックされません。
+baseline-61-installer-patch-cache	#Installer ベースライン キャッシュ	Installer 技術でインストールされたプログラムが生成するベースライン キャッシュです（$）。	Office や VM などのアプリのアンインストールにインストール メディアが必要になる場合があります。公式ルートで処理されます。
+baseline-62-office-install-source	#Office インストール元	Office のインストール後に生成されるインストール元です（MSOCache）。削除しても Office の更新プログラムはインストールできます。	クリーンアップ後はアンインストールできなくなります（アップグレード インストールまたは強制削除のみ）。Office 2007 以前では、削除後に更新プログラムのインストールにも影響します。
+baseline-63-office-c2r-source	#Office 365/2016 インストール元	Office 365/2016 のインストール後に生成されるインストール元です（ClickToRun）。	クリーンアップすると、Office を正常にアンインストールできなくなる場合があります。
+baseline-64-itunes-backup	#Apple iTunes バックアップ	Apple デバイスのバックアップファイルです（連絡先、写真、動画など）。既定ではチェックされません。	今すぐ Apple デバイスを復元する必要がある場合は、これをチェックしないでください！削除するとバックアップを復元できません。
+baseline-65-realtek-audio-cache	#Realtek オーディオ ドライバーのインストール元キャッシュ（YukiSakura 作）	Realtek オーディオ ドライバーのインストール後に残されるインストール元キャッシュです。	この項目は Realtek オーディオ ドライバーのアンインストールに影響する場合があります。
+baseline-66-java-install-cache	#Java インストール元キャッシュ（YukiSakura 作）	Java のインストール後に残されるインストール元キャッシュです（jre バージョン ディレクトリ、installcache、tmpinstall）。	この項目は Java のアンインストールに影響する場合があります。
+baseline-67-intel-driver-cache	#Intel ドライバーのインストール元キャッシュ（YukiSakura 作）	Intel ドライバーのインストール後に残されるインストール元キャッシュです。	この項目は Intel ドライバーのアンインストールに影響する場合があります。
+baseline-68-nvidia-driver-cache	#NVIDIA ドライバーのインストール元キャッシュ（YukiSakura 作）	NVIDIA ドライバーのインストール後に残されるインストール元キャッシュです（Installer2、nvbackend\packages）。	この項目は NVIDIA ドライバーのアンインストールに影響する場合があります。
+baseline-69-nvidia-downloader	#NVIDIA ドライバー インストーラー パッケージ（Ailick 作）	NVIDIA GeForce Experience の更新時に生成されるインストーラー パッケージです。	この項目は NVIDIA ドライバーのアンインストールに影響する場合があります。
+baseline-70-sqlserver-update-cache	#Microsoft SQL Server 更新キャッシュ（Honry、Space Ripper 作）	Microsoft SQL Server のパッチ インストール時に残されるインストール キャッシュとログです。	この項目は予期しない問題を引き起こす可能性があり、VM での破壊的テストが必要です。既定ではチェックされません。
+baseline-71-adobe-acrobat-cache	#Adobe Acrobat インストール元キャッシュ（Honry 作）	Adobe Acrobat のインストール後に残されるインストール キャッシュです（Setup Files）。	この項目を削除すると、Adobe Acrobat を正常にアンインストールできなくなる場合があります！
+baseline-72-avira-temp	#Avira 一時ファイル	Avira の自動アップグレード時に残される一時ファイルとバックアップです。	
+baseline-73-dotnet-install-cache	#Microsoft .NET インストール キャッシュ（Space Ripper 作）	Microsoft .NET のパッチ インストール時に残されるインストール キャッシュです（Multi-Targeting Pack\*\SetupCache）。	この項目は予期しない問題を引き起こす可能性があり、VM での破壊的テストが必要です。既定ではチェックされません。
+win11-eventlog-application	Windows イベント ログ（Application）	「Application」イベント ログの履歴を消去します（公式の wevtutil インターフェースを使用。ログ サービスがスキーマを自動的に維持します）。	消去すると、これらのログの過去のフォレンジック手掛かりが失われます。システムは新しいイベントを通常どおり記録し続けます。既定でチェックされます。
+win11-eventlog-system	Windows イベント ログ（System）	「System」イベント ログの履歴を消去します（公式の wevtutil インターフェースを使用）。	消去すると、これらのログの過去のフォレンジック手掛かりが失われます。システムは新しいイベントを通常どおり記録し続けます。既定でチェックされます。
+win11-eventlog-setup	Windows イベント ログ（Setup）	「Setup」インストール イベント ログの履歴を消去します（公式の wevtutil インターフェースを使用）。	
+win11-livekernel-reports	ライブ カーネル レポート（LiveKernelReports）	システム異常時に生成されるライブ カーネル ダンプとレポートです（System32\LogFiles\LiveKernelReports 内）。	削除後は、該当する障害の診断手掛かりが失われます。既定でチェックされます。
+win11-wer-logs	Windows エラー報告（WER）のキューと履歴	Windows エラー報告のクラッシュ時に生成される、キュー内のレポートと履歴アーカイブです（ProgramData\Microsoft\Windows\WER）。	削除後はクラッシュ レポートの診断手掛かりが失われます。既定でチェックされます。
+win11-user-temp	現在のユーザーの一時ファイル（%TEMP%）	現在のユーザーの一時ディレクトリにある安全に削除可能な一時ファイルです（使用中のファイルは自動的にスキップされます）。	実行中のプログラムが保持している一時ファイルはスキップされます。実行中のプログラムには影響しません。既定でチェックされます。
+win11-system-temp	システム一時ファイル（Windows\Temp）	システム レベルの一時ディレクトリにある安全に削除可能なファイルです（使用中のファイルは自動的にスキップされます）。	管理者権限が必要です。システムが保持しているファイルはスキップされます。既定でチェックされます。
+win11-font-cache	システム フォント キャッシュ	フォント描画により生成されるフォント キャッシュです（FNTCACHE.DAT と FontCache サービスのキャッシュ）。削除後は自動的に再構築されます。	削除後は最初のフォント アクセスがやや遅くなりますが、その後自動的に再構築されます。既定でチェックされます。
+win11-icon-cache	アイコンとサムネイルのキャッシュ（エクスプローラー）	エクスプローラーが生成するアイコンとサムネイルのキャッシュです（iconcache / thumbcache）。削除後は自動的に再構築されます。	削除後は最初のフォルダーのサムネイル表示がやや遅くなりますが、その後自動的に再構築されます。既定でチェックされます。
+win11-inetcache	インターネット一時ファイル（INetCache）	IE およびシステム コンポーネントが共有するインターネット一時ファイル キャッシュです（INetCache）。削除後は自動的に再構築されます。	削除後は一部のページ／コンポーネントの初回読み込みがやや遅くなりますが、その後自動的に再構築されます。既定でチェックされます。
+win11-inetcookies	インターネット Cookies（INetCookies）	システム コンポーネントが共有するインターネット Cookies です（INetCookies）。削除すると一部サイト／コンポーネントのログイン状態が失われます。	削除後は一部の Web サイトおよび UWP コンポーネントのログイン状態が失われ、再サインインが必要です。既定ではチェックされません。
+win11-crashdumps	クラッシュ ダンプ（CrashDumps / Minidump）	ユーザー レベルおよびシステム レベルのプログラム クラッシュ ダンプ ファイルです（CrashDumps、Minidump、MEMORY.DMP）。	削除後は、該当するクラッシュの診断手掛かりが失われます。既定でチェックされます。
+win11-prefetch	Prefetch ファイル	頻繁に使用するプログラムの起動を高速化するシステムのプリフェッチ キャッシュです（Prefetch）。削除後は自動的に再構築されます。	削除後はしばらくプログラムの起動がやや遅くなりますが、システムが自動的に再構築します。既定ではチェックされません。
+win11-dxshadercache	DirectX シェーダー キャッシュ	DirectX のシェーダー コンパイル キャッシュです（D3DSCache）。削除後はゲーム／グラフィックス アプリが初回実行時に再コンパイルします。	削除後はグラフィックス アプリが初回実行時にシェーダーを再コンパイルしますが、その後自動的に再構築されます。既定でチェックされます。
+win11-delivery-optimization	配信最適化ファイル キャッシュ	Windows Update／Microsoft Store 向けの配信最適化のピア配信キャッシュです。	削除後は配信最適化が更新プログラムの断片を再キャッシュします。更新機能には影響しません。既定でチェックされます。
+win11-windowscache-downloads	Windows ストア ダウンロード キャッシュ	Microsoft Store アプリのダウンロードのローカル キャッシュです。	削除後はアプリの再インストール／更新時に再ダウンロードします。インストール済みアプリには影響しません。既定でチェックされます。
+win11-windows-update-log	Windows 更新ログ	Windows 更新の履歴ログ ファイルです（WindowsUpdate.log など）。	削除後も更新機能および新しいログには影響しません。既定でチェックされます。
+win11-wsl-log	WSL／コンテナーのログと一時ファイル	WSL 実行ログ（%LOCALAPPDATA%\Temp 配下の wsl ログ）と Docker コンテナーの一時生成物です。	ログと一時ファイルのみを整理します。WSL ディストリビューションとそのユーザー データには影響しません。既定ではチェックされません。
+win11-vss-shadow-old	最新の復元ポイントを残して古いものを削除	vssadmin を使用して、最新以外の古い復元ポイント／ボリューム シャドウ コピーを削除し、復旧能力のために最新のものを保持します。	削除後は以前のシステム状態へ復旧できません。最新の復元ポイントは保持されます。既定ではチェックされません。
+win11-component-store-quick	コンポーネント ストアのクリーンアップ（ベースラインをリセットしない）	ベースラインをリセットせずに置き換えられたコンポーネントを整理し、更新プログラムをアンインストールする能力を維持します（DISM /StartComponentCleanup）。	管理者権限が必要です。「ベースラインをリセット」より保守的ですが、整理できる量は少なくなります。既定ではチェックされません。
+win11-appx-cleanup	Microsoft Store アプリの旧バージョン	Microsoft Store アプリの更新時に残される旧バージョン パッケージを削除します。	まれにアプリの再インストールが必要になる場合があります（DISM /Remove-AppxPackage family）。既定ではチェックされません。
+win11-recyclebin	ごみ箱を空にする	すべてのボリュームのごみ箱の内容を空にします（公式の Shell インターフェースを使用）。	ごみ箱内のファイルは完全に削除され、復元できません。既定ではチェックされません。
+win11-explorer-thumbnail-db	エクスプローラーのサムネイル データベース（thumbs.db）	フォルダー内にキャッシュされた、劣化したサムネイル データベースです（thumbs.db）。システムが自動的に再構築します。	削除後は該当するフォルダーへ入る際のサムネイル再構築がやや遅くなります。既定でチェックされます。
+win11-onedrive-log	OneDrive のログとキャッシュ	OneDrive の同期により生成されるログとローカル キャッシュです（同期対象ファイル自体は含みません）。	削除後は OneDrive がキャッシュを再構築します。クラウドおよびローカルの同期ファイルには影響しません。既定でチェックされます。
+win11-teams-new-cache	新しい Teams のキャッシュとログ	新しい Teams（MSIX パッケージ版）のパッケージ コンテナー内のキャッシュとログです（ログイン状態とメッセージ本文は含みません）。	削除後は Teams がキャッシュを再構築します。ログインおよび（クラウド上の）メッセージ履歴には影響しません。既定でチェックされます。
+tp-chrome-cache	Chrome キャッシュ	各 Chrome プロファイルのキャッシュ、コード キャッシュ、GPU キャッシュ、Service Worker キャッシュです（Cookies／履歴／パスワードは含みません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。ログインとブックマークには影響しません。既定でチェックされます。
+tp-edge-cache	Microsoft Edge キャッシュ	各 Edge プロファイルのキャッシュ、コード キャッシュ、GPU キャッシュです（Cookies／履歴／パスワードは含みません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。ログインとお気に入りには影響しません。既定でチェックされます。
+tp-firefox-cache	Firefox ディスク キャッシュ	Firefox のローカル ディスク キャッシュです（cache2）。Cookies／パスワード／履歴は含みません（これらは Roaming プロファイル内にあり、整理されません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。ログインとブックマークには影響しません。既定でチェックされます。
+tp-brave-cache	Brave ブラウザー キャッシュ	各 Brave プロファイルのキャッシュ、コード キャッシュ、GPU キャッシュです（Cookies／履歴／パスワードは含みません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。ログインとブックマークには影響しません。既定でチェックされます。
+tp-360se-cache	360 セキュア ブラウザー キャッシュ	360 セキュア ブラウザーの Web キャッシュと GPU キャッシュです（アカウントとお気に入りは含みません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。既定でチェックされます。
+tp-firefox-js-cache	Firefox 起動キャッシュ（startupCache）	Firefox の JS 起動キャッシュです（startupCache）。削除後は自動的に再構築されます。	削除後は次回の Firefox 起動時に再構築がやや遅くなります。既定でチェックされます。
+tp-thunder-cache	Thunder ダウンロード キャッシュとログ	Thunder のダウンロード一時キャッシュ、ブラウザー コア キャッシュ、ログです（ダウンロード済みファイルは含みません）。	削除後は進行中のダウンロードに再検証が必要になる場合があります。完了済みのダウンロードには影響しません。既定でチェックされます。
+tp-baidu-netdisk-cache	Baidu Netdisk キャッシュとログ	Baidu Netdisk のコア履歴、転送キャッシュ、ブラウザー コア キャッシュです（ユーザー データとダウンロード済みファイルは含みません）。	削除後は履歴が失われます。ダウンロード済みファイルとアカウントには影響しません。既定でチェックされます。
+tp-quark-cache	Quark ブラウザー／Netdisk キャッシュ	Quark PC クライアントの Web キャッシュ、GPU キャッシュ、ログです（アカウントとお気に入りは含みません）。	削除後は Web ページの初回読み込み時にキャッシュの再構築がやや遅くなります。既定でチェックされます。
+tp-aliyunpan-cache	Aliyun Drive キャッシュとログ	Aliyun Drive クライアントの転送キャッシュ、コア キャッシュ、ログです（ダウンロード済みファイルとアカウントは含みません）。	削除後もダウンロード済みファイルとアカウントには影響しません。既定でチェックされます。
+tp-wechat-pc-toolbox-log	WeChat DevTools キャッシュ	WeChat DevTools（ide）のコンパイル キャッシュとログです（ミニプログラムのプロジェクト ソースには影響しません）。	削除後はプロジェクトを初めて開く際のキャッシュ再構築がやや遅くなります。既定でチェックされます。
+tp-potplayer-cache	PotPlayer キャッシュと字幕一時ファイル	PotPlayer のサムネイル キャッシュと一時字幕ファイルです（再生履歴設定は含みません）。	削除後は次回の再生時にサムネイル キャッシュが再構築されます。既定でチェックされます。
+tp-vlc-cache	VLC メディア プレーヤー キャッシュ	VLC のメディア ライブラリ キャッシュとネットワーク ストリーム キャッシュです（最近の再生履歴は含みません）。	削除後は次回の初回起動時にメディア キャッシュが再構築されます。既定でチェックされます。
+tp-qqmusic-cache	QQ Music キャッシュ	各 QQ Music プロファイルの楽曲キャッシュと一時ダウンロードです（ローカル ディスクへダウンロードした楽曲とプレイリストは含みません）。	削除後は再再生時に再キャッシュされます（ネットワークが必要）。既定でチェックされます。
+tp-neteasemusic-cache	NetEase Cloud Music キャッシュ	各 NetEase Cloud Music プロファイルの再生キャッシュと画像キャッシュです（ダウンロード済み楽曲とプレイリストは含みません）。	削除後は再再生時に再キャッシュされます（ネットワークが必要）。既定でチェックされます。
+tp-kuwo-cache	Kuwo Music キャッシュ	Kuwo Music の再生キャッシュとログです（ダウンロード済み楽曲は含みません）。	削除後は再再生時に再キャッシュされます（ネットワークが必要）。既定でチェックされます。
+tp-iqiyi-cache	iQIYI／Youku／Tencent Video キャッシュ	主要な動画クライアントのオンライン再生キャッシュとログです（キャッシュ済みオフライン動画は含みません）。	削除後はオンライン動画の再再生時に再キャッシュされます。ダウンロード済みオフライン動画には影響しません。既定でチェックされます。
+tp-adobe-acr-cache	Adobe 共通キャッシュ（Common Media Cache）	Adobe 製品が共有するメディア キャッシュです（Common Media Cache Files）。削除後は自動的に再構築されます。	削除後はプロジェクトを開く際にメディア キャッシュが再生成され、初回は遅くなります。プロジェクト ファイルには影響しません。既定でチェックされます。
+tp-jetbrains-cache	JetBrains IDE キャッシュとログ	IntelliJ IDEA／PyCharm／WebStorm などのインデックス キャッシュ、コンパイル一時ファイル、ログです（プロジェクト ソースと設定は含みません）。	削除後はプロジェクトを初めて開く際にインデックスを再構築するため遅くなります。プロジェクト ファイルと設定には影響しません。既定でチェックされます。
+tp-vscode-cache	VS Code／Cursor エディター キャッシュ	VS Code／Cursor の Electron キャッシュ、コード キャッシュ、GPU キャッシュです（ユーザー設定と拡張機能データは含みません）。	削除後は初回起動時のキャッシュ再構築がやや遅くなります。ユーザー設定とワークスペース データには影響しません。既定でチェックされます。
+tp-qqpinyin-cache	QQ 拼音／Sogou IME キャッシュ	IME の辞書ダウンロード キャッシュとログです（ユーザー辞書と設定は含みません）。	削除後もユーザー辞書と設定には影響しません。既定でチェックされます。
+tp-wps-cache	WPS Office キャッシュとログ	WPS Office のクラウド同期キャッシュ、一時ファイル、ログです（ローカル文書とアカウントは含みません）。	削除後もローカル文書とアカウントには影響しません。クラウド文書は初回オープン時に再同期されます。既定でチェックされます。
+tp-office-cache	Microsoft Office キャッシュと一時ファイル	Microsoft Office のドキュメント キャッシュ（OfficeFileCache）、一時ファイル、ログです（文書本体は含みません）。	削除後も文書本体には影響しません。クラウド文書は初回オープン時に再ダウンロードされます。既定でチェックされます。
+tp-adobe-reader-cache	Adobe Reader／Acrobat キャッシュ	Adobe Reader のローカル キャッシュとログです（開いた文書と最近使った一覧は含みません）。	削除後は初回オープン時の再構築がやや遅くなります。既定でチェックされます。
+tp-7zip-temp	7-Zip／WinRAR 展開一時ファイル	ユーザー一時ディレクトリにあるアーカイバーの展開一時生成物です（_7z／Rar$ 接頭辞。通常は自動整理されますが、これは安全網です）。	展開が進行中の場合は、該当する一時ファイルがスキップされます。既定でチェックされます。
+tp-steam-cache	Steam クライアント キャッシュとログ	Steam クライアントの HTTP キャッシュ、Web キャッシュ、ログです（ゲーム本体とダウンロード キャッシュは含みません）。	削除後は Steam の初回起動時のキャッシュ再構築がやや遅くなります。インストール済みゲームには影響しません。既定でチェックされます。
+tp-epic-cache	Epic Games Launcher キャッシュとログ	Epic Games Launcher の Web キャッシュとログです（ゲーム本体は含みません）。	削除後は初回起動時のキャッシュ再構築がやや遅くなります。インストール済みゲームには影響しません。既定でチェックされます。
+tp-battle-net-cache	Battle.net キャッシュとログ	Blizzard Battle.net クライアントの Web キャッシュとログです（ゲーム本体は含みません）。	削除後は初回起動時のキャッシュ再構築がやや遅くなります。既定でチェックされます。
+tp-wegame-cache	WeGame キャッシュとログ	Tencent WeGame の Web キャッシュとログです（ゲーム本体とアカウントは含みません）。	削除後は初回起動時のキャッシュ再構築がやや遅くなります。既定でチェックされます。
+tp-driver-tool-log	ドライバー ツール ログ（DriverGenius／DriverLife／Ludashi）	主要なドライバー／ハードウェア ツールが生成する履歴とダウンロード キャッシュです（インストール済みドライバーは含みません）。	削除後もインストール済みドライバーとハードウェア状態には影響しません。既定でチェックされます。
+tp-ccleaner-log	システム クリーナー ログ（CCleaner など）	CCleaner／Wise Care などのクリーナー自身が生成するログとバックアップです（作成した復元ポイントは含みません）。	削除後もシステム状態には影響しません。既定でチェックされます。
+tp-runtime-temp	サードパーティ ランタイム一時ディレクトリ	ローカル一時ディレクトリにある一般的なサードパーティ ランタイム（Tencent／NetEase／Java Web Start など）のキャッシュ生成物です。	実行中のプログラムが保持している一時ファイルはスキップされます。既定でチェックされます。
+tp-dingtalk-cef-cache	DingTalk CEF コア キャッシュとログ	DingTalk の組み込みブラウザー コア（CEF）のキャッシュとログです（チャット履歴とファイルは含みません。チャットは別のフラグメントで処理されます）。	削除後は DingTalk の組み込みページの初回読み込みがやや遅くなります。チャット履歴には影響しません。既定でチェックされます。
+tp-teams-classic-cache	Microsoft Teams（クラシック）キャッシュとログ	クラシック Teams の Electron キャッシュ、コード キャッシュ、ログです（ログイン状態とストレージは含みません）。	削除後は初回起動時のキャッシュ再構築がやや遅くなります。ログイン状態には影響しません。既定でチェックされます。
+tp-zoom-cache	Zoom キャッシュとログ	Zoom のローカル キャッシュ、一時ファイル、ログです（録画とログイン状態は含みません）。	削除後も録画とログインには影響しません。既定でチェックされます。
+chat-wechat3-cache	WeChat 3.x キャッシュ（チャット履歴と受信ファイルを除く）	WeChat 3.x のキャッシュ サブディレクトリ：FileStorage\Cache、FileStorage\Temp、FileStorage\CustomEmotions、および FileStorage\cache の月次サブディレクトリです。	キャッシュのみを整理します。チャット履歴（Msg）と受信ファイル（File）はそのまま残り、画像／動画は再ダウンロード可能です。その後、チャットを開き直すとメディアが再読み込みされます。既定ではチェックされません。
+chat-wechat4-cache	WeChat 4.x キャッシュ（チャット履歴と受信ファイルを除く）	WeChat 4.x（xwechat_files）の msg\cache キャッシュ ディレクトリです。msg\file（受信ファイル）と db_storage（チャット履歴）は含みません。	キャッシュのみを整理します。チャット履歴（db_storage）と受信ファイル（msg\file）はそのまま残ります。その後メディアが再読み込みされます。既定ではチェックされません。
+chat-wxwork-cache	WeCom キャッシュ（コア データベースと WeDrive ファイルを除く）	WeCom の Cache\File、Cache\Image のファイル／画像キャッシュ、WxWorkCefCache 組み込みブラウザー キャッシュ、Avatar キャッシュ、Emotion キャッシュ、Index キャッシュです。	公式の範囲：ファイル／画像／音声は月ごとに Cache へ保存されます。Data（コア データベース）と WeDrive（ドライブ ファイル）は含みません。既定ではチェックされません。
+chat-dingtalk-cache	DingTalk キャッシュとログ（会話 DB と構成を除く）	DingTalk のメイン キャッシュ、ログ、CEF キャッシュ、Avatar キャッシュ、リソース キャッシュ、既定の絵文字です。config.json／data\*.db／DBFiles／Storage／ImageFiles は含みません。	キャッシュとログのみを整理します。会話 DB と構成はそのまま残ります。その後画像が再読み込みされます。既定ではチェックされません。
+chat-feishu-cache	Feishu／Lark キャッシュ（ログイン状態とローカル DB を除く）	Feishu LarkShell の Cache、Code Cache、GPUCache、DawnCache、GraphiteDawnCache、blob_storage、Service Worker、ScriptCache です。Local Storage／Session Storage／IndexedDB／sdk_storage は含みません。	公式の警告：Local Storage／IndexedDB を削除すると再ログインが必要になり、ローカル下書きを失う場合があります。いずれも対象に含まれていません。キャッシュのみを整理します。既定ではチェックされません。
+chat-qq-cache	QQ キャッシュ（チャット履歴 DB と受信ファイルを除く）	QQ NT の nt_qq\nt_temp 一時ディレクトリ、nt_data 配下の Pic／Video／File メディア キャッシュ、Image／Video キャッシュ、%LOCALAPPDATA%\Tencent\QQ 配下のログ／一時ファイルです。nt_db／Msg3.0.db／FileRecv は含みません。	メディア キャッシュとログのみを整理します。チャット履歴 DB（nt_db／Msg3.0.db）と受信ファイル（FileRecv）には一切触れません。既定ではチェックされません。
+chat-telegram-cache	Telegram メディア キャッシュ（クラウドから再ダウンロード可能）	Telegram Desktop の tdata\user_data\cache と media_cache です。tdata 内のログイン セッションとインデックス DB はそのまま残ります。	メディア キャッシュのみを整理します。メッセージ本文とログインには影響せず、メディアはオンラインで再ダウンロードされます。既定ではチェックされません。
+chat-discord-cache	Discord キャッシュ（Electron）	Discord の Cache、Code Cache、GPUCache です。Local Storage／Session Storage／settings.json は含みません。	キャッシュのみを整理します。ログインと（クラウド上の）メッセージには影響しません。既定ではチェックされません。
+chat-slack-cache	Slack キャッシュ（大容量の Service Worker キャッシュを含む）	Slack の Cache\Cache_Data、Service Worker\CacheStorage（しばしば数 GB）、ログ、Code Cache、GPUCache です。Network\Cookies／Local Storage／IndexedDB／storage は含みません。	キャッシュとログのみを整理します。ログインとワークスペースには影響しません（Cookies／Local Storage はそのままです）。既定ではチェックされません。
+chat-teams-classic-cache	Microsoft Teams（クラシック）キャッシュとログ	クラシック Teams の Cache、Code Cache、GPUCache、ログです。IndexedDB／Local Storage は含みません。	キャッシュとログのみを整理します。ログインと（クラウド上の）メッセージには影響しません。既定ではチェックされません。
+ai-claude-desktop-cache	Claude Desktop キャッシュとログ	Claude Desktop（Electron）の Cache、Code Cache、GPUCache、ログです。claude_desktop_config.json（MCP／アプリ設定）は含みません。	キャッシュとログのみを整理します。ログインと MCP 設定には影響しません。既定でチェックされます。
+ai-claude-code-log	Claude Code（CLI）ログ	Claude Code CLI の診断ログ ディレクトリです（~/.claude/logs）。.claude.json および .claude 配下の資格情報／設定／プロジェクト履歴は含みません。	ログのみを整理します。アカウント資格情報、設定、プロジェクト履歴には影響しません。既定でチェックされます。
+ai-chatgpt-desktop-cache	ChatGPT Desktop キャッシュとログ	ChatGPT Desktop（MSIX パッケージ版）の LocalCache コンテナー内の Cache／Code Cache／GPUCache／ログです。ログイン状態のコンテナー（EBWebView）は含みません。	キャッシュとログのみを整理します。ログイン（セッションは OpenAI クラウド上）には影響しません。既定ではチェックされません。
+ai-codex-cli-log	Codex CLI ログ（資格情報と設定を保持）	Codex CLI（~/.codex）配下のログ ディレクトリです。config、auth、sessions（設定と資格情報）は含みません。	ログ サブディレクトリのみを整理します。auth／config／sessions には一切触れません。既定ではチェックされません。
+ai-copilot-log-cache	GitHub Copilot のログとキャッシュ（チャット履歴を保持）	Copilot Chat 拡張機能のキャッシュ（globalStorage\github.copilot-chat 配下の cache）と CLI 診断ログ（~/.copilot/logs）です。chatSessions、session-state、state.vscdb は含みません。	キャッシュと診断ログのみを整理します。チャット履歴自体とグローバル状態 DB はそのまま残ります。既定ではチェックされません。
+ai-cursor-cache	Cursor キャッシュとログ（セッションと状態を保持）	Cursor（VS Code 派生版）の Cache、CachedData、Code Cache、GPUCache、ログです。User\globalStorage\state.vscdb と .cursor 配下のセッション記録は含みません。	キャッシュとログのみを整理します。チャット履歴とエディター状態はそのまま残ります。既定でチェックされます。
+ai-windsurf-cache	Windsurf キャッシュとログ（cascade には一切触れない）	Windsurf の Cache\Cache_Data、CachedData、CachedExtensions、ログ、グラフィックス キャッシュです。.codeium\windsurf\cascade（会話履歴）と state.vscdb には一切触れません。	キャッシュとログのみを整理します。会話履歴（cascade）と認証状態はそのまま残ります。既定ではチェックされません。
+ai-ollama-log	Ollama ログ（モデルの blob／manifest には一切触れない）	Ollama の履歴ログです（%LOCALAPPDATA%\Ollama\*.log）。~/.ollama\models 配下のモデル重みと manifest には一切触れません。	ログのみを整理します。モデルを削除すると数十 GB を再ダウンロードすることになるため、モデル ディレクトリは一切対象に含まれていません。既定ではチェックされません。
+ai-lmstudio-cache	LM Studio キャッシュと更新パッケージ（モデルには一切触れない）	LM Studio のアプリ状態キャッシュ（%APPDATA%\LM Studio）とダウンロード済み更新パッケージ（%LOCALAPPDATA%\lm-studio-updater）です。~/.lmstudio\models には一切触れません。	アプリ キャッシュと更新パッケージのみを整理します。モデル ディレクトリはそのまま残ります。既定でチェックされます。
+ai-comfyui-temp	ComfyUI プレビュー一時画像（モデルと出力には一切触れない）	ComfyUI のプレビュー一時ディレクトリです（ComfyUI\temp）。モデルと output（生成した作品）には一切触れません。ComfyUI のインストール ルートを手動で指定する必要があります。	プレビュー一時画像のみを整理します。モデルと output には一切触れません。既定ではチェックされません。
+ai-sdwebui-temp	Stable Diffusion WebUI 一時ファイルとコンパイル キャッシュ（モデルと出力には一切触れない）	SD WebUI（A1111）の tmp と __pycache__ コンパイル キャッシュです。models、outputs、embeddings には一切触れません。	一時ファイルと Python コンパイル キャッシュのみを整理します。モデル／出力／埋め込みはそのまま残ります。既定ではチェックされません。
+ai-continue-cache	Continue.dev キャッシュとインデックス	Continue 拡張機能のキャッシュとインデックス サブディレクトリです（~/.continue\index、cache）。config.yaml／json（モデルとルール設定）は含みません。	インデックスとキャッシュのみを整理します。config はそのまま残ります（インデックスは初回使用時に再構築されます）。既定でチェックされます。
+ai-cline-cache	Cline 拡張機能キャッシュ（タスク履歴と設定を保持）	Cline（saoudrizwan.claude-dev）拡張機能の cache サブディレクトリです。settings、taskHistory、checkpoints、secrets（API Key）は含みません。	キャッシュのみを整理します。タスク履歴／チェックポイント／設定と資格情報はそのまま残ります。既定ではチェックされません。
+ai-aider-cache	Aider キャッシュ（設定と API Key を保持）	Aider のバージョン チェック、モデル価格、OpenRouter リストのキャッシュ（~/.aider/caches）と分析状態（analytics.json）です。oauth-keys.env／.aider.conf.yml／.env は含みません。	キャッシュと機密性のない分析状態のみを整理します。API Key と設定はそのまま残ります。既定でチェックされます。
+residue-chrome	Google Chrome アンインストール残存（キャッシュ／ログ）	Chrome のアンインストール後、ユーザー Profile に残った Cache／Code Cache／GPUCache／ShaderCache および Crashpad ダンプ ディレクトリ。Chrome が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：Chrome がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-firefox	Mozilla Firefox アンインストール残存（キャッシュ／ログ）	Firefox のアンインストール後、Profiles に残った cache2／startupCache ディレクトリ。Firefox が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：Firefox がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-edge	Microsoft Edge アンインストール残存（キャッシュ／ログ）	Edge のアンインストール後、User Data に残った Cache／Code Cache／GPUCache／ShaderCache ディレクトリ。Edge が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：Edge がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-brave	Brave ブラウザー アンインストール残存（キャッシュ／ログ）	Brave のアンインストール後、User Data に残った Cache／Code Cache／GPUCache／ShaderCache ディレクトリ。Brave が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：Brave がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-potplayer	PotPlayer アンインストール残存（キャッシュ／ログ）	PotPlayer のアンインストール後に残ったキャッシュおよびログ ディレクトリ。PotPlayer が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：PotPlayer がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-vlc	VLC アンインストール残存（キャッシュ／ログ）	VLC のアンインストール後に残った再生キャッシュおよびログ。VLC が未インストールで長期間書き込みがない場合のみ整理します。	アンインストール残存の整理：VLC がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。既定ではオフ。
+residue-thunder	迅雷 アンインストール残存（キャッシュ／ログ）	迅雷のアンインストール後に残ったキャッシュおよびログ ディレクトリ。ダウンロード完了ファイルやダウンロード記録データベースには触れません。	アンインストール残存の整理：迅雷がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ダウンロード済みファイルには影響しません。既定ではオフ。
+residue-baidunetdisk	百度網盤 アンインストール残存（キャッシュ／ログ）	百度網盤のアンインストール後に残ったキャッシュおよびカーネル ログ。ユーザーのダウンロード ファイルや網盤同期ディレクトリには決して触れません。	アンインストール残存の整理：百度網盤がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ダウンロード／同期ファイルには影響しません。既定ではオフ。
+residue-aliyundrive	Aliyun Drive アンインストール残存（キャッシュ／ログ）	Aliyun Drive のアンインストール後に残ったキャッシュおよびログ。ユーザーのダウンロード ファイルや同期ディレクトリには決して触れません。	アンインストール残存の整理：Aliyun Drive がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ダウンロード／同期ファイルには影響しません。既定ではオフ。
+residue-qq	QQ アンインストール残存（キャッシュ／ログ）	QQ のアンインストール後に残ったアプリ キャッシュおよびログ。チャット履歴、受信ファイル、画像／動画データベース（nt_db／nt_data）には決して触れません。	アンインストール残存の整理：QQ がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。チャット履歴と受信ファイルには影響しません。既定ではオフ。
+residue-telegram	Telegram アンインストール残存（キャッシュ／ログ）	Telegram Desktop のアンインストール後に残ったキャッシュおよびユーザー レベル キャッシュ ディレクトリ。メッセージ データベース（tdata）には決して触れません。	アンインストール残存の整理：Telegram がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。チャット履歴には影響しません。既定ではオフ。
+residue-discord	Discord アンインストール残存（キャッシュ／ログ）	Discord のアンインストール後に残った Cache／Code Cache／GPUCache およびログ。Local Storage／IndexedDB には決して触れません。	アンインストール残存の整理：Discord がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。アカウントとメッセージには影響しません。既定ではオフ。
+residue-slack	Slack アンインストール残存（キャッシュ／ログ）	Slack のアンインストール後に残った Cache／Code Cache／GPUCache およびログ。Local Storage／IndexedDB には決して触れません。	アンインストール残存の整理：Slack がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。アカウントとメッセージには影響しません。既定ではオフ。
+residue-zoom	Zoom アンインストール残存（キャッシュ／ログ）	Zoom のアンインストール後に残ったキャッシュ、ログおよびクラッシュ ダンプ。ローカル録画ファイルや会議データには決して触れません。	アンインストール残存の整理：Zoom がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ローカル録画には影響しません。既定ではオフ。
+residue-wps	WPS Office アンインストール残存（キャッシュ／ログ）	WPS Office のアンインストール後に残ったキャッシュ、ログおよび更新パッケージ ディレクトリ。ユーザー文書やバックアップ センターには決して触れません。	アンインストール残存の整理：WPS がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ユーザー文書とバックアップには影響しません。既定ではオフ。
+residue-jetbrains	JetBrains Toolbox アンインストール残存（キャッシュ／ログ）	JetBrains Toolbox のアンインストール後に残ったキャッシュおよびログ。IDE 設定やプロジェクト インデックス キャッシュ以外には決して触れません。	アンインストール残存の整理：JetBrains Toolbox がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。プロジェクトには影響しません。既定ではオフ。
+residue-steam	Steam アンインストール残存（キャッシュ／ログ、ゲームには触れません）	Steam のアンインストール後に残ったクライアント キャッシュおよびログ。steamapps 配下のインストール済みゲームやセーブ データには決して触れません。	アンインストール残存の整理：Steam がアンインストール済みで、ディレクトリに 90 日間書き込みがない場合のみ有効。ゲームとセーブ データには影響しません。既定ではオフ。

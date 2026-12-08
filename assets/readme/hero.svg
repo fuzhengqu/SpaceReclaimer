@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="360" viewBox="0 0 1200 360"
+     role="img" aria-labelledby="title desc">
+  <title id="title">SpaceReclaimer — Windows 空间回收大师</title>
+  <desc id="desc">SpaceReclaimer 是一个规则驱动的 Windows 11 空间回收工具：171 条规则、四级安全分级、三层护栏，只清缓存不动用户数据。右侧为「清理前 → 清理后」磁盘容量回收示意。</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0f14"/>
+      <stop offset="1" stop-color="#0f1620"/>
+    </linearGradient>
+    <linearGradient id="after" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2ea043"/>
+      <stop offset="1" stop-color="#3fb950"/>
+    </linearGradient>
+    <linearGradient id="reclaim" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1f6feb" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#1f6feb" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="360" rx="24" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="1199" height="359" rx="23.5" fill="none" stroke="#1d2733" stroke-width="1"/>
+
+  <!-- ===== Left: title block ===== -->
+  <g id="title-block" transform="translate(56 54)">
+    <text x="0" y="0" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif"
+          font-size="15" font-weight="600" letter-spacing="3" fill="#6e7b8b">WINDOWS 11 · 空间回收引擎</text>
+
+    <text x="0" y="66" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif"
+          font-size="58" font-weight="700" fill="#f0f4f8">SpaceReclaimer</text>
+
+    <text x="0" y="112" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif"
+          font-size="24" font-weight="600" fill="#a7b3c2">清垃圾、腾空间——只做这一件事</text>
+
+    <text x="0" y="156" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif"
+          font-size="19" fill="#7d8b9c">只清垃圾文件与无用缓存;绝不动用户数据</text>
+    <text x="0" y="184" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif"
+          font-size="19" fill="#7d8b9c">——宁可漏清,绝不错清。</text>
+
+    <!-- metadata chips -->
+    <g transform="translate(0 220)">
+      <g>
+        <rect x="0" y="0" width="150" height="42" rx="10" fill="#141c26" stroke="#243040"/>
+        <text x="75" y="20" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+              font-size="20" font-weight="700" fill="#f0f4f8">171</text>
+        <text x="75" y="34" text-anchor="middle" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="11" fill="#6e7b8b">清理规则</text>
+      </g>
+      <g transform="translate(164 0)">
+        <rect x="0" y="0" width="150" height="42" rx="10" fill="#141c26" stroke="#243040"/>
+        <text x="75" y="20" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+              font-size="20" font-weight="700" fill="#f0f4f8">L0-L3</text>
+        <text x="75" y="34" text-anchor="middle" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="11" fill="#6e7b8b">四级安全分级</text>
+      </g>
+      <g transform="translate(328 0)">
+        <rect x="0" y="0" width="150" height="42" rx="10" fill="#141c26" stroke="#243040"/>
+        <text x="75" y="20" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+              font-size="20" font-weight="700" fill="#f0f4f8">3</text>
+        <text x="75" y="34" text-anchor="middle" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="11" fill="#6e7b8b">层安全护栏</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ===== Right: reclaim proof ===== -->
+  <g id="proof" transform="translate(600 46)">
+    <rect x="0" y="0" width="544" height="268" rx="16" fill="#0c131b" stroke="#1d2733"/>
+
+    <!-- card title -->
+    <text x="28" y="40" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+          font-size="17" font-weight="600" fill="#cbd6e2">C: 磁盘空间回收</text>
+    <circle cx="506" cy="34" r="5" fill="#2ea043"/>
+
+    <!-- BEFORE bar -->
+    <text x="28" y="86" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+          font-size="14" fill="#7d8b9c">清理前</text>
+    <text x="516" y="86" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+          font-size="14" fill="#8b98a8">已用 196 GB</text>
+    <rect x="28" y="98" width="488" height="22" rx="6" fill="#131c26"/>
+    <rect x="28" y="98" width="420" height="22" rx="6" fill="#31405a"/>
+    <rect x="28" y="98" width="420" height="22" rx="6" fill="url(#reclaim)"/>
+
+    <!-- AFTER bar -->
+    <text x="28" y="160" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+          font-size="14" fill="#7d8b9c">清理后</text>
+    <text x="516" y="160" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+          font-size="14" fill="#8b98a8">已用 157 GB</text>
+    <rect x="28" y="172" width="488" height="22" rx="6" fill="#131c26"/>
+    <rect x="28" y="172" width="336" height="22" rx="6" fill="url(#after)"/>
+
+    <!-- reclaimed callout (sits just past the green bar tip) -->
+    <text x="376" y="188" font-family="ui-monospace,SFMono-Regular,Menlo,monospace"
+          font-size="15" font-weight="700" fill="#3fb950">-39 GB</text>
+
+    <!-- guardrails band -->
+    <line x1="28" y1="216" x2="516" y2="216" stroke="#1d2733"/>
+    <g transform="translate(28 228)">
+      <g>
+        <rect x="0" y="0" width="152" height="24" rx="6" fill="#14202c" stroke="#243040"/>
+        <text x="12" y="16" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="12" fill="#9fb0c2">① 缓存语义白名单</text>
+      </g>
+      <g transform="translate(164 0)">
+        <rect x="0" y="0" width="152" height="24" rx="6" fill="#14202c" stroke="#243040"/>
+        <text x="12" y="16" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="12" fill="#9fb0c2">② 禁清模式拦截</text>
+      </g>
+      <g transform="translate(328 0)">
+        <rect x="0" y="0" width="160" height="24" rx="6" fill="#14202c" stroke="#243040"/>
+        <text x="12" y="16" font-family="-apple-system,'Segoe UI','PingFang SC',sans-serif"
+              font-size="12" fill="#9fb0c2">③ 受保护系统根</text>
+      </g>
+    </g>
+  </g>
+</svg>

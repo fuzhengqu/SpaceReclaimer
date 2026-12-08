@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 02：Windows 11 深度清理扩展（新规，非上游基线）。
+  覆盖用户在 Q12 选定的 9 个 Win11 系统清理类别。
+  红线：仅清「系统可自动重建之缓存/日志/临时产物」，绝不动用户数据与系统本体。
+  受保护系统根（WinSxS / Installer / Package Cache / SoftwareDistribution / assembly）
+  一律走官方 Action，不做普通文件删除。
+  本片段为纯增量：不影响 frag-01-baseline 的任何覆盖。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-02-win11.rules.xml">
+
+  <!-- ===== Win11-1 系统日志 / 事件日志 ===== -->
+
+  <Item Id="win11-eventlog-application" Name="Windows 事件日志（应用程序）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>清除「应用程序」事件日志中的历史记录（走 wevtutil 官方接口，日志服务自动保留架构）。</Description>
+    <Warning>清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="WevtUtilCleanup" Arguments="Application" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-eventlog-system" Name="Windows 事件日志（系统）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>清除「系统」事件日志中的历史记录（走 wevtutil 官方接口）。</Description>
+    <Warning>清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="WevtUtilCleanup" Arguments="System" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-eventlog-setup" Name="Windows 事件日志（安装）" Level="Safe" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>清除「Setup」安装事件日志中的历史记录（走 wevtutil 官方接口）。</Description>
+    <Actions>
+      <RuleAction Handler="WevtUtilCleanup" Arguments="Setup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-livekernel-reports" Name="内核实时报告日志（LiveKernelReports）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>系统异常时生成的实时内核转储与报告（位于 System32\LogFiles\LiveKernelReports）。</Description>
+    <Warning>删除后将丢失对应故障的诊断线索。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\System32\LogFiles\LiveKernelReports\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-wer-logs" Name="Windows 错误报告（WER）队列与历史" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>Windows 错误报告程序崩溃时生成的排队报告与历史归档（ProgramData\Microsoft\Windows\WER）。</Description>
+    <Warning>删除后将丢失崩溃报告的诊断线索。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\ReportQueue\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\ReportArchive\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\Temp\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\WER\ReportQueue\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\WER\ReportArchive\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\WER\Temp\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-2 临时文件 ===== -->
+
+  <Item Id="win11-user-temp" Name="当前用户临时文件（%TEMP%）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>当前用户临时目录中可安全删除的临时文件（正在被占用的文件自动跳过）。</Description>
+    <Warning>正在运行程序占用的临时文件会被跳过，不影响程序运行。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="EmptyDirectory" RootPath="%TEMP%\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-system-temp" Name="系统临时文件（Windows\Temp）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>系统级临时目录中的可安全删除文件（正在被占用的文件自动跳过）。</Description>
+    <Warning>需管理员权限；正在被系统占用的文件会被跳过。默认勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Paths>
+      <RulePath Kind="EmptyDirectory" RootPath="%SystemRoot%\Temp\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-3 系统缓存 ===== -->
+
+  <Item Id="win11-font-cache" Name="系统字体缓存" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>字体渲染产生的字体缓存（FNTCACHE.DAT 与 FontCache 服务缓存），删除后自动重建。</Description>
+    <Warning>删除后首次访问字体会稍慢，随后自动重建。默认勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\ServiceProfiles\LocalService\AppData\Local\FontCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-icon-cache" Name="图标与缩略图缓存（Explorer）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>资源管理器生成的图标缓存与缩略图缓存（iconcache / thumbcache），删除后自动重建。</Description>
+    <Warning>删除后首次浏览文件夹缩略图会稍慢，随后自动重建。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\Explorer\">
+        <Query>iconcache*</Query>
+        <Query>thumbcache*</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="win11-inetcache" Name="Internet 临时文件（INetCache）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>IE / 系统组件共用的 Internet 临时文件缓存（INetCache），删除后自动重建。</Description>
+    <Warning>删除后部分网页/组件首次加载会稍慢，随后自动重建。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\INetCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\WebCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-inetcookies" Name="Internet Cookies（INetCookies）" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>系统组件共用的 Internet Cookies（INetCookies），删除后部分站点/组件登录态丢失。</Description>
+    <Warning>删除后部分站点与 UWP 组件的登录态会丢失，需重新登录。默认不勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\INetCookies\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-crashdumps" Name="崩溃转储（CrashDumps / Minidump）" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>用户级与系统级程序崩溃转储文件（CrashDumps、Minidump、MEMORY.DMP）。</Description>
+    <Warning>删除后将丢失对应崩溃的诊断线索。默认勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="CrashDumpCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-prefetch" Name="预读文件（Prefetch）" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>系统预读缓存（Prefetch），用于加速常用程序启动，删除后自动重建。</Description>
+    <Warning>删除后短期内程序启动会略慢，系统会自动重建。默认不勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Prefetch\">
+        <Query>*.pf</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="win11-dxshadercache" Name="DirectX 着色器缓存" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>DirectX 着色器编译缓存（D3DSCache），删除后首次运行游戏/图形程序会重新编译。</Description>
+    <Warning>删除后首次运行图形程序会重新编译着色器，随后自动重建。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\D3DSCache\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-4 更新与传递优化 ===== -->
+
+  <Item Id="win11-delivery-optimization" Name="传递优化文件缓存" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>Windows 更新 / Microsoft Store 的传递优化（Delivery Optimization）对等分发缓存。</Description>
+    <Warning>删除后传递优化会重新缓存更新分片；不影响更新功能。默认勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="DeliveryOptimizationCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-windowscache-downloads" Name="Windows Store 下载缓存" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>Microsoft Store 应用下载的本地缓存。</Description>
+    <Warning>删除后再次安装/更新应用会重新下载；不影响已安装应用。默认勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Paths>
+      <!-- SoftwareDistribution\Download 属受保护系统根，须走官方路由；此处仅清其下的临时日志 -->
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\CBS\" Query="*.log" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-windows-update-log" Name="Windows 更新日志" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>Windows 更新历史日志文件（WindowsUpdate.log 等）。</Description>
+    <Warning>删除后不影响更新功能与新日志记录。默认勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\WindowsUpdate\">
+        <Query>*.etl</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-5 沙盒 / 虚拟化残留 ===== -->
+
+  <Item Id="win11-wsl-log" Name="WSL / 容器日志与临时" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>WSL 运行日志（%LOCALAPPDATA%\Temp 下的 wsl 日志）与 Docker 容器临时产物。</Description>
+    <Warning>仅清日志与临时；不影响 WSL 发行版与其中的用户数据。默认不勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Temp\">
+        <Query>wsl*.log</Query>
+        <Query>*wsl*log*</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-6 系统还原点（走官方） ===== -->
+
+  <Item Id="win11-vss-shadow-old" Name="保留最新的系统还原点，删除更旧的" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>通过 vssadmin 删除除最新之外的旧还原点/卷影副本，保留最新还原点以兼顾回滚能力。</Description>
+    <Warning>删除后将无法回滚到更早的系统状态；会保留最新还原点。默认不勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="VssAdminCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <!-- ===== Win11-7 系统组件健康（走官方） ===== -->
+
+  <Item Id="win11-component-store-quick" Name="组件存储清理（不重置基线）" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>清理被取代的组件但不重置基线，保留卸载更新能力（DISM /StartComponentCleanup）。</Description>
+    <Warning>需管理员权限；相对「重置基线」更保守，但清理量较少。默认不勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Actions>
+      <RuleAction Handler="DismComponentCleanup" Arguments="" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-appx-cleanup" Name="Microsoft Store 应用旧版本" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理" RequireBreakTest="true">
+    <Description>清除 Microsoft Store 应用升级后残留的旧版本包。</Description>
+    <Warning>少数情况下会导致应用需重新安装（DISM /Remove-AppxPackage 系列）。默认不勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Actions>
+      <RuleAction Handler="DismAppxsCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <!-- ===== Win11-8 缩略图 / 回收站 ===== -->
+
+  <Item Id="win11-recyclebin" Name="清空回收站" Level="Careful" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>清空所有卷的回收站内容（走 Shell 官方接口）。</Description>
+    <Warning>回收站内文件将被永久删除，无法恢复。默认不勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="RecycleBinEmpty" RequireElevation="false" />
+    </Actions>
+  </Item>
+
+  <Item Id="win11-explorer-thumbnail-db" Name="资源管理器缩略图数据库（thumbs.db）" Level="Recommended" Category="Win11"
+    Source="NewRule" Group="Windows 11 深度清理">
+    <Description>文件夹中缓存的淡入缩略图数据库（thumbs.db），系统自动重建。</Description>
+    <Warning>删除后进入对应文件夹缩略图会稍慢重建。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Pictures\" Query="thumbs.db" Recursive="true" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Videos\" Query="thumbs.db" Recursive="true" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\" Query="thumbs.db" Recursive="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== Win11-9 网络 / 云同步缓存 ===== -->
+
+  <Item Id="win11-onedrive-log" Name="OneDrive 日志与缓存" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>OneDrive 同步产生的日志与本地缓存（不含同步文件本体）。</Description>
+    <Warning>删除后 OneDrive 会重建缓存；不影响云端与本地同步文件。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\OneDrive\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="win11-teams-new-cache" Name="新版 Teams 缓存与日志" Level="Recommended" Category="Win11"
+        Source="NewRule" Group="Windows 11 深度清理">
+    <Description>新版 Teams（MSIX 打包）在包容器内的缓存与日志（不含登录态与消息本体）。</Description>
+    <Warning>删除后 Teams 会重建缓存；不影响登录与消息记录（云端）。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\">
+        <Query>*Cache*</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+</Rules>

@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 06：#1 卸载残留清理（保守，新规）。
+  用途：软件「已卸载」后，其厂商遗留的缓存/日志目录仍占用磁盘 —— 在确认
+    (1) 该应用未安装、(2) 目录久未写入(90 天)、(3) 目录为缓存语义子目录
+  三条同时成立时，才允许清理；任一不满足即整条跳过（宁可漏清，绝不错清）。
+
+  红线：
+   - 仅清「厂商 cache / Cache / logs / GPUCache / Crashpad / Temp / updater」等缓存语义子目录；
+   - 绝不触碰任何用户数据目录（聊天记录 / 接收文件 / 办公文档 / 配置 / 数据库）；
+   - 全部规则为 L2 谨慎，默认不勾选（Careful），必须用户显式勾选；
+   - 应用名必须已在 src/Rules/ResidueRegistry.cs 登记（校验器强制）。
+  判据实现见 src/Engine/AppResidueCatalog.cs。本片段为纯增量。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-06-residue.rules.xml">
+
+  <!-- ===== 浏览器类残留 ===== -->
+
+  <Item Id="residue-chrome" Name="Google Chrome 卸载残留（缓存/日志）" Level="Careful" Category="Browser"
+        Source="NewRule" Group="卸载残留">
+    <Description>Chrome 已卸载后，用户 Profile 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 与 Crashpad 转储目录；仅在确认 Chrome 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 Chrome 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="Google Chrome" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\ShaderCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Crashpad\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-firefox" Name="Mozilla Firefox 卸载残留（缓存/日志）" Level="Careful" Category="Browser"
+        Source="NewRule" Group="卸载残留">
+    <Description>Firefox 已卸载后，Profiles 下遗留的 cache2/startupCache/crashreports 目录；仅在确认 Firefox 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 Firefox 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="Mozilla Firefox" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Mozilla\Firefox\Profiles\" Recursive="true" CacheOnly="true">
+        <Query>cache2</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Mozilla\Firefox\Profiles\" Recursive="true" CacheOnly="true">
+        <Query>startupCache</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="residue-edge" Name="Microsoft Edge 卸载残留（缓存/日志）" Level="Careful" Category="Browser"
+        Source="NewRule" Group="卸载残留">
+    <Description>Edge 已卸载后，User Data 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 目录；仅在确认 Edge 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 Edge 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="Microsoft Edge" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\ShaderCache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-brave" Name="Brave 浏览器卸载残留（缓存/日志）" Level="Careful" Category="Browser"
+        Source="NewRule" Group="卸载残留">
+    <Description>Brave 已卸载后，User Data 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 目录；仅在确认 Brave 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 Brave 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="Brave" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\ShaderCache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== 媒体 / 下载类残留 ===== -->
+
+  <Item Id="residue-potplayer" Name="PotPlayer 卸载残留（缓存/日志）" Level="Careful" Category="Media"
+        Source="NewRule" Group="卸载残留">
+    <Description>PotPlayer 已卸载后遗留的缓存与缩略图目录；仅在确认 PotPlayer 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 PotPlayer 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="PotPlayer" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Log\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\PotPlayerMini64\Cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-vlc" Name="VLC 卸载残留（缓存/日志）" Level="Careful" Category="Media"
+        Source="NewRule" Group="卸载残留">
+    <Description>VLC 已卸载后遗留的播放缓存与日志；仅在确认 VLC 未安装且久未写入时清理。</Description>
+    <Warning>卸载残留清理：仅在 VLC 已卸载且目录 90 天无写入时生效；默认不勾选。</Warning>
+    <Applicable ResidueFor="VLC" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\vlc\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\vlc\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-thunder" Name="迅雷 卸载残留（缓存/日志）" Level="Careful" Category="Media"
+        Source="NewRule" Group="卸载残留">
+    <Description>迅雷已卸载后遗留的缓存与日志目录；不触碰任何下载完成文件与下载记录数据库。</Description>
+    <Warning>卸载残留清理：仅在迅雷已卸载且目录 90 天无写入时生效；不影响已下载文件；默认不勾选。</Warning>
+    <Applicable ResidueFor="Thunder" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Thunder Network\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Thunder Network\Thunder\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Thunder Network\Log\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-baidunetdisk" Name="百度网盘 卸载残留（缓存/日志）" Level="Careful" Category="Media"
+        Source="NewRule" Group="卸载残留">
+    <Description>百度网盘已卸载后遗留的缓存与内核日志（BaiduYunKernel\Data 仅存放 *.log）；绝不触碰用户下载文件与网盘同步目录。</Description>
+    <Warning>卸载残留清理：仅在百度网盘已卸载且目录 90 天无写入时生效；不影响已下载/同步文件；默认不勾选。</Warning>
+    <Applicable ResidueFor="Baidu Netdisk" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\baidu\BaiduNetdisk\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\baidu\BaiduNetdisk\Cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-aliyundrive" Name="阿里云盘 卸载残留（缓存/日志）" Level="Careful" Category="Media"
+        Source="NewRule" Group="卸载残留">
+    <Description>阿里云盘已卸载后遗留的缓存与日志；绝不触碰用户下载文件与同步目录。</Description>
+    <Warning>卸载残留清理：仅在阿里云盘已卸载且目录 90 天无写入时生效；不影响已下载/同步文件；默认不勾选。</Warning>
+    <Applicable ResidueFor="Aliyun Drive" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\AliyunDrive\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\AliyunDrive\Logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== 社交 / 办公类残留 ===== -->
+
+  <Item Id="residue-qq" Name="QQ 卸载残留（缓存/日志）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="卸载残留">
+    <Description>QQ 已卸载后遗留的应用缓存与日志；绝不触碰聊天记录、接收文件、图片/视频数据库（nt_db/nt_data）。</Description>
+    <Warning>卸载残留清理：仅在 QQ 已卸载且目录 90 天无写入时生效；不影响聊天记录与接收文件；默认不勾选。</Warning>
+    <Applicable ResidueFor="Tencent QQ" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQ\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQ\temp\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\QQ\Temp\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-telegram" Name="Telegram 卸载残留（缓存/日志）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="卸载残留">
+    <Description>Telegram Desktop 已卸载后遗留的缓存与用户级缓存目录；绝不触碰消息数据库（tdata）。</Description>
+    <Warning>卸载残留清理：仅在 Telegram 已卸载且目录 90 天无写入时生效；不影响聊天记录；默认不勾选。</Warning>
+    <Applicable ResidueFor="Telegram" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Telegram Desktop\tdata\user_data\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Telegram Desktop\Cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-discord" Name="Discord 卸载残留（缓存/日志）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="卸载残留">
+    <Description>Discord 已卸载后遗留的 Cache/Code Cache/GPUCache 与日志；绝不触碰 Local Storage/IndexedDB。</Description>
+    <Warning>卸载残留清理：仅在 Discord 已卸载且目录 90 天无写入时生效；不影响账号与消息；默认不勾选。</Warning>
+    <Applicable ResidueFor="Discord" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\discord\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-slack" Name="Slack 卸载残留（缓存/日志）" Level="Careful" Category="ChatOffice"
+        Source="NewRule" Group="卸载残留">
+    <Description>Slack 已卸载后遗留的 Cache/Code Cache/GPUCache 与日志；绝不触碰 Local Storage/IndexedDB。</Description>
+    <Warning>卸载残留清理：仅在 Slack 已卸载且目录 90 天无写入时生效；不影响账号与消息；默认不勾选。</Warning>
+    <Applicable ResidueFor="Slack" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\Code Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\GPUCache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Slack\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-zoom" Name="Zoom 卸载残留（缓存/日志）" Level="Careful" Category="OfficeCollab"
+        Source="NewRule" Group="卸载残留">
+    <Description>Zoom 已卸载后遗留的缓存、日志与崩溃转储；绝不触碰本地录制文件与会议数据。</Description>
+    <Warning>卸载残留清理：仅在 Zoom 已卸载且目录 90 天无写入时生效；不影响本地录制；默认不勾选。</Warning>
+    <Applicable ResidueFor="Zoom" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Zoom\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Zoom\data\Crashpad\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-wps" Name="WPS Office 卸载残留（缓存/日志）" Level="Careful" Category="OfficeCollab"
+        Source="NewRule" Group="卸载残留">
+    <Description>WPS Office 已卸载后遗留的缓存、日志与更新包目录；绝不触碰用户文档与备份中心。</Description>
+    <Warning>卸载残留清理：仅在 WPS 已卸载且目录 90 天无写入时生效；不影响用户文档与备份；默认不勾选。</Warning>
+    <Applicable ResidueFor="WPS Office" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\Logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\Update\Cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== 开发工具 / 平台残留 ===== -->
+
+  <Item Id="residue-jetbrains" Name="JetBrains Toolbox 卸载残留（缓存/日志）" Level="Careful" Category="DevTools"
+        Source="NewRule" Group="卸载残留">
+    <Description>JetBrains Toolbox 已卸载后遗留的缓存与日志；绝不触碰 IDE 配置与项目索引缓存之外的任何内容。</Description>
+    <Warning>卸载残留清理：仅在 JetBrains Toolbox 已卸载且目录 90 天无写入时生效；不影响项目；默认不勾选。</Warning>
+    <Applicable ResidueFor="JetBrains Toolbox" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\JetBrains\Toolbox\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\JetBrains\Toolbox\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="residue-steam" Name="Steam 卸载残留（缓存/日志，绝不动游戏）" Level="Careful" Category="ThirdParty"
+        Source="NewRule" Group="卸载残留">
+    <Description>Steam 已卸载后遗留的客户端缓存与日志；绝不触碰 steamapps 下已安装游戏与存档。</Description>
+    <Warning>卸载残留清理：仅在 Steam 已卸载且目录 90 天无写入时生效；不影响游戏与存档；默认不勾选。</Warning>
+    <Applicable ResidueFor="Steam" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Steam\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Steam\htmlcache\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Steam\logs\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+</Rules>

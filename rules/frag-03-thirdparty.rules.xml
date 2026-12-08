@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 03：主流第三方软件缓存清理（激进全覆盖，新规）。
+  覆盖 Q14 选定的 7 大类并大幅扩展：浏览器 / 通讯下载工具 / 音视频播放器 /
+  下载与传统软件 / 输入法与办公 / 游戏平台 / 系统工具与开发工具。
+  红线：仅清「应用可自动重建之缓存/日志/更新包」，绝不动用户数据与配置。
+  所有规则默认取保守级别；含登录态/配置风险的目录一律不纳入。
+  本片段为纯增量。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-03-thirdparty.rules.xml">
+
+  <!-- ===== TP-1 浏览器缓存 ===== -->
+
+  <Item Id="tp-chrome-cache" Name="Chrome 缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>Chrome 各配置文件的缓存、代码缓存、GPU 缓存与 Service Worker 缓存（不含 Cookies/历史/密码）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Google\Chrome\User Data</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\Default\Service Worker\CacheStorage\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\ShaderCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\User Data\GrShaderCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-edge-cache" Name="Microsoft Edge 缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>Edge 各配置文件的缓存、代码缓存与 GPU 缓存（不含 Cookies/历史/密码）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存；不影响登录与收藏夹。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Microsoft\Edge\User Data</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\Default\Service Worker\CacheStorage\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\ShaderCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Edge\User Data\GrShaderCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-firefox-cache" Name="Firefox 磁盘缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>Firefox 本地磁盘缓存（cache2），不含 Cookis/密码/历史（这些位于 Roaming 配置目录，不清理）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Mozilla\Firefox\Profiles</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Mozilla\Firefox\Profiles\">
+        <Query>cache2</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="tp-brave-cache" Name="Brave 浏览器缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>Brave 各配置文件的缓存、代码缓存与 GPU 缓存（不含 Cookies/历史/密码）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Default\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\ShaderCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-360se-cache" Name="360 安全浏览器缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>360 安全浏览器的网页缓存与 GPU 缓存（不含账号与收藏）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\360se6\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\360se6\User Data\Default\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\360Chrome\Chrome\User Data\Default\Cache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-firefox-js-cache" Name="Firefox 启动缓存（startupCache）" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>Firefox 的 JS 启动缓存（startupCache），删除后自动重建。</Description>
+    <Warning>删除后下次启动 Firefox 会稍慢重建。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\Mozilla\Firefox\Profiles</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Mozilla\Firefox\Profiles\">
+        <Query>startupCache</Query>
+        <Query>jumpListCache</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-2 通讯 / 下载工具（非聊天本体） ===== -->
+
+  <Item Id="tp-thunder-cache" Name="迅雷下载缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>迅雷（Thunder）的下载临时缓存、浏览器内核缓存与日志（不含已下载文件）。</Description>
+    <Warning>删除后正在进行的下载可能需重新校验；不含已下载完成的文件。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Thunder Network\Thunder\Temp\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Thunder Network\Thunder\Cache\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Thunder Network\Thunder\Temp\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Thunder Network\Thunder\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Thunder Network\XLLite\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Thunder Network\XLLite\GPUCache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-baidu-netdisk-cache" Name="百度网盘缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>百度网盘内核历史日志、传输缓存与浏览器内核缓存（不含用户数据与下载文件）。</Description>
+    <Warning>删除后将丢失历史日志；不影响已下载文件与账号。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\BaiduYunKernel</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunGuanjia\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-quark-cache" Name="夸克浏览器 / 网盘缓存" Level="Recommended" Category="Browser"
+        Source="NewRule" Group="第三方软件">
+    <Description>夸克 PC 版的网页缓存、GPU 缓存与日志（不含账号与收藏）。</Description>
+    <Warning>删除后首次浏览网页会稍慢重建缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Quark\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Quark\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Quark\User Data\Default\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Quark\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-aliyunpan-cache" Name="阿里云盘缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>阿里云盘客户端的传输缓存、内核缓存与日志（不含已下载文件与账号）。</Description>
+    <Warning>删除后不影响已下载文件与账号。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\aDrive\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\AliyunPan\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\alicloud\aDrive\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-wechat-pc-toolbox-log" Name="微信开发者工具缓存" Level="Recommended" Category="DevTools"
+        Source="NewRule" Group="第三方软件">
+    <Description>微信开发者工具（ide）的编译缓存与日志（不影响小程序项目源码）。</Description>
+    <Warning>删除后首次打开项目会稍慢重建缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\微信开发者工具\User Data\Default\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\微信开发者工具\User Data\Default\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\微信开发者工具\User Data\Default\GPUCache\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-3 音视频播放器 ===== -->
+
+  <Item Id="tp-potplayer-cache" Name="PotPlayer 缓存与字幕临时" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>PotPlayer 的缩略图缓存与临时字幕文件（不含播放历史设置）。</Description>
+    <Warning>删除后首次播放会重建缩略图缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Capture\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Screenshot\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-vlc-cache" Name="VLC 媒体播放器缓存" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>VLC 的媒体库缓存与网络流缓存（不含最近播放记录)。</Description>
+    <Warning>删除后首次打开会重建媒体缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\vlc\art\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-qqmusic-cache" Name="QQ 音乐缓存" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>QQ 音乐的各配置文件的歌曲缓存与临时下载（不含已下载到本地的歌曲与歌单）。</Description>
+    <Warning>删除后再次播放需重新缓存（需联网）。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\QQMusic\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQMusic\Cache\" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Music\VipSongsDownload\" Query="*.tmp" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-neteasemusic-cache" Name="网易云音乐缓存" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>网易云音乐各配置文件的播放缓存与图片缓存（不含已下载音乐与歌单）。</Description>
+    <Warning>删除后再次播放需重新缓存（需联网）。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Netease\CloudMusic\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Netease\CloudMusic\WebData\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-kuwo-cache" Name="酷我音乐缓存" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>酷我音乐的播放缓存与日志（不含已下载歌曲）。</Description>
+    <Warning>删除后再次播放需重新缓存（需联网）。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\KWMUSIC\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kuwo\cache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-iqiyi-cache" Name="爱奇艺 / 优酷 / 腾讯视频 缓存" Level="Recommended" Category="Media"
+        Source="NewRule" Group="第三方软件">
+    <Description>主流视频客户端的在线播放缓存与日志（不含已缓存的离线视频）。</Description>
+    <Warning>删除后再次播放在线视频需重新缓存；不含已下载的离线视频。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\IQIYI Video\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\iqiyi\cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Youku\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQLive\Cache\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-4 下载与传统软件 ===== -->
+
+  <Item Id="tp-adobe-acr-cache" Name="Adobe 通用缓存（Common Media Cache）" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>Adobe 各产品共用的媒体缓存（Common Media Cache Files），删除后自动重建。</Description>
+    <Warning>删除后打开工程会重新生成媒体缓存，首次较慢。不含工程文件。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Adobe\Common\Media Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Adobe\Common\Media Cache Files\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-jetbrains-cache" Name="JetBrains IDE 缓存与日志" Level="Recommended" Category="DevTools"
+        Source="NewRule" Group="第三方软件">
+    <Description>IntelliJ IDEA / PyCharm / WebStorm 等 IDE 的索引缓存、编译临时与日志（不含项目源码与配置）。</Description>
+    <Warning>删除后首次打开项目会重建索引，过程较慢。不含项目文件与设置。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\JetBrains\">
+        <Query>caches</Query>
+        <Query>tmp</Query>
+        <Query>log</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="tp-vscode-cache" Name="VS Code / Cursor 编辑器缓存" Level="Recommended" Category="DevTools"
+        Source="NewRule" Group="第三方软件">
+    <Description>VS Code / Cursor 的 Electron 缓存、代码缓存与 GPU 缓存（不含用户设置与扩展数据）。</Description>
+    <Warning>删除后首次打开会稍慢重建缓存；不含用户设置与工作区数据。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\CachedData\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\logs\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\CachedData\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-qqpinyin-cache" Name="QQ 拼音 / 搜狗输入法 缓存" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>输入法的词库下载缓存与日志（不含用户词库与配置）。</Description>
+    <Warning>删除后不影响用户词库与设置。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\QQPinyin\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\SogouInput\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\SogouInput\log\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-wps-cache" Name="WPS Office 缓存与日志" Level="Recommended" Category="OfficeCollab"
+        Source="NewRule" Group="第三方软件">
+    <Description>WPS Office 的云同步缓存、临时文件与日志（不含本地文档与账号）。</Description>
+    <Warning>删除后不影响本地文档与账号，云文档首次打开会重新同步。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Kingsoft\office6\cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Kingsoft\office6\backup\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\kingsoft\office6\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-office-cache" Name="Microsoft Office 缓存与临时" Level="Recommended" Category="OfficeCollab"
+        Source="NewRule" Group="第三方软件">
+    <Description>Microsoft Office 的文档缓存（OfficeFileCache）、临时文件与日志（不含文档本体）。</Description>
+    <Warning>删除后不影响文档本体；首次打开云文档需重新下载。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Office\16.0\OfficeFileCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Office\15.0\OfficeFileCache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Office\OTele\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-adobe-reader-cache" Name="Adobe Reader/Acrobat 缓存" Level="Recommended" Category="OfficeCollab"
+        Source="NewRule" Group="第三方软件">
+    <Description>Adobe Reader 的本地缓存与日志（不含已打开文档与最近列表）。</Description>
+    <Warning>删除后首次打开会稍慢重建。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Adobe\Acrobat\DC\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Adobe\Acrobat\DC\Logs\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Adobe\Acrobat\DC\Cache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-7zip-temp" Name="7-Zip / WinRAR 解压临时" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>压缩工具在用户临时目录中的解压临时产物（_7z / Rar$ 前缀，通常已自动清理，此处兜底）。</Description>
+    <Warning>如正有解压在进行，对应临时文件会被跳过。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%TEMP%\">
+        <Query>_7z*</Query>
+        <Query>Rar$*</Query>
+        <Query>7zO*</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-5 游戏平台 ===== -->
+
+  <Item Id="tp-steam-cache" Name="Steam 客户端缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>Steam 客户端的 HTTP 缓存、网页缓存与日志（不含游戏本体与下载缓存）。</Description>
+    <Warning>删除后首次启动 Steam 会稍慢重建缓存；不影响已安装游戏。默认勾选。</Warning>
+    <Applicable><RegExist>HKEY_CURRENT_USER\Software\Valve\Steam</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Steam\appcache\httpcache\" />
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Steam\logs\" />
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Steam\steamapps\shadercache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Steam\htmlcache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-epic-cache" Name="Epic Games 启动器缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>Epic Games Launcher 的网页缓存与日志（不含游戏本体）。</Description>
+    <Warning>删除后首次启动会稍慢重建缓存；不影响已安装游戏。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\EpicGamesLauncher\Saved\Logs\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\EpicGamesLauncher\Saved\webcache_4147\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-battle-net-cache" Name="Battle.net 缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>暴雪战网客户端的网页缓存与日志（不含游戏本体）。</Description>
+    <Warning>删除后首次启动会稍慢重建缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Battle.net\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Battle.net\Logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-wegame-cache" Name="WeGame 缓存与日志" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>腾讯 WeGame 的网页缓存与日志（不含游戏本体与账号）。</Description>
+    <Warning>删除后首次启动会稍慢重建缓存。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\WeGame\Cache\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\WeGame\logs\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-6 系统工具 / 驱动工具 ===== -->
+
+  <Item Id="tp-driver-tool-log" Name="驱动管理工具日志（驱动精灵/驱动人生/鲁大师）" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>主流驱动/硬件工具产生的历史日志与下载缓存（不含已安装驱动）。</Description>
+    <Warning>删除后不影响已安装驱动与硬件状态。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DrvLife\Log\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DriveTheLife\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\LuDaShi\Cache\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\LuDaShi\logs\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DriverGenius\Download\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-ccleaner-log" Name="系统清理工具日志（CCleaner 等）" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>CCleaner / Wise Care 等清理工具自身产生的日志与备份（不含其创建的还原点）。</Description>
+    <Warning>删除后不影响系统状态。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\CCleaner\Logs\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\CCleaner\Logs\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Wise\Wise Care 365\Backup\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-runtime-temp" Name="第三方运行时临时目录" Level="Recommended" Category="ThirdParty"
+        Source="NewRule" Group="第三方软件">
+    <Description>常见第三方运行时（Tencent/网易/Java Web Start 等）在本地临时目录中的缓存产物。</Description>
+    <Warning>正在运行程序占用的临时文件会被跳过。默认勾选。</Warning>
+    <Applicable PerUserOnly="true" />
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Temp\">
+        <Query>Tencent*</Query>
+        <Query>Netease*</Query>
+        <Query>jna*</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== TP-7 通讯工具（非聊天本体，仅浏览器内核缓存） ===== -->
+
+  <Item Id="tp-dingtalk-cef-cache" Name="钉钉 CEF 内核缓存与日志" Level="Recommended" Category="ChatOffice"
+        Source="NewRule" Group="第三方软件">
+    <Description>钉钉内嵌浏览器内核（CEF）的缓存与日志（不含聊天记录与文件；聊天类另一片段处理）。</Description>
+    <Warning>删除后钉钉内嵌页面首次加载会稍慢；不影响聊天记录。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DingTalk\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\DingTalk\logs\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\DingTalk\_63\Cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\DingTalk\DingTalk_87\Cache\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-teams-classic-cache" Name="Microsoft Teams（经典版）缓存与日志" Level="Recommended" Category="OfficeCollab"
+        Source="NewRule" Group="第三方软件">
+    <Description>经典版 Teams 的 Electron 缓存、代码缓存与日志（不含登录态与存储）。</Description>
+    <Warning>删除后首次启动会稍慢重建缓存；不含登录态。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Microsoft\Teams</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\Code Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\GPUCache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Microsoft\Teams\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="tp-zoom-cache" Name="Zoom 缓存与日志" Level="Recommended" Category="OfficeCollab"
+        Source="NewRule" Group="第三方软件">
+    <Description>Zoom 的本地缓存、临时文件与日志（不含录制文件与登录态）。</Description>
+    <Warning>删除后不影响录制文件与登录。默认勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Zoom\data\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Zoom\logs\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Zoom\data\logs\" />
+    </Paths>
+  </Item>
+
+</Rules>

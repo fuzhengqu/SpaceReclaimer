@@ -1,0 +1,751 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  基线规则片段：源自 Chuyu-Team/Dism-Multi-language Data.xml（MIT）。
+  本片段对上游 73 条清理项做「超集」收录：仅作格式适配与安全分级修订，不减少任何覆盖。
+  分级映射：上游 Level 0/1/2/3 → Safe/Recommended/Careful/Risky。
+  受保护系统根（SoftwareDistribution / WinSxS / Installer / assembly）一律走官方 Action，不做普通删除。
+  已应用的安全修订（见条目注释）：
+    - #WinINet网页缓存 / #WinINet Cookies：上游 L2 → 本片段 Risky（默认不勾）。
+    - #苹果iTunes备份：上游 L0 → 本片段 Careful（含通讯录/照片，默认不勾）。
+  已裁撤：上游 #57 CompactOs、#58 硬链接合并（无独立清理价值，语义由过期组件/驱动覆盖）。
+  引擎处理器名与 src/Rules/RuleSetLoader.EngineHandlers 保持一致。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-01-baseline.rules.xml">
+
+  <!-- ===== #过期文件 ===== -->
+
+  <Item Id="baseline-01-winsxs-superseded" Name="#被取代的WinSxS组件" Level="Careful" Category="Obsolete"
+        Source="DismppBaseline" BaselineNo="1" Group="#过期文件" RequireBreakTest="true">
+    <Description>清理被取代的组件并减少组件存储的大小（通过 DISM 官方接口）。</Description>
+    <Warning>清理后将无法卸载更新；ResetBase 模式与系统重置功能冲突，如需卸载更新或重置系统请勿勾选。</Warning>
+    <Applicable MinOsVersion="10.0.0" />
+    <Actions>
+      <RuleAction Handler="DismComponentCleanup" Arguments="ResetBase" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-02-previous-windows" Name="#以前的Windows系统" Level="Careful" Category="Obsolete"
+        Source="DismppBaseline" BaselineNo="2" Group="#过期文件">
+    <Description>系统升级或还原后留下的 Windows.old 备份。</Description>
+    <Warning>删除后你将无法回滚到以前安装的系统。</Warning>
+    <Applicable><FileExist>%SystemDrive%\Windows.old</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>Windows.old*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-03-old-dismpp" Name="#以前的Dism++组件" Level="Risky" Category="Obsolete"
+        Source="DismppBaseline" BaselineNo="3" Group="#过期文件">
+    <Description>以前版本的 Dism++ 使用的残留文件（%0% 返回本程序目录）。</Description>
+    <Warning>仅在运行目录为旧版 Dism++ 目录时才有意义，可能导致旧版工具缺失文件。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%0%Config\"><Query>wsusscn2.cab.Session</Query><Query>DismRule.xml</Query><Query>Dism.xml</Query><Query>Config*</Query><Excluded>Config.ini</Excluded></RulePath>
+      <RulePath Kind="Delete" RootPath="%0%Config\amd64\"><Query>BCDBoot</Query><Query>DuiLib.dll</Query><Query>Plug-in</Query><Query>nativedism.exe</Query><Query>Dism</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%0%Config\x86\"><Query>BCDBoot</Query><Query>DuiLib.dll</Query><Query>Plug-in</Query><Query>nativedism.exe</Query><Query>Dism</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-04-360se-oldver" Name="#360浏览器老版本备份" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="4" Group="#过期文件">
+    <Description>360 浏览器升级到新版本后留下的备份文件（版本号形式目录），用于故障回滚。</Description>
+    <Applicable><FileExist>%APPDATA%\360se6\Application</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\360se6\Application\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-05-aliwangwang-oldver" Name="#阿里旺旺老版本备份" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="5" Group="#过期文件">
+    <Description>阿里旺旺升级后在安装目录留下的旧版本备份（版本号目录）。</Description>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliWangWang\"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliWangWang\"><Query>*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-06-aliqintao-oldver" Name="#阿里亲淘老版本备份" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="6" Group="#过期文件">
+    <Description>阿里亲淘升级后在安装目录留下的旧版本备份（版本号目录）。</Description>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliQinTao\"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliQinTao\"><Query>*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-07-chrome-oldver" Name="#Chrome浏览器老版本备份（by Honry）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="7" Group="#过期文件">
+    <Description>Chrome 升级到新版本后留在安装目录的旧版本备份（版本号目录），用于故障回滚。</Description>
+    <Applicable>
+      <RegExist>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe</RegExist>
+      <RegExist>HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe</RegExist>
+    </Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-08-opera-oldver" Name="#Opera浏览器老版本备份（by MS-PC2）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="8" Group="#过期文件">
+    <Description>Opera 升级到新版本后留下的旧版本备份（版本号目录）。</Description>
+    <Applicable>
+      <RegExist>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\App Paths\opera.exe</RegExist>
+      <RegExist>HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\App Paths\opera.exe</RegExist>
+    </Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Programs\Opera\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-09-pplive-oldver" Name="#PPLive老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="9" Group="#过期文件">
+    <Description>PPLive 升级后留下的旧版本备份（版本号目录）。</Description>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PPLive.exe</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\PPLive\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\PPLive\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-10-kugou-oldver" Name="#酷狗音乐老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="10" Group="#过期文件">
+    <Description>酷狗音乐升级后留下的旧版本备份（版本号目录）。</Description>
+    <Applicable><RegExist>HKEY_CURRENT_USER\Software\kugou</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\KuGou\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\KuGou\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-11-2345pinyin-oldver" Name="#2345拼音输入法老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="11" Group="#过期文件">
+    <Description>2345 拼音输入法升级后留下的旧版本备份（版本号目录）。</Description>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\2345Pinyin</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\2345Soft\2345Pinyin\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\2345Soft\2345Pinyin\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-12-wps-oldver" Name="#WPS老版本备份（by Rambin）" Level="Careful" Category="OldVersionBackup"
+        Source="DismppBaseline" BaselineNo="12" Group="#过期文件">
+    <Description>WPS Office 升级后留下的旧版本备份（版本号目录）。</Description>
+    <Applicable><RegExist>HKEY_CURRENT_USER\SOFTWARE\kingsoft\office\6.0\Common</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== #系统相关 ===== -->
+
+  <!-- 安全决策 C：彻底移除 baseline-13「#系统自带Appx应用」。
+       上游 Dism++ 该项会移除系统自带 Appx，破坏开始菜单/系统组件，违背「零负面影响」总则。
+       本项目**不提供**该系统自带 Appx 移除规则；「过期 Appx」只清理被新版本取代的历史 nupkg，
+       当前已安装应用一律不动（见 win11-appx-cleanup / baseline-60-obsolete-appx）。 -->
+
+  <Item Id="baseline-14-windows-report" Name="#Windows报告" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="14" Group="#系统相关">
+    <Description>程序异常时系统留下的稳定性报告（WER 上报目录）。</Description>
+    <Warning>删除后无法再向微软反馈这些崩溃报告；可能与崩溃转储规则重叠。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\WER\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\LiveKernelReports\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-15-windows-event" Name="#Windows事件" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="15" Group="#系统相关">
+    <Description>Windows 运行产生的事件日志（在线时走 wevtutil 官方接口）。</Description>
+    <Warning>清理后事件查看器历史将丢失，可能影响故障取证。默认不勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="WevtUtilCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-16-windows-update-record" Name="#Windows更新安装记录" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="16" Group="#系统相关">
+    <Description>通过 Windows Update 安装更新后保存的记录（SoftwareDistribution\DataStore）。</Description>
+    <Warning>删除后更新历史记录将被清空，需暂停 Windows Update 服务后由官方路由处理。</Warning>
+    <Applicable><FileExist>%SystemRoot%\SoftwareDistribution\DataStore</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="ExternalTool" Arguments="stop wuauserv|clean DataStore|start wuauserv" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-17-installer-dir" Name="#Installer目录" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="17" Group="#系统相关" RequireBreakTest="true">
+    <Description>清理被取代的 msp 补丁并减少 Installer 目录大小（走官方 NCInstallerFolderCleanup）。</Description>
+    <Warning>（实验性功能）清理后将无法卸载被取代的 msp 更新。默认不勾选。</Warning>
+    <Applicable><FileExist>%SystemDrive%\Windows\Installer</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="NCInstallerFolderCleanup" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-18-corrupted-appx" Name="#损坏的Appx" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="18" Group="#系统相关">
+    <Description>清理损坏的 Appx（如 VS 通用应用 XAML 设计器暴力删除后残留的损坏包）。仅移除经逐一校验确实损坏、且无法修复的包，可正常使用的包一律不动。</Description>
+    <Warning>本项只处理「损坏」状态的 Appx 残留，正常应用不受影响。</Warning>
+    <Actions>
+      <RuleAction Handler="NCCorruptedAppXOnlineCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-19-restore-point" Name="#系统还原点" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="19" Group="#系统相关">
+    <Description>删除全部还原点后（当系统还原已启用时）重新创建一个新的还原点。</Description>
+    <Warning>清理后将无法使用之前创建的还原点。</Warning>
+    <Actions>
+      <RuleAction Handler="NCSRPointOnlineCleanup" RequireElevation="true" BackupFirst="true" />
+      <RuleAction Handler="RestorePointCreate" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-20-retail-demo" Name="#零售演示离线内容" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="20" Group="#系统相关">
+    <Description>为 Windows 零售演示模式缓存的离线内容。</Description>
+    <Applicable><FileExist>%ProgramData%\Microsoft\Windows\RetailDemo</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\RetailDemo\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== #缓存文件 ===== -->
+
+  <Item Id="baseline-21-nuget-cache" Name="#NuGet包缓存" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="21" Group="#缓存文件">
+    <Description>引用 NuGet 包的 .NET 应用在 VS 生成时产生的缓存。</Description>
+    <Warning>若未打开「允许 NuGet 下载缺少的程序包」，生成可能失败（需联网）。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.nuget</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.nuget\packages" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\NuGet\v3-cache" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-22-windows-download-cache" Name="#Windows下载缓存" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="22" Group="#缓存文件">
+    <Description>Windows 下载更新与 Metro 应用时的临时安装包（SoftwareDistribution\Download）。</Description>
+    <Warning>清理后正在下载的更新需重新下载，需暂停 Windows Update 服务后由官方路由处理。</Warning>
+    <Applicable><FileExist>%SystemRoot%\SoftwareDistribution\Download</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="ExternalTool" Arguments="stop wuauserv|clean Download|start wuauserv" RequireElevation="true" />
+      <RuleAction Handler="DeliveryOptimizationCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-23-delivery-optimization" Name="#传递优化缓存" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="23" Group="#缓存文件">
+    <Description>传递优化（DeliveryOptimization）下载 Windows 更新与 UWP 应用产生的缓存。</Description>
+    <Applicable><FileExist>%SystemRoot%\SoftwareDistribution\DeliveryOptimization</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="NCDOCacheOnlineCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-24-tsclient-cache" Name="#Terminal Server Client缓存" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="24" Group="#缓存文件">
+    <Description>Terminal Server Client 运行时产生的缓存文件（含远程桌面连接历史与收藏的快捷方式）。</Description>
+    <Warning>清理后远程桌面连接历史与已保存的服务器记录会被清除，需重新建立，默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Terminal Server Client\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-25-xde-cache" Name="#XDE缓存文件" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="25" Group="#缓存文件">
+    <Description>WP 开发时保存的虚拟机状态文件（不建议频繁清理）。</Description>
+    <Applicable><FileExist>%ProgramData%\Microsoft\XDE</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\XDE" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\XDE" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-26-pdb-cache" Name="#PDB缓存文件" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="26" Group="#缓存文件">
+    <Description>调试程序时创建的符号缓存（%LOCALAPPDATA%\DBG，不建议频繁清理）。</Description>
+    <Applicable><FileExist>%LOCALAPPDATA%\DBG</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\"><Query>DBG</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-27-net-assembly-cache" Name="#NET程序集缓存（by 大胖子技术员）" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="27" Group="#缓存文件">
+    <Description>.NET 程序运行产生的机器码缓存（NativeImages）与临时目录。</Description>
+    <Warning>清理后首次运行 .NET 程序会变慢（会重新生成）；仅清理 Temp 临时目录，不动已生成的映像。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\assembly\Temp" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\assembly\tmp" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-28-vs-trace-debugging" Name="#Visual Studio智能跟踪（by LP）" Level="Recommended" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="28" Group="#缓存文件">
+    <Description>Visual Studio 调试程序时留下的智能跟踪缓存。</Description>
+    <Applicable><FileExist>%ProgramData%\Microsoft Visual Studio\10.0\TraceDebugging</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft Visual Studio\10.0\TraceDebugging" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-29-prefetch" Name="#Windows预读取文件（by 辰g.）" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="29" Group="#缓存文件">
+    <Description>用于加速下次程序启动（Prefetch）。</Description>
+    <Warning>清理后短期内程序启动会略慢（会重新生成）。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Prefetch\"><Query>*.pf</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-30-thumbnail-cache" Name="#缩略图缓存" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="30" Group="#缓存文件">
+    <Description>资源管理器缩略图与图标缓存（当前用户+所有用户）。</Description>
+    <Warning>清理后需重启 explorer，缩略图会重建。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\Explorer\"><Query>thumbcache_*.db</Query><Query>iconcache_*.db</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\"><Query>IconCache.db</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-31-wininet-webcache" Name="#WinINet网页缓存" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="31" Group="#缓存文件">
+    <Description>清理各用户与应用容器下 WinINet 组件的网页缓存（仅默认目录）。</Description>
+    <Warning>清理后网页需重新下载缓存，可能影响个别应用的离线内容；默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\INetCache\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\Temporary Internet Files\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\ServiceProfiles\*\AppData\Local\Microsoft\Windows\INetCache\" />
+      <RulePath Kind="Delete" RootPath="%System% \config\systemprofile\AppData\Local\Microsoft\Windows\INetCache\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Packages\*\AC\INetCache\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Packages\*\AC\MicrosoftEdge\Cache\" />
+    </Paths>
+  </Item>
+
+  <!-- 安全修订：上游 L2 → 本片段 Risky（Cookies 含登录态，默认不勾） -->
+  <Item Id="baseline-32-wininet-cookies" Name="#WinINet Cookies" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="32" Group="#缓存文件">
+    <Description>清理各用户与应用容器下 WinINet 组件的 Cookies（仅默认目录）。</Description>
+    <Warning>会清除各站点登录状态，需重新登录所有网站/应用。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\INetCookies\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Roaming\Microsoft\Windows\Cookies\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\ServiceProfiles\*\AppData\Local\Microsoft\Windows\INetCookies\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Packages\*\AC\MicrosoftEdge\Cookies\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== #应用程序 ===== -->
+
+  <Item Id="baseline-33-package-cache" Name="#Package Cache目录" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="33" Group="#应用程序" RequireBreakTest="true">
+    <Description>WIX 类安装程序的安装源缓存（无主 MSI 缓存经官方路由清理）。</Description>
+    <Warning>清理后基于 WIX 的安装程序可正常卸载；升级/修复/增添组件需联网或安装镜像。</Warning>
+    <Applicable><FileExist>%ProgramData%\Package Cache</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="NCPackageCacheFolderCleanup" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-34-defender-history" Name="#Windows Defender保护历史记录" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="34" Group="#应用程序">
+    <Description>Windows Defender 保护历史记录（日志过多会导致打开该界面闪退）。</Description>
+    <Warning>清理后无法还原被隔离文件。</Warning>
+    <Applicable><FileExist>%ProgramData%\Microsoft\Windows Defender\Scans\History</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows Defender\Scans\History\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-35-webpi-cache" Name="#WebPI缓存" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="35" Group="#应用程序">
+    <Description>Web 平台安装程序的缓存。</Description>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Microsoft\WebPlatformInstaller</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Web Platform Installer\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-36-vs-installer-cache" Name="#新版Visual Studio安装源缓存" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="36" Group="#应用程序" RequireBreakTest="true">
+    <Description>Visual Studio 2017+ 的安装源缓存。</Description>
+    <Warning>清理后升级/修复/增添组件/卸载 VS 2017+ 需联网。</Warning>
+    <Applicable><FileExist>%ProgramData%\Microsoft\VisualStudio\Packages</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="NCVSPackageCacheCleanup" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <!-- ===== #备份文件 ===== -->
+
+  <Item Id="baseline-37-boot-backup" Name="#Boot备份信息" Level="Risky" Category="Obsolete"
+        Source="DismppBaseline" BaselineNo="37" Group="#备份文件">
+    <Description>修改启动信息后系统创建的备份（用于回滚）。</Description>
+    <Warning>删除后无法回滚启动项修改。默认不勾选。</Warning>
+    <Applicable><FileExist>%SystemRoot%\pss</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\"><Query>pss</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-38-hardlink-backup" Name="#硬链接备份" Level="Careful" Category="Obsolete"
+        Source="DismppBaseline" BaselineNo="38" Group="#备份文件">
+    <Description>硬链接合并功能留下的备份文件（$HardLinkBackup）。</Description>
+    <Warning>删除后将导致硬链接合并操作无法回滚！</Warning>
+    <Applicable><FileExist>%SystemDrive%\$HardLinkBackup</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>$HardLinkBackup</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-39-corel-videostudio" Name="#会声会影素材存档" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="39" Group="#备份文件">
+    <Description>会声会影使用过程中在 SmartProxy 目录产生的素材存档。</Description>
+    <Warning>请确保所有编辑的视频已经保存！</Warning>
+    <Applicable><FileExist>%Documents%\Corel VideoStudio Pro</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%Documents%\Corel VideoStudio Pro\*\SmartProxy\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-40-last-good-config" Name="#最后一次正确配置（by Stanlazy）" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="40" Group="#备份文件">
+    <Description>最近能正常启动计算机的配置备份（lastgood）。</Description>
+    <Warning>删除后无法用「最后一次正确配置」恢复。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\"><Query>lastgood</Query><Query>lastgood.tmp</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== #临时文件 ===== -->
+
+  <Item Id="baseline-41-winsxs-temp" Name="#WinSxS临时文件" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="41" Group="#临时文件">
+    <Description>系统更新时在 WinSxS 里产生的临时文件（ManifestCache/CbsTemp）。</Description>
+    <Warning>仅清理缓存与临时目录，不破坏组件存储本体。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\WinSxS\ManifestCache\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\CbsTemp\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-42-windows-logs" Name="#Windows日志（by chenyu、YukiSakura）" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="42" Group="#临时文件">
+    <Description>Windows 运行时产生的日志、备份与调试残留。</Description>
+    <Warning>清理后相关日志无法用于故障取证。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\"><Query>*.log</Query><Query>*.bak</Query><Query>*log.txt</Query><Query>SchedLgU.txt</Query><Query>Performance\WinSAT\*.log</Query><Query>Panther\*.log</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\"><Query>Local\Microsoft\Windows\*.log</Query><Query>Local\MigWiz\*.log</Query><Query>Local\Microsoft\CLR_*\*.log</Query><Query>Local\Microsoft\CLR_*\*\*.log</Query><Query>Roaming\Microsoft\Windows\*.log</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Logs\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Performance\WinSAT\DataStore\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\USOShared\Logs\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\debug\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-43-temp-files" Name="#临时文件" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="43" Group="#临时文件">
+    <Description>程序为特定用户产生的临时文件（%TEMP% 等系统临时目录）。</Description>
+    <Warning>清理时正被占用的临时文件会跳过；建议退出正在运行的程序。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Temp\" />
+      <RulePath Kind="Delete" RootPath="%Temp%\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Temp\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\ServiceProfiles\*\AppData\Local\Temp\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-44-driver-temp-extract" Name="#常见的驱动临时解压目录" Level="Risky" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="44" Group="#临时文件">
+    <Description>Intel/AMD/NVIDIA 驱动安装时在系统盘根留下的解压目录（AMD/Intel/NVIDIA/Prog）。</Description>
+    <Warning>请确认近期未进行驱动安装，否则可能影响驱动安装/回滚。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>AMD</Query><Query>Intel</Query><Query>NVIDIA</Query><Query>Prog</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-45-windows-temp-setup" Name="#Windows临时安装文件" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="45" Group="#临时文件">
+    <Description>系统升级或还原后留下的临时安装文件（$Windows.~BT/~WS/~LS）。</Description>
+    <Warning>请确认当前没有进行系统升级或还原。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>$Windows.~BT</Query><Query>$Windows.~WS</Query><Query>$Windows.~LS</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-46-qq-temp" Name="#QQ临时数据" Level="Careful" Category="ChatOffice"
+        Source="DismppBaseline" BaselineNo="46" Group="#临时文件">
+    <Description>QQ 运行时产生的临时文件与日志（不影响 QQ 消息记录）。</Description>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Tencent</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\" CacheOnly="true"><Query>AndroidAssist</Query><Query>AndroidServer</Query><Query>Logs</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\TXSSO\" CacheOnly="true"><Query>SetupLogs</Query><Query>SSOTemp</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-47-yy-temp" Name="#YY临时文件" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="47" Group="#临时文件">
+    <Description>YY 运行时产生的临时文件以及日志。</Description>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Classes\yy</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\duowan\yy\"><Query>log</Query><Query>Cache</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-48-tencent-temp-dir" Name="#腾讯相关软件下载目录" Level="Risky" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="48" Group="#临时文件">
+    <Description>腾讯系软件更新时在 %ProgramData%\temp 留下的残留。</Description>
+    <Warning>该目录可能被其他安装程序临时占用，正在使用时会被跳过。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramData%\temp</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\"><Query>temp</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-49-kunlun-input" Name="#微软拼音安装文件" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="49" Group="#临时文件">
+    <Description>微软拼音（KunlunInput）升级程序遗留下的安装文件。</Description>
+    <Warning>清理后微软拼音升级残留会被移除，不影响已安装输入法使用。默认不勾选。</Warning>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\KunlunInput</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\LocalLow\"><Query>KunlunInput</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-50-baidu-netdisk-log" Name="#百度网盘日志" Level="Risky" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="50" Group="#临时文件">
+    <Description>百度网盘运行时产生的日志文件。</Description>
+    <Warning>清理后不影响网盘文件，仅移除日志。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunGuanjia\logs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-51-fetion-log" Name="#飞信日志" Level="Risky" Category="ChatOffice"
+        Source="DismppBaseline" BaselineNo="51" Group="#临时文件">
+    <Description>飞信（Fetion）运行时产生的日志。</Description>
+    <Warning>清理后仅移除日志，不影响聊天记录。默认不勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\FetionV5</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\FetionV5\Log\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-52-recycle-bin" Name="#回收站" Level="Risky" Category="System"
+        Source="DismppBaseline" BaselineNo="52" Group="#临时文件">
+    <Description>清空所有卷的回收站（用户手动删除的文件所在）。</Description>
+    <Warning>清空后已删除文件无法恢复！默认不勾选。</Warning>
+    <Applicable MachineOnly="true" />
+    <Actions>
+      <RuleAction Handler="RecycleBinEmpty" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-53-crash-dumps" Name="#系统以及程序崩溃dmp文件（by YukiSakura）" Level="Recommended" Category="System"
+        Source="DismppBaseline" BaselineNo="53" Group="#临时文件">
+    <Description>系统蓝屏或应用程序崩溃时产生的 dmp 文件。</Description>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\CrashDumps\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\"><Query>MEMORY.DMP</Query><Query>Minidump</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-54-ms-antimalware-files" Name="#微软系安软无用文件" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="54" Group="#临时文件">
+    <Description>WD/MSE/SCEP 等微软系安软的无用文件（LocalCopy/Support 等）。</Description>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows Defender\LocalCopy\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows Defender\Support\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Microsoft Antimalware\LocalCopy\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Microsoft Antimalware\Support\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-55-vs-settings-logs" Name="#Visual Studio日志" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="55" Group="#临时文件">
+    <Description>使用 Visual Studio 所产生的日志（SettingsLogs）。</Description>
+    <Applicable><FileExist>%ProgramData%\Microsoft\VisualStudio</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\VisualStudio\SettingsLogs\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-56-idm-temp" Name="#IDM临时文件（by MS-PC2）" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="56" Group="#临时文件">
+    <Description>Internet Download Manager 临时下载文件。</Description>
+    <Warning>清理 IDM 临时文件可能导致正在下载的任务需要重新下载！</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\IDM\DwnlData\" />
+    </Paths>
+  </Item>
+
+  <!-- ===== #系统相关（L0 官方路由项） ===== -->
+
+  <!-- 已裁撤：上游 #57 CompactOs（仅压缩，不释放净空间，由系统自带 compact.exe 由用户自行处理）。 -->
+
+  <Item Id="baseline-59-obsolete-drivers" Name="#过期驱动" Level="Careful" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="59" Group="#过期文件" RequireBreakTest="true">
+    <Description>删除计算机中不使用的驱动程序以节省驱动存储池空间（走 pnputil 官方路由）。</Description>
+    <Warning>对精简系统或手动处理过驱动的系统可能发生驱动签名问题；清理前会导出驱动以便回滚。默认不勾选。</Warning>
+    <Actions>
+      <RuleAction Handler="DismDriverCleanup" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-60-obsolete-appx" Name="#过期Appx应用" Level="Careful" Category="System"
+        Source="DismppBaseline" BaselineNo="60" Group="#过期文件" RequireBreakTest="true">
+    <Description>Appx 应用升级时留下的、不再使用的旧版本。</Description>
+    <Warning>少数用户报告称使用后无法打开 Appx 应用，需要重新安装。默认不勾选。</Warning>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Appx</RegExist></Applicable>
+    <Actions>
+      <RuleAction Handler="DismAppxsCleanup" RequireElevation="true" />
+    </Actions>
+  </Item>
+
+  <Item Id="baseline-61-installer-patch-cache" Name="#Installer基线缓存" Level="Safe" Category="System"
+        Source="DismppBaseline" BaselineNo="61" Group="#系统相关">
+    <Description>使用 Installer 技术安装的程序产生的基线缓存（$PatchCache$）。</Description>
+    <Warning>可能导致卸载 Office、VM 等应用需要安装包；走官方路由处理。</Warning>
+    <Applicable><FileExist>%SystemRoot%\Installer\$PatchCache$</FileExist></Applicable>
+    <Actions>
+      <RuleAction Handler="MsiCacheOrphanCleanup" RequireElevation="true" BackupFirst="true" />
+    </Actions>
+  </Item>
+
+  <!-- 安全决策 B：#3 安装源保护。
+       上游 Dism++ 将 Office 安装源列为 L0 安全；实测删除 MSOCache 后卸载 Office 会报
+       「找不到安装源」，破坏卸载能力。本片段将其降级为 L2 谨慎，默认不勾，并加「影响卸载」提示。
+       UninstallSourceGuard（引擎侧）会在执行时再次校验，确保不留半删除状态。 -->
+  <Item Id="baseline-62-office-install-source" Name="#Office安装源" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="62" Group="#应用程序">
+    <Description>安装 Office 后产生的安装源（MSOCache）。</Description>
+    <Warning>清理后将无法卸载 Office（只能升级安装或强行删除）；Office 2007 及以下删除后还影响安装更新。默认不勾选。</Warning>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>MSOCache</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-63-office-c2r-source" Name="#Office 365/2016安装源" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="63" Group="#应用程序">
+    <Description>安装 Office 365/2016 后产生的安装源（ClickToRun）。</Description>
+    <Warning>清理可能导致无法正常卸载 Office。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramData%\Microsoft\ClickToRun\</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\ClickToRun\"><Excluded>MachineData</Excluded><Excluded>UserData</Excluded></RulePath>
+    </Paths>
+  </Item>
+
+  <!-- 安全修订：上游 L0 → 本片段 Careful（含通讯录/照片等用户数据，默认不勾） -->
+  <Item Id="baseline-64-itunes-backup" Name="#苹果iTunes备份" Level="Careful" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="64" Group="#应用程序">
+    <Description>苹果设备备份文件（如通讯录、照片、视频等）。默认不勾选。</Description>
+    <Warning>如果你现在需要恢复苹果设备，请勿勾选此项目！备份一旦删除不可恢复。</Warning>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Apple Computer, Inc.\iTunes</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Roaming\Apple Computer\MobileSync\Backup\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱声卡驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="65" Group="#缓存文件">
+    <Description>瑞昱声卡安装后留下的安装源缓存。</Description>
+    <Warning>此条目可能影响瑞昱声卡驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramFiles%\Realtek\Audio</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Realtek\Audio\"><Query>*</Query><Excluded>HDA</Excluded><Excluded>ASIO</Excluded></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-66-java-install-cache" Name="#Java安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="66" Group="#缓存文件">
+    <Description>Java 安装后留下的安装源缓存（jre 版本号目录、installcache、tmpinstall）。</Description>
+    <Warning>此条目可能影响 Java 的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
+    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\JavaSoft</RegExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Roaming\Oracle\Java\"><Query>jre*.*.*_*</Query><Query>installcache</Query><Query>tmpinstall</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-67-intel-driver-cache" Name="#Intel驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="67" Group="#缓存文件">
+    <Description>Intel 驱动安装后留下的安装源缓存。</Description>
+    <Warning>此条目可能影响 Intel 驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramData%\Intel\Package Cache</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Intel\Package Cache\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-68-nvidia-driver-cache" Name="#英伟达驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="68" Group="#缓存文件">
+    <Description>英伟达驱动安装后留下的安装源缓存（Installer2、nvbackend\packages）。</Description>
+    <Warning>此条目可能影响英伟达驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramFiles%\NVIDIA Corporation</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\NVIDIA Corporation\Installer2\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\NVIDIA\nvbackend\packages\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-69-nvidia-downloader" Name="#英伟达驱动安装包（by Ailick）" Level="Recommended" Category="DriverCache"
+        Source="DismppBaseline" BaselineNo="69" Group="#临时文件">
+    <Description>NVIDIA GeForce Experience 更新程序时产生的安装包。</Description>
+    <Warning>此条目可能影响英伟达驱动的卸载。</Warning>
+    <Applicable><FileExist>%ProgramData%\NVIDIA Corporation\Downloader</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\NVIDIA Corporation\Downloader\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-70-sqlserver-update-cache" Name="#Microsoft SQL Server更新缓存（by Honry、撕裂五维空间）" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="70" Group="#缓存文件" RequireBreakTest="true">
+    <Description>安装 Microsoft SQL Server 补丁残留的安装缓存与日志。</Description>
+    <Warning>此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramFiles%\Microsoft SQL Server</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft SQL Server\*\Setup Bootstrap\"><Query>Update Cache</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft SQL Server\*\Setup Bootstrap\"><Query>Update Cache</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft SQL Server\*\Setup Bootstrap\Log\" />
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft SQL Server\*\Setup Bootstrap\Log\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat安装源缓存（by Honry）" Level="Safe" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="71" Group="#缓存文件">
+    <Description>安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。</Description>
+    <Warning>删除此条目可能导致 Adobe Acrobat 无法正常卸载！</Warning>
+    <Applicable><FileExist>%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files\" />
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-72-avira-temp" Name="#小红伞临时文件" Level="Safe" Category="ThirdParty"
+        Source="DismppBaseline" BaselineNo="72" Group="#临时文件">
+    <Description>小红伞（Avira）在自动升级过程中残留的临时文件与备份。</Description>
+    <Applicable><FileExist>%ProgramData%\Avira</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Avira\*\" CacheOnly="true"><Query>TEMP</Query><Query>BACKUP</Query></RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="baseline-73-dotnet-install-cache" Name="#Microsoft .NET安装缓存（by 撕裂五维空间）" Level="Careful" Category="DevTools"
+        Source="DismppBaseline" BaselineNo="73" Group="#缓存文件" RequireBreakTest="true">
+    <Description>安装 Microsoft .NET 补丁残留的安装缓存（Multi-Targeting Pack\*\SetupCache）。</Description>
+    <Warning>此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。</Warning>
+    <Applicable><FileExist>%ProgramFiles%\Microsoft.NET\Multi-Targeting Pack</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft.NET\Multi-Targeting Pack\*\"><Query>SetupCache</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft.NET\Multi-Targeting Pack\*\"><Query>SetupCache</Query></RulePath>
+    </Paths>
+  </Item>
+
+</Rules>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="SpaceReclaimer.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 级别配色（L0–L3） -->
+            <SolidColorBrush x:Key="LevelSafeBrush" Color="#2E7D32" />
+            <SolidColorBrush x:Key="LevelRecommendedBrush" Color="#1565C0" />
+            <SolidColorBrush x:Key="LevelCarefulBrush" Color="#EF6C00" />
+            <SolidColorBrush x:Key="LevelRiskyBrush" Color="#C62828" />
+
+            <!-- #10 安全等级色标（与上面同色，供 NavNode.LevelColorKey 动态取用） -->
+            <SolidColorBrush x:Key="LevelColorL0" Color="#2E7D32" />
+            <SolidColorBrush x:Key="LevelColorL1" Color="#1565C0" />
+            <SolidColorBrush x:Key="LevelColorL2" Color="#EF6C00" />
+            <SolidColorBrush x:Key="LevelColorL3" Color="#C62828" />
+
+            <x:Double x:Key="CardCornerRadiusValue">8</x:Double>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

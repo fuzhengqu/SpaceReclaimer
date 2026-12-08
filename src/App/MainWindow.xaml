@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="SpaceReclaimer.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:SpaceReclaimer.App.ViewModels"
+    xmlns:local="using:SpaceReclaimer.App"
+    xmlns:primitives="using:Microsoft.UI.Xaml.Controls.Primitives"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="SpaceReclaimer — Windows 空间回收大师">
+
+    <Grid x:Name="RootGrid" Padding="0,48,12,12" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部标题栏 -->
+        <Grid Grid.Row="0" ColumnSpacing="12" Margin="12,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="2">
+                <TextBlock Text="SpaceReclaimer — Windows 空间回收大师"
+                           FontSize="20" FontWeight="SemiBold" />
+                <TextBlock x:Name="SubTitleText"
+                           Text="只清垃圾文件与无用缓存；绝不动用户数据 — 宁可漏清，绝不错清。"
+                           Opacity="0.7" FontSize="12" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <!-- #10 顶部等级筛选 -->
+                <StackPanel Spacing="2">
+                    <TextBlock Text="等级筛选" FontSize="11" Opacity="0.7" />
+                    <ComboBox x:Name="LevelFilterCombo" MinWidth="130" VerticalAlignment="Center"
+                              SelectionChanged="LevelFilterCombo_SelectionChanged" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="语言" FontSize="11" Opacity="0.7" />
+                    <ComboBox x:Name="LanguageCombo" MinWidth="160" VerticalAlignment="Center"
+                              SelectionChanged="LanguageCombo_SelectionChanged" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="范围" FontSize="11" Opacity="0.7" />
+                    <ToggleSwitch x:Name="ScopeToggle" OffContent="整机" OnContent="仅当前用户"
+                                  IsOn="False" Toggled="ScopeToggle_Toggled" MinWidth="150" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!-- 三栏主体（含两条可拖拽分隔条：#4 左栏可横向拖拽；#9 三栏尺寸均可调） -->
+        <Grid Grid.Row="1" ColumnSpacing="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftColumn" Width="260" MinWidth="180" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="MidColumn" Width="*" MinWidth="360" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="RightColumn" Width="380" MinWidth="260" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：分类导航树（系统 / 应用 → 用途子类，#2 三态勾选，#8 图标，#10 色标） -->
+            <Border Grid.Column="0" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="8">
+                <Grid RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="空间分类" FontWeight="SemiBold" Margin="4,4,4,0" />
+                        <Button Grid.Column="1" Content="全部" FontSize="11" Padding="6,2"
+                                Click="ShowAll_Click" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <TreeView x:Name="CategoryTree" SelectionMode="Single"
+                                  SelectionChanged="CategoryTree_SelectionChanged"
+                                  ItemInvoked="CategoryTree_ItemInvoked">
+                            <TreeView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NavNode">
+                                    <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind Expanded, Mode=TwoWay}">
+                                        <Grid ColumnSpacing="6" Padding="0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <!-- #2 三态勾选（仅子类节点显示，顶层用占位） -->
+                                            <CheckBox Grid.Column="0" MinWidth="0" VerticalAlignment="Center"
+                                                      IsThreeState="True"
+                                                      Visibility="{x:Bind HasCategory, Mode=OneWay}"
+                                                      IsChecked="{x:Bind CheckedState, Mode=TwoWay}" />
+                                            <!-- #10 安全等级色标 -->
+                                            <Ellipse Grid.Column="1" Width="9" Height="9" VerticalAlignment="Center"
+                                                     Fill="{x:Bind LevelBrush, Mode=OneWay}"
+                                                     Visibility="{x:Bind HasCategory, Mode=OneWay}" />
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13"
+                                                       Text="{x:Bind Header, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="11"
+                                                       Opacity="0.75"
+                                                       Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                       Text="{x:Bind SizeDisplay, Mode=OneWay}" />
+                                        </Grid>
+                                    </TreeViewItem>
+                                </DataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- 左｜中 分隔条 -->
+            <primitives:Thumb Grid.Column="1" Width="8" Background="Transparent"
+                              DragDelta="LeftSplitter_DragDelta" VerticalAlignment="Stretch">
+                <primitives:Thumb.Template>
+                    <ControlTemplate TargetType="primitives:Thumb">
+                        <Border Background="Transparent" Width="8">
+                            <Rectangle Width="2" HorizontalAlignment="Center"
+                                       Fill="{ThemeResource CardStrokeColorDefaultBrush}" />
+                        </Border>
+                    </ControlTemplate>
+                </primitives:Thumb.Template>
+            </primitives:Thumb>
+
+            <!-- 中：清理项列表（#7 体积+条目数+状态；#8 图标） -->
+            <Border Grid.Column="2" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="8">
+                <Grid RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- #7 顶部总览条 -->
+                    <Border Grid.Row="0" CornerRadius="6" Padding="10,6"
+                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Text="总览" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                            <TextBlock x:Name="OverviewLabel" Text="尚未扫描" FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ListHeader" Grid.Column="0" Text="清理项" FontWeight="SemiBold"
+                                   Margin="4,4,4,0" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="全选本级" Click="SelectAll_Click" FontSize="12" Padding="8,3" />
+                            <Button Content="全不选" Click="SelectNone_Click" FontSize="12" Padding="8,3" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ListView x:Name="RuleList" Grid.Row="2" SelectionMode="Single"
+                              SelectionChanged="RuleList_SelectionChanged">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RuleRow">
+                                <Grid ColumnSpacing="8" Padding="2,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Grid.Column="0" IsChecked="{x:Bind Checked, Mode=TwoWay}"
+                                              VerticalAlignment="Center" MinWidth="0" />
+                                    <!-- #8 图标（内嵌关键软件字形，回退到类别字形） -->
+                                    <FontIcon Grid.Column="1" Glyph="{x:Bind IconGlyph}" FontSize="16"
+                                              VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="2" Spacing="1">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border CornerRadius="4" Padding="5,1" VerticalAlignment="Center"
+                                                    Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}">
+                                                <TextBlock Text="{x:Bind LevelDisplay}" FontSize="10" />
+                                            </Border>
+                                            <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="13"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{x:Bind Group}" FontSize="10" Opacity="0.6" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" Spacing="1" HorizontalAlignment="Right">
+                                        <TextBlock Text="{x:Bind FoundBytesDisplay}" FontSize="12" FontWeight="SemiBold"
+                                                   HorizontalAlignment="Right"
+                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                            <TextBlock Text="{x:Bind FoundItemsDisplay}" FontSize="10" Opacity="0.7" />
+                                            <TextBlock Text="{x:Bind Status}" FontSize="10" Opacity="0.6" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- 中｜右 分隔条 -->
+            <primitives:Thumb Grid.Column="3" Width="8" Background="Transparent"
+                              DragDelta="RightSplitter_DragDelta" VerticalAlignment="Stretch">
+                <primitives:Thumb.Template>
+                    <ControlTemplate TargetType="primitives:Thumb">
+                        <Border Background="Transparent" Width="8">
+                            <Rectangle Width="2" HorizontalAlignment="Center"
+                                       Fill="{ThemeResource CardStrokeColorDefaultBrush}" />
+                        </Border>
+                    </ControlTemplate>
+                </primitives:Thumb.Template>
+            </primitives:Thumb>
+
+            <!-- 右：详情（说明 + 路径清单 + 警告；#5 打开所在路径） -->
+            <Border Grid.Column="4" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="DetailPanel" Spacing="10">
+                        <TextBlock x:Name="DetailPlaceholder" Text="← 选择左侧分类或中间的清理项查看详情"
+                                   Opacity="0.6" TextWrapping="Wrap" />
+                        <StackPanel x:Name="DetailContent" Spacing="10" Visibility="Collapsed">
+                            <TextBlock x:Name="DetailName" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border CornerRadius="4" Padding="6,2"
+                                        Background="{ThemeResource SystemFillColorAttentionBackgroundBrush}">
+                                    <TextBlock x:Name="DetailLevel" FontSize="11" />
+                                </Border>
+                                <Border CornerRadius="4" Padding="6,2"
+                                        Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}">
+                                    <TextBlock x:Name="DetailGroup" FontSize="11" />
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock Text="说明" FontWeight="SemiBold" FontSize="12" />
+                            <TextBlock x:Name="DetailDesc" TextWrapping="Wrap" FontSize="12" Opacity="0.85" />
+
+                            <Border x:Name="DetailWarningBox" CornerRadius="6" Padding="10"
+                                    Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                                    Visibility="Collapsed">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="⚠ 风险提示" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock x:Name="DetailWarning" TextWrapping="Wrap" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="将清理的路径 / 官方动作" FontWeight="SemiBold" FontSize="12" />
+                            <Border CornerRadius="6" Padding="10"
+                                    Background="{ThemeResource SystemFillColorNeutralBackgroundBrush}">
+                                <TextBlock x:Name="DetailPaths" TextWrapping="Wrap" FontSize="11"
+                                           FontFamily="Consolas, Cascadia Mono, monospace" />
+                            </Border>
+
+                            <!-- #5 打开所在路径（从规则路径宏解析出真实目录） -->
+                            <Button x:Name="OpenPathButton" Content="打开所在路径" FontSize="12" Padding="8,4"
+                                    Click="OpenPath_Click" Visibility="Collapsed" />
+
+                            <Border x:Name="DetailBreakTestBox" CornerRadius="6" Padding="10"
+                                    Background="{ThemeResource SystemFillColorCautionBackgroundBrush}"
+                                    Visibility="Collapsed">
+                                <TextBlock Text="此项标记为需虚拟机破坏性实测后方可纳入默认勾选。"
+                                           TextWrapping="Wrap" FontSize="11" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- 底部进度与按钮 -->
+        <Grid Grid.Row="2" ColumnSpacing="12" Margin="12,0,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+                <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" Value="0" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock x:Name="StatusLabel" Text="就绪" FontSize="12" Opacity="0.8" />
+                    <TextBlock x:Name="SelectedSummaryLabel" FontSize="12" Opacity="0.8" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button x:Name="ScanButton" Content="扫描" Click="Scan_Click" MinWidth="96" />
+                <Button x:Name="CleanButton" Content="清理" Click="Clean_Click" MinWidth="96"
+                        Style="{ThemeResource AccentButtonStyle}" />
+                <Button x:Name="CancelButton" Content="取消" Click="Cancel_Click" MinWidth="72" IsEnabled="False" />
+                <Button Content="导出报告" Click="ExportReport_Click" MinWidth="96" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

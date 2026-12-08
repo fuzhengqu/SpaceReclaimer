@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Language Code="zh-Hant" DisplayName="繁體中文">
+  <Ui>
+    <String Key="App.Title" Value="空間回收大師" />
+    <String Key="App.Subtitle" Value="SpaceReclaimer — Windows 空間回收大師" />
+    <String Key="Btn.Scan" Value="掃描" />
+    <String Key="Btn.Clean" Value="清理" />
+    <String Key="Btn.Cancel" Value="取消" />
+    <String Key="Col.Level" Value="級別" />
+    <String Key="Col.Name" Value="名稱" />
+    <String Key="Col.Size" Value="大小" />
+    <String Key="Col.Status" Value="狀態" />
+    <String Key="Detail.Paths" Value="清理路徑 / 項目" />
+    <String Key="Detail.Warning" Value="警告" />
+    <String Key="Scope.All" Value="整機(所有使用者, 需要管理員)" />
+    <String Key="Scope.CurrentUser" Value="僅目前使用者" />
+    <String Key="Status.Idle" Value="就緒" />
+    <String Key="Status.Scanning" Value="掃描中…" />
+    <String Key="Status.Cleaning" Value="清理中…" />
+    <String Key="Confirm.Title" Value="確認清理" />
+    <String Key="Confirm.Body" Value="將清理勾選的項目, 預設送入資源回收筒(可復原)。是否繼續?" />
+  </Ui>
+  <Items>
+    <Item Id="baseline-01-winsxs-superseded" Name="#被取代的 WinSxS 元件"><Description>清理被取代的元件並縮減元件存放區大小（經 DISM 官方介面）。</Description><Warning>清理後將無法解除安裝更新；ResetBase 模式與系統重設功能衝突，如需解除安裝更新或重設系統請勿勾選。</Warning></Item>
+    <Item Id="baseline-02-previous-windows" Name="#先前的 Windows 系統"><Description>系統升級或還原後留下的 Windows.old 備份。</Description><Warning>刪除後你將無法回復到先前安裝的系統。</Warning></Item>
+    <Item Id="baseline-03-old-dismpp" Name="#先前的 Dism++ 元件"><Description>舊版 Dism++ 使用的殘留檔案（%0% 傳回本程式目錄）。</Description><Warning>僅在執行目錄為舊版 Dism++ 目錄時才有意義，可能導致舊版工具缺少檔案。</Warning></Item>
+    <Item Id="baseline-04-360se-oldver" Name="#360 瀏覽器舊版備份"><Description>360 瀏覽器升級至新版本後留下的備份檔案（版本號形式目錄），用於故障回復。</Description></Item>
+    <Item Id="baseline-05-aliwangwang-oldver" Name="#阿里旺旺舊版備份"><Description>阿里旺旺升級後在安裝目錄留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-06-aliqintao-oldver" Name="#阿里親淘舊版備份"><Description>阿里親淘升級後在安裝目錄留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-07-chrome-oldver" Name="#Chrome 瀏覽器舊版備份（by Honry）"><Description>Chrome 升級至新版本後留在安裝目錄的舊版備份（版本號目錄），用於故障回復。</Description></Item>
+    <Item Id="baseline-08-opera-oldver" Name="#Opera 瀏覽器舊版備份（by MS-PC2）"><Description>Opera 升級至新版本後留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-09-pplive-oldver" Name="#PPLive 舊版備份（by 何超）"><Description>PPLive 升級後留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-10-kugou-oldver" Name="#酷狗音樂舊版備份（by 何超）"><Description>酷狗音樂升級後留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-11-2345pinyin-oldver" Name="#2345 拼音輸入法舊版備份（by 何超）"><Description>2345 拼音輸入法升級後留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-12-wps-oldver" Name="#WPS 舊版備份（by Rambin）"><Description>WPS Office 升級後留下的舊版備份（版本號目錄）。</Description></Item>
+    <Item Id="baseline-14-windows-report" Name="#Windows 報告"><Description>程式異常時系統留下的穩定性報告（WER 上報目錄）。</Description><Warning>刪除後無法再向微軟回報這些當機報告；可能與當機傾印規則重疊。</Warning></Item>
+    <Item Id="baseline-15-windows-event" Name="#Windows 事件"><Description>Windows 執行產生的事件記錄（線上時走 wevtutil 官方介面）。</Description><Warning>清理後事件檢視器歷史將遺失，可能影響故障鑑識。預設不勾選。</Warning></Item>
+    <Item Id="baseline-16-windows-update-record" Name="#Windows 更新安裝記錄"><Description>透過 Windows Update 安裝更新後儲存的記錄（SoftwareDistribution\DataStore）。</Description><Warning>刪除後更新歷程記錄將被清空，需暫停 Windows Update 服務後由官方路由處理。</Warning></Item>
+    <Item Id="baseline-17-installer-dir" Name="#Installer 目錄"><Description>清理被取代的 msp 修補程式並縮減 Installer 目錄大小（走官方 NCInstallerFolderCleanup）。</Description><Warning>（實驗性功能）清理後將無法解除安裝被取代的 msp 更新。預設不勾選。</Warning></Item>
+    <Item Id="baseline-18-corrupted-appx" Name="#損毀的 Appx"><Description>清理損毀的 Appx（如 VS 通用應用程式 XAML 設計工具強制刪除後殘留的損毀套件）。</Description></Item>
+    <Item Id="baseline-19-restore-point" Name="#系統還原點"><Description>刪除全部還原點後（當系統還原已啟用時）重新建立一個新的還原點。</Description><Warning>清理後將無法使用先前建立的還原點。</Warning></Item>
+    <Item Id="baseline-20-retail-demo" Name="#零售示範離線內容"><Description>為 Windows 零售示範模式快取的離線內容。</Description></Item>
+    <Item Id="baseline-21-nuget-cache" Name="#NuGet 套件快取"><Description>參考 NuGet 套件的 .NET 應用程式在 VS 建置時產生的快取。</Description><Warning>若未開啟「允許 NuGet 下載缺少的套件」，建置可能失敗（需連網）。</Warning></Item>
+    <Item Id="baseline-22-windows-download-cache" Name="#Windows 下載快取"><Description>Windows 下載更新與 Metro 應用程式時的暫存安裝包（SoftwareDistribution\Download）。</Description><Warning>清理後正在下載的更新需重新下載，需暫停 Windows Update 服務後由官方路由處理。</Warning></Item>
+    <Item Id="baseline-23-delivery-optimization" Name="#傳遞最佳化快取"><Description>傳遞最佳化（DeliveryOptimization）下載 Windows 更新與 UWP 應用程式產生的快取。</Description></Item>
+    <Item Id="baseline-24-tsclient-cache" Name="#Terminal Server Client 快取"><Description>Terminal Server Client 執行時產生的快取檔案（含遠端桌面連線歷程與我的最愛捷徑）。</Description><Warning>清理後遠端桌面連線歷程與已儲存的伺服器記錄會被清除，需重新建立，預設不勾選。</Warning></Item>
+    <Item Id="baseline-25-xde-cache" Name="#XDE 快取檔案"><Description>WP 開發時儲存的虛擬機器狀態檔案（不建議頻繁清理）。</Description></Item>
+    <Item Id="baseline-26-pdb-cache" Name="#PDB 快取檔案"><Description>偵錯程式時建立的符號快取（%LOCALAPPDATA%\DBG，不建議頻繁清理）。</Description></Item>
+    <Item Id="baseline-27-net-assembly-cache" Name="#NET 組件快取（by 大胖子技術員）"><Description>.NET 程式執行產生的機器碼快取（NativeImages）與暫存目錄。</Description><Warning>清理後首次執行 .NET 程式會變慢（會重新產生）；僅清理 Temp 暫存目錄，不動已產生的映像。</Warning></Item>
+    <Item Id="baseline-28-vs-trace-debugging" Name="#Visual Studio 智慧追蹤（by LP）"><Description>Visual Studio 偵錯程式時留下的智慧追蹤快取。</Description></Item>
+    <Item Id="baseline-29-prefetch" Name="#Windows 預讀取檔案（by 辰g.）"><Description>用於加速下次程式啟動（Prefetch）。</Description><Warning>清理後短期內程式啟動會略慢（會重新產生）。</Warning></Item>
+    <Item Id="baseline-30-thumbnail-cache" Name="#縮圖快取"><Description>檔案總管縮圖與圖示快取（目前使用者＋所有使用者）。</Description><Warning>清理後需重新啟動 explorer，縮圖會重建。</Warning></Item>
+    <Item Id="baseline-31-wininet-webcache" Name="#WinINet 網頁快取"><Description>清理各使用者與應用程式容器下 WinINet 元件的網頁快取（僅預設目錄）。</Description><Warning>清理後網頁需重新下載快取，可能影響個別應用程式的離線內容；預設不勾選。</Warning></Item>
+    <Item Id="baseline-32-wininet-cookies" Name="#WinINet Cookies"><Description>清理各使用者與應用程式容器下 WinINet 元件的 Cookies（僅預設目錄）。</Description><Warning>會清除各網站登入狀態，需重新登入所有網站/應用程式。預設不勾選。</Warning></Item>
+    <Item Id="baseline-33-package-cache" Name="#Package Cache 目錄"><Description>WIX 類安裝程式的安裝來源快取（無主 MSI 快取經官方路由清理）。</Description><Warning>清理後基於 WIX 的安裝程式可正常解除安裝；升級/修復/新增元件需連網或安裝映像。</Warning></Item>
+    <Item Id="baseline-34-defender-history" Name="#Windows Defender 保護歷程記錄"><Description>Windows Defender 保護歷程記錄（記錄過多會導致開啟該介面當機）。</Description><Warning>清理後無法還原被隔離檔案。</Warning></Item>
+    <Item Id="baseline-35-webpi-cache" Name="#WebPI 快取"><Description>Web 平台安裝程式的快取。</Description></Item>
+    <Item Id="baseline-36-vs-installer-cache" Name="#新版 Visual Studio 安裝來源快取"><Description>Visual Studio 2017+ 的安裝來源快取。</Description><Warning>清理後升級/修復/新增元件/解除安裝 VS 2017+ 需連網。</Warning></Item>
+    <Item Id="baseline-37-boot-backup" Name="#Boot 備份資訊"><Description>修改啟動資訊後系統建立的備份（用於回復）。</Description><Warning>刪除後無法回復啟動項修改。預設不勾選。</Warning></Item>
+    <Item Id="baseline-38-hardlink-backup" Name="#硬連結備份"><Description>硬連結合併功能留下的備份檔案（$HardLinkBackup）。</Description><Warning>刪除後將導致硬連結合併操作無法回復！</Warning></Item>
+    <Item Id="baseline-39-corel-videostudio" Name="#會聲會影素材存檔"><Description>會聲會影使用過程中在 SmartProxy 目錄產生的素材存檔。</Description><Warning>請確認所有編輯的影片皆已儲存！</Warning></Item>
+    <Item Id="baseline-40-last-good-config" Name="#最後一次正確設定（by Stanlazy）"><Description>最近能正常啟動電腦的設定備份（lastgood）。</Description><Warning>刪除後無法用「最後一次正確設定」回復。</Warning></Item>
+    <Item Id="baseline-41-winsxs-temp" Name="#WinSxS 暫存檔案"><Description>系統更新時在 WinSxS 裡產生的暫存檔案（ManifestCache/CbsTemp）。</Description><Warning>僅清理快取與暫存目錄，不破壞元件存放區本體。預設不勾選。</Warning></Item>
+    <Item Id="baseline-42-windows-logs" Name="#Windows 記錄（by chenyu、YukiSakura）"><Description>Windows 執行時產生的記錄、備份與偵錯殘留。</Description><Warning>清理後相關記錄無法用於故障鑑識。預設不勾選。</Warning></Item>
+    <Item Id="baseline-43-temp-files" Name="#暫存檔案"><Description>程式為特定使用者產生的暫存檔案（%TEMP% 等系統暫存目錄）。</Description><Warning>清理時正被占用的暫存檔案會略過；建議結束正在執行的程式。</Warning></Item>
+    <Item Id="baseline-44-driver-temp-extract" Name="#常見的驅動暫存解壓目錄"><Description>Intel/AMD/NVIDIA 驅動安裝時在系統碟根目錄留下的解壓目錄（AMD/Intel/NVIDIA/Prog）。</Description><Warning>請確認近期未進行驅動安裝，否則可能影響驅動安裝/回復。預設不勾選。</Warning></Item>
+    <Item Id="baseline-45-windows-temp-setup" Name="#Windows 暫存安裝檔案"><Description>系統升級或還原後留下的暫存安裝檔案（$Windows.~BT/~WS/~LS）。</Description><Warning>請確認目前沒有進行系統升級或還原。</Warning></Item>
+    <Item Id="baseline-46-qq-temp" Name="#QQ 暫存資料"><Description>QQ 執行時產生的暫存檔案與記錄（不影響 QQ 訊息記錄）。</Description></Item>
+    <Item Id="baseline-47-yy-temp" Name="#YY 暫存檔案"><Description>YY 執行時產生的暫存檔案以及記錄。</Description></Item>
+    <Item Id="baseline-48-tencent-temp-dir" Name="#騰訊相關軟體下載目錄"><Description>騰訊系軟體更新時在 %ProgramData%\temp 留下的殘留。</Description><Warning>該目錄可能被其他安裝程式暫存占用，正在使用時會被略過。預設不勾選。</Warning></Item>
+    <Item Id="baseline-49-kunlun-input" Name="#微軟拼音安裝檔案"><Description>微軟拼音（KunlunInput）升級程式遺留下的安裝檔案。</Description><Warning>清理後微軟拼音升級殘留會被移除，不影響已安裝輸入法使用。預設不勾選。</Warning></Item>
+    <Item Id="baseline-50-baidu-netdisk-log" Name="#百度網盤記錄"><Description>百度網盤執行時產生的記錄檔案。</Description><Warning>清理後不影響網盤檔案，僅移除記錄。預設不勾選。</Warning></Item>
+    <Item Id="baseline-51-fetion-log" Name="#飛信記錄"><Description>飛信（Fetion）執行時產生的記錄。</Description><Warning>清理後僅移除記錄，不影響聊天記錄。預設不勾選。</Warning></Item>
+    <Item Id="baseline-52-recycle-bin" Name="#資源回收筒"><Description>清空所有磁碟區的資源回收筒（使用者手動刪除的檔案所在）。</Description><Warning>清空後已刪除檔案無法復原！預設不勾選。</Warning></Item>
+    <Item Id="baseline-53-crash-dumps" Name="#系統以及程式當機 dmp 檔案（by YukiSakura）"><Description>系統藍屏或應用程式當機時產生的 dmp 檔案。</Description></Item>
+    <Item Id="baseline-54-ms-antimalware-files" Name="#微軟系防毒無用檔案"><Description>WD/MSE/SCEP 等微軟系防毒軟體的無用檔案（LocalCopy/Support 等）。</Description></Item>
+    <Item Id="baseline-55-vs-settings-logs" Name="#Visual Studio 記錄"><Description>使用 Visual Studio 所產生的記錄（SettingsLogs）。</Description></Item>
+    <Item Id="baseline-56-idm-temp" Name="#IDM 暫存檔案（by MS-PC2）"><Description>Internet Download Manager 暫存下載檔案。</Description><Warning>清理 IDM 暫存檔案可能導致正在下載的工作需要重新下載！</Warning></Item>
+    <Item Id="baseline-59-obsolete-drivers" Name="#過期驅動程式"><Description>刪除電腦中未使用的驅動程式以節省驅動存放區空間（走 pnputil 官方路由）。</Description><Warning>對精簡系統或手動處理過驅動程式的系統可能發生驅動簽章問題；清理前會匯出驅動以便回復。預設不勾選。</Warning></Item>
+    <Item Id="baseline-60-obsolete-appx" Name="#過期 Appx 應用程式"><Description>Appx 應用程式升級時留下的、不再使用的舊版本。</Description><Warning>少數使用者回報稱使用後無法開啟 Appx 應用程式，需要重新安裝。預設不勾選。</Warning></Item>
+    <Item Id="baseline-61-installer-patch-cache" Name="#Installer 基線快取"><Description>使用 Installer 技術安裝的程式產生的基線快取（$PatchCache$）。</Description><Warning>可能導致解除安裝 Office、VM 等應用程式需要安裝包；走官方路由處理。</Warning></Item>
+    <Item Id="baseline-62-office-install-source" Name="#Office 安裝來源"><Description>安裝 Office 後產生的安裝來源（MSOCache），刪除後能正常安裝 Office 更新。</Description><Warning>清理後將無法解除安裝（只能升級安裝或強制刪除）；Office 2007 及以下刪除後還影響安裝更新。</Warning></Item>
+    <Item Id="baseline-63-office-c2r-source" Name="#Office 365/2016 安裝來源"><Description>安裝 Office 365/2016 後產生的安裝來源（ClickToRun）。</Description><Warning>清理可能導致無法正常解除安裝 Office。</Warning></Item>
+    <Item Id="baseline-64-itunes-backup" Name="#蘋果 iTunes 備份"><Description>蘋果裝置備份檔案（如通訊錄、相片、影片等）。預設不勾選。</Description><Warning>如果你現在需要還原蘋果裝置，請勿勾選此項目！備份一旦刪除不可復原。</Warning></Item>
+    <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱音效卡驅動安裝來源快取（by YukiSakura）"><Description>瑞昱音效卡安裝後留下的安裝來源快取。</Description><Warning>此條目可能影響瑞昱音效卡驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-66-java-install-cache" Name="#Java 安裝來源快取（by YukiSakura）"><Description>Java 安裝後留下的安裝來源快取（jre 版本號目錄、installcache、tmpinstall）。</Description><Warning>此條目可能影響 Java 的解除安裝。</Warning></Item>
+    <Item Id="baseline-67-intel-driver-cache" Name="#Intel 驅動安裝來源快取（by YukiSakura）"><Description>Intel 驅動安裝後留下的安裝來源快取。</Description><Warning>此條目可能影響 Intel 驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-68-nvidia-driver-cache" Name="#NVIDIA 驅動安裝來源快取（by YukiSakura）"><Description>NVIDIA 驅動安裝後留下的安裝來源快取（Installer2、nvbackend\packages）。</Description><Warning>此條目可能影響 NVIDIA 驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-69-nvidia-downloader" Name="#NVIDIA 驅動安裝包（by Ailick）"><Description>NVIDIA GeForce Experience 更新程式時產生的安裝包。</Description><Warning>此條目可能影響 NVIDIA 驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-70-sqlserver-update-cache" Name="#Microsoft SQL Server 更新快取（by Honry、撕裂五維空間）"><Description>安裝 Microsoft SQL Server 修補程式殘留的安裝快取與記錄。</Description><Warning>此條目可能引發意外問題，需經虛擬機器破壞性實測。預設不勾選。</Warning></Item>
+    <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat 安裝來源快取（by Honry）"><Description>安裝 Adobe Acrobat 後留下的安裝快取（Setup Files）。</Description><Warning>刪除此條目可能導致 Adobe Acrobat 無法正常解除安裝！</Warning></Item>
+    <Item Id="baseline-72-avira-temp" Name="#小紅傘暫存檔案"><Description>小紅傘（Avira）在自動升級過程中殘留的暫存檔案與備份。</Description></Item>
+    <Item Id="baseline-73-dotnet-install-cache" Name="#Microsoft .NET 安裝快取（by 撕裂五維空間）"><Description>安裝 Microsoft .NET 修補程式殘留的安裝快取（Multi-Targeting Pack\*\SetupCache）。</Description><Warning>此條目可能引發意外問題，需經虛擬機器破壞性實測。預設不勾選。</Warning></Item>
+    <Item Id="win11-eventlog-application" Name="Windows 事件記錄（應用程式）"><Description>清除「應用程式」事件記錄中的歷史記錄（走 wevtutil 官方介面，記錄服務自動保留架構）。</Description><Warning>清除後將失去這部分記錄的歷史鑑識線索；系統會繼續正常記錄新記錄。預設勾選。</Warning></Item>
+    <Item Id="win11-eventlog-system" Name="Windows 事件記錄（系統）"><Description>清除「系統」事件記錄中的歷史記錄（走 wevtutil 官方介面）。</Description><Warning>清除後將失去這部分記錄的歷史鑑識線索；系統會繼續正常記錄新記錄。預設勾選。</Warning></Item>
+    <Item Id="win11-eventlog-setup" Name="Windows 事件記錄（安裝）"><Description>清除「Setup」安裝事件記錄中的歷史記錄（走 wevtutil 官方介面）。</Description></Item>
+    <Item Id="win11-livekernel-reports" Name="核心即時報告記錄（LiveKernelReports）"><Description>系統異常時產生的即時核心傾印與報告（位於 System32\LogFiles\LiveKernelReports）。</Description><Warning>刪除後將遺失對應故障的診斷線索。預設勾選。</Warning></Item>
+    <Item Id="win11-wer-logs" Name="Windows 錯誤報告（WER）佇列與歷史"><Description>Windows 錯誤報告程式當機時產生的排隊報告與歷史封存（ProgramData\Microsoft\Windows\WER）。</Description><Warning>刪除後將遺失當機報告的診斷線索。預設勾選。</Warning></Item>
+    <Item Id="win11-user-temp" Name="目前使用者暫存檔案（%TEMP%）"><Description>目前使用者暫存目錄中可安全刪除的暫存檔案（正被占用的檔案自動略過）。</Description><Warning>正在執行程式占用的暫存檔案會被略過，不影響程式執行。預設勾選。</Warning></Item>
+    <Item Id="win11-system-temp" Name="系統暫存檔案（Windows\Temp）"><Description>系統級暫存目錄中的可安全刪除檔案（正被占用的檔案自動略過）。</Description><Warning>需管理員權限；正被系統占用的檔案會被略過。預設勾選。</Warning></Item>
+    <Item Id="win11-font-cache" Name="系統字型快取"><Description>字型轉譯產生的字型快取（FNTCACHE.DAT 與 FontCache 服務快取），刪除後自動重建。</Description><Warning>刪除後首次存取字型會稍慢，隨後自動重建。預設勾選。</Warning></Item>
+    <Item Id="win11-icon-cache" Name="圖示與縮圖快取（Explorer）"><Description>檔案總管產生的圖示快取與縮圖快取（iconcache / thumbcache），刪除後自動重建。</Description><Warning>刪除後首次瀏覽資料夾縮圖會稍慢，隨後自動重建。預設勾選。</Warning></Item>
+    <Item Id="win11-inetcache" Name="Internet 暫存檔案（INetCache）"><Description>IE／系統元件共用的 Internet 暫存檔案快取（INetCache），刪除後自動重建。</Description><Warning>刪除後部分網頁/元件首次載入會稍慢，隨後自動重建。預設勾選。</Warning></Item>
+    <Item Id="win11-inetcookies" Name="Internet Cookies（INetCookies）"><Description>系統元件共用的 Internet Cookies（INetCookies），刪除後部分網站/元件登入狀態遺失。</Description><Warning>刪除後部分網站與 UWP 元件的登入狀態會遺失，需重新登入。預設不勾選。</Warning></Item>
+    <Item Id="win11-crashdumps" Name="當機傾印（CrashDumps / Minidump）"><Description>使用者級與系統級程式當機傾印檔案（CrashDumps、Minidump、MEMORY.DMP）。</Description><Warning>刪除後將遺失對應當機的診斷線索。預設勾選。</Warning></Item>
+    <Item Id="win11-prefetch" Name="預讀檔案（Prefetch）"><Description>系統預讀快取（Prefetch），用於加速常用程式啟動，刪除後自動重建。</Description><Warning>刪除後短期內程式啟動會略慢，系統會自動重建。預設不勾選。</Warning></Item>
+    <Item Id="win11-dxshadercache" Name="DirectX 著色器快取"><Description>DirectX 著色器編譯快取（D3DSCache），刪除後首次執行遊戲/圖形程式會重新編譯。</Description><Warning>刪除後首次執行圖形程式會重新編譯著色器，隨後自動重建。預設勾選。</Warning></Item>
+    <Item Id="win11-delivery-optimization" Name="傳遞最佳化檔案快取"><Description>Windows 更新／Microsoft Store 的傳遞最佳化（Delivery Optimization）對等散發快取。</Description><Warning>刪除後傳遞最佳化會重新快取更新分片；不影響更新功能。預設勾選。</Warning></Item>
+    <Item Id="win11-windowscache-downloads" Name="Windows Store 下載快取"><Description>Microsoft Store 應用程式下載的本機快取。</Description><Warning>刪除後再次安裝/更新應用程式會重新下載；不影響已安裝應用程式。預設勾選。</Warning></Item>
+    <Item Id="win11-windows-update-log" Name="Windows 更新記錄"><Description>Windows 更新歷史記錄檔（WindowsUpdate.log 等）。</Description><Warning>刪除後不影響更新功能與新記錄。預設勾選。</Warning></Item>
+    <Item Id="win11-wsl-log" Name="WSL／容器記錄與暫存"><Description>WSL 執行記錄（%LOCALAPPDATA%\Temp 下的 wsl 記錄）與 Docker 容器暫存產物。</Description><Warning>僅清記錄與暫存；不影響 WSL 發行版與其中的使用者資料。預設不勾選。</Warning></Item>
+    <Item Id="win11-vss-shadow-old" Name="保留最新的系統還原點，刪除更舊的"><Description>透過 vssadmin 刪除除最新之外的舊還原點/磁碟區陰影複製，保留最新還原點以兼顧回復能力。</Description><Warning>刪除後將無法回復到更早的系統狀態；會保留最新還原點。預設不勾選。</Warning></Item>
+    <Item Id="win11-component-store-quick" Name="元件存放區清理（不重設基線）"><Description>清理被取代的元件但不重設基線，保留解除安裝更新能力（DISM /StartComponentCleanup）。</Description><Warning>需管理員權限；相對「重設基線」更保守，但清理量較少。預設不勾選。</Warning></Item>
+    <Item Id="win11-appx-cleanup" Name="Microsoft Store 應用程式舊版本"><Description>清除 Microsoft Store 應用程式升級後殘留的舊版本套件。</Description><Warning>少數情況下會導致應用程式需重新安裝（DISM /Remove-AppxPackage 系列）。預設不勾選。</Warning></Item>
+    <Item Id="win11-recyclebin" Name="清空資源回收筒"><Description>清空所有磁碟區的資源回收筒內容（走 Shell 官方介面）。</Description><Warning>資源回收筒內檔案將被永久刪除，無法復原。預設不勾選。</Warning></Item>
+    <Item Id="win11-explorer-thumbnail-db" Name="檔案總管縮圖資料庫（thumbs.db）"><Description>資料夾中快取的淡化縮圖資料庫（thumbs.db），系統自動重建。</Description><Warning>刪除後進入對應資料夾縮圖會稍慢重建。預設勾選。</Warning></Item>
+    <Item Id="win11-onedrive-log" Name="OneDrive 記錄與快取"><Description>OneDrive 同步產生的記錄與本機快取（不含同步檔案本體）。</Description><Warning>刪除後 OneDrive 會重建快取；不影響雲端與本機同步檔案。預設勾選。</Warning></Item>
+    <Item Id="win11-teams-new-cache" Name="新版 Teams 快取與記錄"><Description>新版 Teams（MSIX 封裝）在套件容器內的快取與記錄（不含登入狀態與訊息本體）。</Description><Warning>刪除後 Teams 會重建快取；不影響登入與訊息記錄（雲端）。預設勾選。</Warning></Item>
+    <Item Id="tp-chrome-cache" Name="Chrome 快取"><Description>Chrome 各設定檔的快取、程式碼快取、GPU 快取與 Service Worker 快取（不含 Cookies/歷史/密碼）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取；不影響登入與書籤。預設勾選。</Warning></Item>
+    <Item Id="tp-edge-cache" Name="Microsoft Edge 快取"><Description>Edge 各設定檔的快取、程式碼快取與 GPU 快取（不含 Cookies/歷史/密碼）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取；不影響登入與我的最愛。預設勾選。</Warning></Item>
+    <Item Id="tp-firefox-cache" Name="Firefox 磁碟快取"><Description>Firefox 本機磁碟快取（cache2），不含 Cookies/密碼/歷史（這些位於 Roaming 設定目錄，不清理）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取；不影響登入與書籤。預設勾選。</Warning></Item>
+    <Item Id="tp-brave-cache" Name="Brave 瀏覽器快取"><Description>Brave 各設定檔的快取、程式碼快取與 GPU 快取（不含 Cookies/歷史/密碼）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取；不影響登入與書籤。預設勾選。</Warning></Item>
+    <Item Id="tp-360se-cache" Name="360 安全瀏覽器快取"><Description>360 安全瀏覽器的網頁快取與 GPU 快取（不含帳號與我的最愛）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取。預設勾選。</Warning></Item>
+    <Item Id="tp-firefox-js-cache" Name="Firefox 啟動快取（startupCache）"><Description>Firefox 的 JS 啟動快取（startupCache），刪除後自動重建。</Description><Warning>刪除後下次啟動 Firefox 會稍慢重建。預設勾選。</Warning></Item>
+    <Item Id="tp-thunder-cache" Name="迅雷下載快取與記錄"><Description>迅雷（Thunder）的下載暫存快取、瀏覽器核心快取與記錄（不含已下載檔案）。</Description><Warning>刪除後正在進行的下載可能需重新校驗；不含已下載完成的檔案。預設勾選。</Warning></Item>
+    <Item Id="tp-baidu-netdisk-cache" Name="百度網盤快取與記錄"><Description>百度網盤核心歷史記錄、傳輸快取與瀏覽器核心快取（不含使用者資料與下載檔案）。</Description><Warning>刪除後將遺失歷史記錄；不影響已下載檔案與帳號。預設勾選。</Warning></Item>
+    <Item Id="tp-quark-cache" Name="夸克瀏覽器／網盤快取"><Description>夸克 PC 版的網頁快取、GPU 快取與記錄（不含帳號與我的最愛）。</Description><Warning>刪除後首次瀏覽網頁會稍慢重建快取。預設勾選。</Warning></Item>
+    <Item Id="tp-aliyunpan-cache" Name="阿里雲盤快取與記錄"><Description>阿里雲盤用戶端的傳輸快取、核心快取與記錄（不含已下載檔案與帳號）。</Description><Warning>刪除後不影響已下載檔案與帳號。預設勾選。</Warning></Item>
+    <Item Id="tp-wechat-pc-toolbox-log" Name="微信開發者工具快取"><Description>微信開發者工具（ide）的編譯快取與記錄（不影響小程式專案原始碼）。</Description><Warning>刪除後首次開啟專案會稍慢重建快取。預設勾選。</Warning></Item>
+    <Item Id="tp-potplayer-cache" Name="PotPlayer 快取與字幕暫存"><Description>PotPlayer 的縮圖快取與暫存字幕檔案（不含播放歷史設定）。</Description><Warning>刪除後首次播放會重建縮圖快取。預設勾選。</Warning></Item>
+    <Item Id="tp-vlc-cache" Name="VLC 媒體播放器快取"><Description>VLC 的媒體庫快取與網路串流快取（不含最近播放記錄）。</Description><Warning>刪除後首次開啟會重建媒體快取。預設勾選。</Warning></Item>
+    <Item Id="tp-qqmusic-cache" Name="QQ 音樂快取"><Description>QQ 音樂各設定檔的歌曲快取與暫存下載（不含已下載至本機的歌曲與歌單）。</Description><Warning>刪除後再次播放需重新快取（需連網）。預設勾選。</Warning></Item>
+    <Item Id="tp-neteasemusic-cache" Name="網易雲音樂快取"><Description>網易雲音樂各設定檔的播放快取與圖片快取（不含已下載音樂與歌單）。</Description><Warning>刪除後再次播放需重新快取（需連網）。預設勾選。</Warning></Item>
+    <Item Id="tp-kuwo-cache" Name="酷我音樂快取"><Description>酷我音樂的播放快取與記錄（不含已下載歌曲）。</Description><Warning>刪除後再次播放需重新快取（需連網）。預設勾選。</Warning></Item>
+    <Item Id="tp-iqiyi-cache" Name="愛奇藝／優酷／騰訊視頻 快取"><Description>主流影片用戶端的線上播放快取與記錄（不含已快取的離線影片）。</Description><Warning>刪除後再次播放在線影片需重新快取；不含已下載的離線影片。預設勾選。</Warning></Item>
+    <Item Id="tp-adobe-acr-cache" Name="Adobe 通用快取（Common Media Cache）"><Description>Adobe 各產品共用的媒體快取（Common Media Cache Files），刪除後自動重建。</Description><Warning>刪除後開啟專案會重新產生媒體快取，首次較慢。不含專案檔案。預設勾選。</Warning></Item>
+    <Item Id="tp-jetbrains-cache" Name="JetBrains IDE 快取與記錄"><Description>IntelliJ IDEA／PyCharm／WebStorm 等 IDE 的索引快取、編譯暫存與記錄（不含專案原始碼與設定）。</Description><Warning>刪除後首次開啟專案會重建索引，過程較慢。不含專案檔案與設定。預設勾選。</Warning></Item>
+    <Item Id="tp-vscode-cache" Name="VS Code／Cursor 編輯器快取"><Description>VS Code／Cursor 的 Electron 快取、程式碼快取與 GPU 快取（不含使用者設定與擴充功能資料）。</Description><Warning>刪除後首次開啟會稍慢重建快取；不含使用者設定與工作區資料。預設勾選。</Warning></Item>
+    <Item Id="tp-qqpinyin-cache" Name="QQ 拼音／搜狗輸入法 快取"><Description>輸入法的詞庫下載快取與記錄（不含使用者詞庫與設定）。</Description><Warning>刪除後不影響使用者詞庫與設定。預設勾選。</Warning></Item>
+    <Item Id="tp-wps-cache" Name="WPS Office 快取與記錄"><Description>WPS Office 的雲端同步快取、暫存檔案與記錄（不含本機文件與帳號）。</Description><Warning>刪除後不影響本機文件與帳號，雲端文件首次開啟會重新同步。預設勾選。</Warning></Item>
+    <Item Id="tp-office-cache" Name="Microsoft Office 快取與暫存"><Description>Microsoft Office 的文件快取（OfficeFileCache）、暫存檔案與記錄（不含文件本體）。</Description><Warning>刪除後不影響文件本體；首次開啟雲端文件需重新下載。預設勾選。</Warning></Item>
+    <Item Id="tp-adobe-reader-cache" Name="Adobe Reader/Acrobat 快取"><Description>Adobe Reader 的本機快取與記錄（不含已開啟文件與最近清單）。</Description><Warning>刪除後首次開啟會稍慢重建。預設勾選。</Warning></Item>
+    <Item Id="tp-7zip-temp" Name="7-Zip／WinRAR 解壓縮暫存"><Description>壓縮工具在使用者暫存目錄中的解壓縮暫存產物（_7z／Rar$ 前綴，通常已自動清理，此處為防漏）。</Description><Warning>如正有解壓縮在進行，對應暫存檔案會被略過。預設勾選。</Warning></Item>
+    <Item Id="tp-steam-cache" Name="Steam 用戶端快取與記錄"><Description>Steam 用戶端的 HTTP 快取、網頁快取與記錄（不含遊戲本體與下載快取）。</Description><Warning>刪除後首次啟動 Steam 會稍慢重建快取；不影響已安裝遊戲。預設勾選。</Warning></Item>
+    <Item Id="tp-epic-cache" Name="Epic Games 啟動器快取與記錄"><Description>Epic Games Launcher 的網頁快取與記錄（不含遊戲本體）。</Description><Warning>刪除後首次啟動會稍慢重建快取；不影響已安裝遊戲。預設勾選。</Warning></Item>
+    <Item Id="tp-battle-net-cache" Name="Battle.net 快取與記錄"><Description>暴雪戰網用戶端的網頁快取與記錄（不含遊戲本體）。</Description><Warning>刪除後首次啟動會稍慢重建快取。預設勾選。</Warning></Item>
+    <Item Id="tp-wegame-cache" Name="WeGame 快取與記錄"><Description>騰訊 WeGame 的網頁快取與記錄（不含遊戲本體與帳號）。</Description><Warning>刪除後首次啟動會稍慢重建快取。預設勾選。</Warning></Item>
+    <Item Id="tp-driver-tool-log" Name="驅動管理工具記錄（驅動精靈／驅動人生／魯大師）"><Description>主流驅動/硬體工具產生的歷史記錄與下載快取（不含已安裝驅動）。</Description><Warning>刪除後不影響已安裝驅動與硬體狀態。預設勾選。</Warning></Item>
+    <Item Id="tp-ccleaner-log" Name="系統清理工具記錄（CCleaner 等）"><Description>CCleaner／Wise Care 等清理工具自身產生的記錄與備份（不含其建立的還原點）。</Description><Warning>刪除後不影響系統狀態。預設勾選。</Warning></Item>
+    <Item Id="tp-runtime-temp" Name="第三方執行階段暫存目錄"><Description>常見第三方執行階段（Tencent／網易／Java Web Start 等）在本機暫存目錄中的快取產物。</Description><Warning>正在執行程式占用的暫存檔案會被略過。預設勾選。</Warning></Item>
+    <Item Id="tp-dingtalk-cef-cache" Name="釘釘 CEF 核心快取與記錄"><Description>釘釘內嵌瀏覽器核心（CEF）的快取與記錄（不含聊天記錄與檔案；聊天類由另一片段處理）。</Description><Warning>刪除後釘釘內嵌頁面首次載入會稍慢；不影響聊天記錄。預設勾選。</Warning></Item>
+    <Item Id="tp-teams-classic-cache" Name="Microsoft Teams（傳統版）快取與記錄"><Description>傳統版 Teams 的 Electron 快取、程式碼快取與記錄（不含登入狀態與儲存）。</Description><Warning>刪除後首次啟動會稍慢重建快取；不含登入狀態。預設勾選。</Warning></Item>
+    <Item Id="tp-zoom-cache" Name="Zoom 快取與記錄"><Description>Zoom 的本機快取、暫存檔案與記錄（不含錄製檔案與登入狀態）。</Description><Warning>刪除後不影響錄製檔案與登入。預設勾選。</Warning></Item>
+    <Item Id="chat-wechat3-cache" Name="微信 3.x 快取（不含聊天記錄與接收檔案）"><Description>微信 3.x 的各類快取子目錄：FileStorage\Cache、FileStorage\Temp、FileStorage\CustomEmotions、FileStorage\cache 按月子目錄。</Description><Warning>僅清快取；聊天記錄(Msg)、接收檔案(File)、圖片/影片可重新下載。刪後重新開啟聊天需重新載入媒體。預設不勾選。</Warning></Item>
+    <Item Id="chat-wechat4-cache" Name="微信 4.x 快取（不含聊天記錄與接收檔案）"><Description>微信 4.x（xwechat_files）的 msg\cache 快取目錄；不納入 msg\file（接收檔案）與 db_storage（聊天記錄）。</Description><Warning>僅清快取；聊天記錄(db_storage)、接收檔案(msg\file)不動。刪後媒體需重新載入。預設不勾選。</Warning></Item>
+    <Item Id="chat-wxwork-cache" Name="企業微信快取（不含核心資料庫與微盤檔案）"><Description>企業微信的 Cache\File、Cache\Image 檔案/圖片快取、WxWorkCefCache 內嵌瀏覽器快取、Avator 頭像快取、Emotion 表情快取、Index 索引快取。</Description><Warning>官方口徑：檔案/圖片/語音按月存於 Cache；不納入 Data（核心資料庫）與 WeDrive（微盤檔案）。預設不勾選。</Warning></Item>
+    <Item Id="chat-dingtalk-cache" Name="釘釘快取與記錄（不含會話資料庫與設定檔）"><Description>釘釘的主快取(cache)、記錄(logs)、CEF 快取、頭像快取、資源快取、預設表情；不納入 config.json／data\*.db／DBFiles／Storage／ImageFiles。</Description><Warning>僅清快取與記錄；會話資料庫與設定不動。刪後圖片需重新載入。預設不勾選。</Warning></Item>
+    <Item Id="chat-feishu-cache" Name="飛書／Lark 快取（不含登入狀態與本機庫）"><Description>飛書 LarkShell 的 Cache、Code Cache、GPUCache、DawnCache、GraphiteDawnCache、blob_storage、Service Worker、ScriptCache；不納入 Local Storage／Session Storage／IndexedDB／sdk_storage。</Description><Warning>官方警告：刪 Local Storage/IndexedDB 會要求重新登入、可能遺失本機草稿——本規則均不納入。僅清快取。預設不勾選。</Warning></Item>
+    <Item Id="chat-qq-cache" Name="QQ 快取（不含聊天記錄資料庫與接收檔案）"><Description>QQ NT 的 nt_qq\nt_temp 暫存目錄、nt_data 下 Pic/Video/File 媒體快取、Image/Video 快取、%LOCALAPPDATA%\Tencent\QQ 下 logs/temp；不納入 nt_db／Msg3.0.db／FileRecv。</Description><Warning>僅清媒體快取與記錄；聊天記錄庫(nt_db/Msg3.0.db)與接收檔案(FileRecv)絕對不動。預設不勾選。</Warning></Item>
+    <Item Id="chat-telegram-cache" Name="Telegram 媒體快取（雲端可重新下載）"><Description>Telegram 桌面版 tdata\user_data\cache 與 media_cache 媒體快取；tdata 內登入工作階段與索引庫不動。</Description><Warning>僅清媒體快取；訊息文字與登入不受影響，媒體需連網重新下載。預設不勾選。</Warning></Item>
+    <Item Id="chat-discord-cache" Name="Discord 快取（Electron）"><Description>Discord 的 Cache、Code Cache、GPUCache；不納入 Local Storage／Session Storage／settings.json。</Description><Warning>僅清快取；不影響登入與訊息（雲端）。預設不勾選。</Warning></Item>
+    <Item Id="chat-slack-cache" Name="Slack 快取（含常見巨大 Service Worker 快取）"><Description>Slack 的 Cache\Cache_Data、Service Worker\CacheStorage（常見可達數 GB）、logs、Code Cache、GPUCache；不納入 Network\Cookies／Local Storage／IndexedDB／storage。</Description><Warning>僅清快取與記錄；不影響登入與工作區（Cookies/Local Storage 不動）。預設不勾選。</Warning></Item>
+    <Item Id="chat-teams-classic-cache" Name="Microsoft Teams（傳統版）快取與記錄"><Description>傳統版 Teams 的 Cache、Code Cache、GPUCache、logs；不納入 IndexedDB／Local Storage。</Description><Warning>僅清快取與記錄；不影響登入與訊息（雲端）。預設不勾選。</Warning></Item>
+    <Item Id="ai-claude-desktop-cache" Name="Claude Desktop 快取與記錄"><Description>Claude Desktop（Electron）的 Cache、Code Cache、GPUCache 與 logs；不含 claude_desktop_config.json（MCP/應用程式設定）。</Description><Warning>僅清快取與記錄；不影響登入與 MCP 設定。預設勾選。</Warning></Item>
+    <Item Id="ai-claude-code-log" Name="Claude Code (CLI) 記錄"><Description>Claude Code CLI 的診斷記錄目錄（~/.claude/logs）；不含 .claude.json 與 .claude 下的憑證/設定/專案歷史。</Description><Warning>僅清記錄；不影響帳號憑證、設定與專案歷史。預設勾選。</Warning></Item>
+    <Item Id="ai-chatgpt-desktop-cache" Name="ChatGPT Desktop 快取與記錄"><Description>ChatGPT Desktop（MSIX 封裝）LocalCache 容器內的 Cache／Code Cache／GPUCache／logs；不含登入狀態容器（EBWebView）。</Description><Warning>僅清快取與記錄；不影響登入（工作階段在 OpenAI 雲端）。預設不勾選。</Warning></Item>
+    <Item Id="ai-codex-cli-log" Name="Codex CLI 記錄（保留憑證與設定）"><Description>Codex CLI（~/.codex）下的記錄目錄；不含 config、auth、sessions（設定與憑證）。</Description><Warning>僅清 log 子目錄；絕不觸碰 auth/config/sessions。預設不勾選。</Warning></Item>
+    <Item Id="ai-copilot-log-cache" Name="GitHub Copilot 記錄與快取（保留聊天記錄）"><Description>Copilot Chat 擴充功能快取（globalStorage\github.copilot-chat 下的 cache）與 CLI 診斷記錄（~/.copilot/logs）；不含 chatSessions、session-state、state.vscdb。</Description><Warning>僅清快取與診斷記錄；聊天記錄本體與全域狀態 DB 不動。預設不勾選。</Warning></Item>
+    <Item Id="ai-cursor-cache" Name="Cursor 快取與記錄（保留工作階段與狀態）"><Description>Cursor（VS Code 衍生）的 Cache、CachedData、Code Cache、GPUCache 與 logs；不含 User\globalStorage\state.vscdb 與 .cursor 下的工作階段記錄。</Description><Warning>僅清快取與記錄；聊天歷史與編輯器狀態不動。預設勾選。</Warning></Item>
+    <Item Id="ai-windsurf-cache" Name="Windsurf 快取與記錄（絕不觸碰 cascade）"><Description>Windsurf 的 Cache\Cache_Data、CachedData、CachedExtensions、logs 與圖形快取；絕不觸碰 .codeium\windsurf\cascade（對話歷史）與 state.vscdb。</Description><Warning>僅清快取與記錄；對話歷史(cascade)與鑑權狀態不動。預設不勾選。</Warning></Item>
+    <Item Id="ai-ollama-log" Name="Ollama 記錄（絕不觸碰模型 blobs/manifests）"><Description>Ollama 的歷史記錄（%LOCALAPPDATA%\Ollama\*.log）；絕不觸碰 ~/.ollama\models 下模型權重與清單。</Description><Warning>僅清記錄；刪除模型=需重新下載數十 GB，本規則絕不納入模型目錄。預設不勾選。</Warning></Item>
+    <Item Id="ai-lmstudio-cache" Name="LM Studio 快取與更新包（絕不觸碰模型）"><Description>LM Studio 應用程式狀態快取（%APPDATA%\LM Studio）與已下載的更新安裝包（%LOCALAPPDATA%\lm-studio-updater）；絕不觸碰 ~/.lmstudio\models。</Description><Warning>僅清應用程式快取與更新包；模型目錄不動。預設勾選。</Warning></Item>
+    <Item Id="ai-comfyui-temp" Name="ComfyUI 預覽暫存圖（絕不觸碰模型與作品）"><Description>ComfyUI 的預覽暫存目錄（ComfyUI\temp）；絕不觸碰 models（模型）與 output（生成作品）。需手動指定 ComfyUI 安裝根目錄。</Description><Warning>僅清 temp 預覽暫存圖；models 與 output 絕對不動。預設不勾選。</Warning></Item>
+    <Item Id="ai-sdwebui-temp" Name="Stable Diffusion WebUI 暫存與編譯快取（絕不觸碰模型與作品）"><Description>SD WebUI（A1111）的 tmp 與 __pycache__ 編譯快取；絕不觸碰 models（模型）、outputs（作品）、embeddings。</Description><Warning>僅清暫存與 Python 編譯快取；模型/作品/嵌入不動。預設不勾選。</Warning></Item>
+    <Item Id="ai-continue-cache" Name="Continue.dev 快取與索引"><Description>Continue 擴充功能的快取與索引子目錄（~/.continue\index、cache）；不含 config.yaml/json（模型與規則設定）。</Description><Warning>僅清索引與快取；config 不動（首次會重建索引）。預設勾選。</Warning></Item>
+    <Item Id="ai-cline-cache" Name="Cline 擴充功能快取（保留任務歷史與設定）"><Description>Cline（saoudrizwan.claude-dev）擴充功能的 cache 子目錄；不含 settings、taskHistory、checkpoints 與 secrets（API Key）。</Description><Warning>僅清 cache；任務歷史/檢查點/設定與憑證不動。預設不勾選。</Warning></Item>
+    <Item Id="ai-aider-cache" Name="Aider 快取（保留設定與 API Key）"><Description>Aider 的版本檢查、模型價格、OpenRouter 清單等快取（~/.aider/caches）與分析狀態（analytics.json）；不含 oauth-keys.env／.aider.conf.yml／.env。</Description><Warning>僅清 caches 與非敏感分析狀態；API Key 與設定不動。預設勾選。</Warning></Item>
+    <Item Id="residue-chrome" Name="Google Chrome 解除安裝殘留（快取／日誌）"><Description>Chrome 已解除安裝後，使用者 Profile 下遺留的 Cache／Code Cache／GPUCache／ShaderCache 與 Crashpad 傾印目錄；僅在確認 Chrome 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 Chrome 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-firefox" Name="Mozilla Firefox 解除安裝殘留（快取／日誌）"><Description>Firefox 已解除安裝後，Profiles 下遺留的 cache2／startupCache 目錄；僅在確認 Firefox 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 Firefox 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-edge" Name="Microsoft Edge 解除安裝殘留（快取／日誌）"><Description>Edge 已解除安裝後，User Data 下遺留的 Cache／Code Cache／GPUCache／ShaderCache 目錄；僅在確認 Edge 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 Edge 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-brave" Name="Brave 瀏覽器解除安裝殘留（快取／日誌）"><Description>Brave 已解除安裝後，User Data 下遺留的 Cache／Code Cache／GPUCache／ShaderCache 目錄；僅在確認 Brave 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 Brave 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-potplayer" Name="PotPlayer 解除安裝殘留（快取／日誌）"><Description>PotPlayer 已解除安裝後遺留的快取與日誌目錄；僅在確認 PotPlayer 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 PotPlayer 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-vlc" Name="VLC 解除安裝殘留（快取／日誌）"><Description>VLC 已解除安裝後遺留的播放快取與日誌；僅在確認 VLC 未安裝且久未寫入時清理。</Description><Warning>解除安裝殘留清理：僅在 VLC 已解除安裝且目錄 90 天無寫入時生效；預設不勾選。</Warning></Item>
+    <Item Id="residue-thunder" Name="迅雷 解除安裝殘留（快取／日誌）"><Description>迅雷已解除安裝後遺留的快取與日誌目錄；不觸碰任何下載完成檔案與下載記錄資料庫。</Description><Warning>解除安裝殘留清理：僅在迅雷已解除安裝且目錄 90 天無寫入時生效；不影響已下載檔案；預設不勾選。</Warning></Item>
+    <Item Id="residue-baidunetdisk" Name="百度網盤 解除安裝殘留（快取／日誌）"><Description>百度網盤已解除安裝後遺留的快取與核心日誌；絕不觸碰使用者下載檔案與網盤同步目錄。</Description><Warning>解除安裝殘留清理：僅在百度網盤已解除安裝且目錄 90 天無寫入時生效；不影響已下載／同步檔案；預設不勾選。</Warning></Item>
+    <Item Id="residue-aliyundrive" Name="阿里雲盤 解除安裝殘留（快取／日誌）"><Description>阿里雲盤已解除安裝後遺留的快取與日誌；絕不觸碰使用者下載檔案與同步目錄。</Description><Warning>解除安裝殘留清理：僅在阿里雲盤已解除安裝且目錄 90 天無寫入時生效；不影響已下載／同步檔案；預設不勾選。</Warning></Item>
+    <Item Id="residue-qq" Name="QQ 解除安裝殘留（快取／日誌）"><Description>QQ 已解除安裝後遺留的應用快取與日誌；絕不觸碰聊天記錄、接收檔案、圖片／影片資料庫（nt_db／nt_data）。</Description><Warning>解除安裝殘留清理：僅在 QQ 已解除安裝且目錄 90 天無寫入時生效；不影響聊天記錄與接收檔案；預設不勾選。</Warning></Item>
+    <Item Id="residue-telegram" Name="Telegram 解除安裝殘留（快取／日誌）"><Description>Telegram Desktop 已解除安裝後遺留的快取與使用者層級快取目錄；絕不觸碰訊息資料庫（tdata）。</Description><Warning>解除安裝殘留清理：僅在 Telegram 已解除安裝且目錄 90 天無寫入時生效；不影響聊天記錄；預設不勾選。</Warning></Item>
+    <Item Id="residue-discord" Name="Discord 解除安裝殘留（快取／日誌）"><Description>Discord 已解除安裝後遺留的 Cache／Code Cache／GPUCache 與日誌；絕不觸碰 Local Storage／IndexedDB。</Description><Warning>解除安裝殘留清理：僅在 Discord 已解除安裝且目錄 90 天無寫入時生效；不影響帳號與訊息；預設不勾選。</Warning></Item>
+    <Item Id="residue-slack" Name="Slack 解除安裝殘留（快取／日誌）"><Description>Slack 已解除安裝後遺留的 Cache／Code Cache／GPUCache 與日誌；絕不觸碰 Local Storage／IndexedDB。</Description><Warning>解除安裝殘留清理：僅在 Slack 已解除安裝且目錄 90 天無寫入時生效；不影響帳號與訊息；預設不勾選。</Warning></Item>
+    <Item Id="residue-zoom" Name="Zoom 解除安裝殘留（快取／日誌）"><Description>Zoom 已解除安裝後遺留的快取、日誌與崩潰傾印；絕不觸碰本機錄製檔案與會議資料。</Description><Warning>解除安裝殘留清理：僅在 Zoom 已解除安裝且目錄 90 天無寫入時生效；不影響本機錄製；預設不勾選。</Warning></Item>
+    <Item Id="residue-wps" Name="WPS Office 解除安裝殘留（快取／日誌）"><Description>WPS Office 已解除安裝後遺留的快取、日誌與更新套件目錄；絕不觸碰使用者文件與備份中心。</Description><Warning>解除安裝殘留清理：僅在 WPS 已解除安裝且目錄 90 天無寫入時生效；不影響使用者文件與備份；預設不勾選。</Warning></Item>
+    <Item Id="residue-jetbrains" Name="JetBrains Toolbox 解除安裝殘留（快取／日誌）"><Description>JetBrains Toolbox 已解除安裝後遺留的快取與日誌；絕不觸碰 IDE 設定與專案索引快取以外的任何內容。</Description><Warning>解除安裝殘留清理：僅在 JetBrains Toolbox 已解除安裝且目錄 90 天無寫入時生效；不影響專案；預設不勾選。</Warning></Item>
+    <Item Id="residue-steam" Name="Steam 解除安裝殘留（快取／日誌，絕不動遊戲）"><Description>Steam 已解除安裝後遺留的用戶端快取與日誌；絕不觸碰 steamapps 下已安裝遊戲與存檔。</Description><Warning>解除安裝殘留清理：僅在 Steam 已解除安裝且目錄 90 天無寫入時生效；不影響遊戲與存檔；預設不勾選。</Warning></Item>
+  </Items>
+</Language>

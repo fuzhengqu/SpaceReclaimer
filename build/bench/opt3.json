@@ -1,0 +1,21 @@
+{
+  "rules": 174,
+  "scope": "Machine",
+  "runs": 5,
+  "warmup": 1,
+  "medianMs": 2309,
+  "minMs": 2260.2,
+  "maxMs": 2669.1,
+  "p95Ms": 2660.6,
+  "avgFoundBytes": 7927272169,
+  "avgFoundItems": 441,
+  "rulesPerSec": 75.4,
+  "itemsPerSec": 191,
+  "samplesMs": [
+    2260.2,
+    2278.6,
+    2309,
+    2626.9,
+    2669.1
+  ]
+}

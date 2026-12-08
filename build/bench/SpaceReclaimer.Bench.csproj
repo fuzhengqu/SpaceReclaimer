@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>srbench</AssemblyName>
+    <RootNamespace>SpaceReclaimer.Bench</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Rules\SpaceReclaimer.Rules.csproj" />
+    <ProjectReference Include="..\..\src\Engine\SpaceReclaimer.Engine.csproj" />
+  </ItemGroup>
+</Project>

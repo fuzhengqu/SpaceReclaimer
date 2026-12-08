@@ -1,0 +1,172 @@
+baseline-01-winsxs-superseded	#被取代的WinSxS组件	清理被取代的组件并减少组件存储的大小（通过 DISM 官方接口）。	清理后将无法卸载更新；ResetBase 模式与系统重置功能冲突，如需卸载更新或重置系统请勿勾选。
+baseline-02-previous-windows	#以前的Windows系统	系统升级或还原后留下的 Windows.old 备份。	删除后你将无法回滚到以前安装的系统。
+baseline-03-old-dismpp	#以前的Dism++组件	以前版本的 Dism++ 使用的残留文件（%0% 返回本程序目录）。	仅在运行目录为旧版 Dism++ 目录时才有意义，可能导致旧版工具缺失文件。
+baseline-04-360se-oldver	#360浏览器老版本备份	360 浏览器升级到新版本后留下的备份文件（版本号形式目录），用于故障回滚。	
+baseline-05-aliwangwang-oldver	#阿里旺旺老版本备份	阿里旺旺升级后在安装目录留下的旧版本备份（版本号目录）。	
+baseline-06-aliqintao-oldver	#阿里亲淘老版本备份	阿里亲淘升级后在安装目录留下的旧版本备份（版本号目录）。	
+baseline-07-chrome-oldver	#Chrome浏览器老版本备份（by Honry）	Chrome 升级到新版本后留在安装目录的旧版本备份（版本号目录），用于故障回滚。	
+baseline-08-opera-oldver	#Opera浏览器老版本备份（by MS-PC2）	Opera 升级到新版本后留下的旧版本备份（版本号目录）。	
+baseline-09-pplive-oldver	#PPLive老版本备份（by 何超）	PPLive 升级后留下的旧版本备份（版本号目录）。	
+baseline-10-kugou-oldver	#酷狗音乐老版本备份（by 何超）	酷狗音乐升级后留下的旧版本备份（版本号目录）。	
+baseline-11-2345pinyin-oldver	#2345拼音输入法老版本备份（by 何超）	2345 拼音输入法升级后留下的旧版本备份（版本号目录）。	
+baseline-12-wps-oldver	#WPS老版本备份（by Rambin）	WPS Office 升级后留下的旧版本备份（版本号目录）。	
+baseline-13-system-appx	#系统自带Appx应用	移除所有系统自带 Appx 应用（可在应用商店重新下载）。	移除后这些应用将不可用，需重新从商店安装。
+baseline-14-windows-report	#Windows报告	程序异常时系统留下的稳定性报告（WER 上报目录）。	删除后无法再向微软反馈这些崩溃报告；可能与崩溃转储规则重叠。
+baseline-15-windows-event	#Windows事件	Windows 运行产生的事件日志（在线时走 wevtutil 官方接口）。	清理后事件查看器历史将丢失，可能影响故障取证。默认不勾选。
+baseline-16-windows-update-record	#Windows更新安装记录	通过 Windows Update 安装更新后保存的记录（SoftwareDistribution\DataStore）。	删除后更新历史记录将被清空，需暂停 Windows Update 服务后由官方路由处理。
+baseline-17-installer-dir	#Installer目录	清理被取代的 msp 补丁并减少 Installer 目录大小（走官方 NCInstallerFolderCleanup）。	（实验性功能）清理后将无法卸载被取代的 msp 更新。默认不勾选。
+baseline-18-corrupted-appx	#损坏的Appx	清理损坏的 Appx（如 VS 通用应用 XAML 设计器暴力删除后残留的损坏包）。	
+baseline-19-restore-point	#系统还原点	删除全部还原点后（当系统还原已启用时）重新创建一个新的还原点。	清理后将无法使用之前创建的还原点。
+baseline-20-retail-demo	#零售演示离线内容	为 Windows 零售演示模式缓存的离线内容。	
+baseline-21-nuget-cache	#NuGet包缓存	引用 NuGet 包的 .NET 应用在 VS 生成时产生的缓存。	若未打开「允许 NuGet 下载缺少的程序包」，生成可能失败（需联网）。
+baseline-22-windows-download-cache	#Windows下载缓存	Windows 下载更新与 Metro 应用时的临时安装包（SoftwareDistribution\Download）。	清理后正在下载的更新需重新下载，需暂停 Windows Update 服务后由官方路由处理。
+baseline-23-delivery-optimization	#传递优化缓存	传递优化（DeliveryOptimization）下载 Windows 更新与 UWP 应用产生的缓存。	
+baseline-24-tsclient-cache	#Terminal Server Client缓存	Terminal Server Client 运行时产生的缓存文件（含远程桌面连接历史与收藏的快捷方式）。	清理后远程桌面连接历史与已保存的服务器记录会被清除，需重新建立，默认不勾选。
+baseline-25-xde-cache	#XDE缓存文件	WP 开发时保存的虚拟机状态文件（不建议频繁清理）。	
+baseline-26-pdb-cache	#PDB缓存文件	调试程序时创建的符号缓存（%LOCALAPPDATA%\DBG，不建议频繁清理）。	
+baseline-27-net-assembly-cache	#NET程序集缓存（by 大胖子技术员）	.NET 程序运行产生的机器码缓存（NativeImages）与临时目录。	清理后首次运行 .NET 程序会变慢（会重新生成）；仅清理 Temp 临时目录，不动已生成的映像。
+baseline-28-vs-trace-debugging	#Visual Studio智能跟踪（by LP）	Visual Studio 调试程序时留下的智能跟踪缓存。	
+baseline-29-prefetch	#Windows预读取文件（by 辰g.）	用于加速下次程序启动（Prefetch）。	清理后短期内程序启动会略慢（会重新生成）。
+baseline-30-thumbnail-cache	#缩略图缓存	资源管理器缩略图与图标缓存（当前用户+所有用户）。	清理后需重启 explorer，缩略图会重建。
+baseline-31-wininet-webcache	#WinINet网页缓存	清理各用户与应用容器下 WinINet 组件的网页缓存（仅默认目录）。	清理后网页需重新下载缓存，可能影响个别应用的离线内容；默认不勾选。
+baseline-32-wininet-cookies	#WinINet Cookies	清理各用户与应用容器下 WinINet 组件的 Cookies（仅默认目录）。	会清除各站点登录状态，需重新登录所有网站/应用。默认不勾选。
+baseline-33-package-cache	#Package Cache目录	WIX 类安装程序的安装源缓存（无主 MSI 缓存经官方路由清理）。	清理后基于 WIX 的安装程序可正常卸载；升级/修复/增添组件需联网或安装镜像。
+baseline-34-defender-history	#Windows Defender保护历史记录	Windows Defender 保护历史记录（日志过多会导致打开该界面闪退）。	清理后无法还原被隔离文件。
+baseline-35-webpi-cache	#WebPI缓存	Web 平台安装程序的缓存。	
+baseline-36-vs-installer-cache	#新版Visual Studio安装源缓存	Visual Studio 2017+ 的安装源缓存。	清理后升级/修复/增添组件/卸载 VS 2017+ 需联网。
+baseline-37-boot-backup	#Boot备份信息	修改启动信息后系统创建的备份（用于回滚）。	删除后无法回滚启动项修改。默认不勾选。
+baseline-38-hardlink-backup	#硬链接备份	硬链接合并功能留下的备份文件（$HardLinkBackup）。	删除后将导致硬链接合并操作无法回滚！
+baseline-39-corel-videostudio	#会声会影素材存档	会声会影使用过程中在 SmartProxy 目录产生的素材存档。	请确保所有编辑的视频已经保存！
+baseline-40-last-good-config	#最后一次正确配置（by Stanlazy）	最近能正常启动计算机的配置备份（lastgood）。	删除后无法用「最后一次正确配置」恢复。
+baseline-41-winsxs-temp	#WinSxS临时文件	系统更新时在 WinSxS 里产生的临时文件（ManifestCache/CbsTemp）。	仅清理缓存与临时目录，不破坏组件存储本体。默认不勾选。
+baseline-42-windows-logs	#Windows日志（by chenyu、YukiSakura）	Windows 运行时产生的日志、备份与调试残留。	清理后相关日志无法用于故障取证。默认不勾选。
+baseline-43-temp-files	#临时文件	程序为特定用户产生的临时文件（%TEMP% 等系统临时目录）。	清理时正被占用的临时文件会跳过；建议退出正在运行的程序。
+baseline-44-driver-temp-extract	#常见的驱动临时解压目录	Intel/AMD/NVIDIA 驱动安装时在系统盘根留下的解压目录（AMD/Intel/NVIDIA/Prog）。	请确认近期未进行驱动安装，否则可能影响驱动安装/回滚。默认不勾选。
+baseline-45-windows-temp-setup	#Windows临时安装文件	系统升级或还原后留下的临时安装文件（$Windows.~BT/~WS/~LS）。	请确认当前没有进行系统升级或还原。
+baseline-46-qq-temp	#QQ临时数据	QQ 运行时产生的临时文件与日志（不影响 QQ 消息记录）。	
+baseline-47-yy-temp	#YY临时文件	YY 运行时产生的临时文件以及日志。	
+baseline-48-tencent-temp-dir	#腾讯相关软件下载目录	腾讯系软件更新时在 %ProgramData%\temp 留下的残留。	该目录可能被其他安装程序临时占用，正在使用时会被跳过。默认不勾选。
+baseline-49-kunlun-input	#微软拼音安装文件	微软拼音（KunlunInput）升级程序遗留下的安装文件。	清理后微软拼音升级残留会被移除，不影响已安装输入法使用。默认不勾选。
+baseline-50-baidu-netdisk-log	#百度网盘日志	百度网盘运行时产生的日志文件。	清理后不影响网盘文件，仅移除日志。默认不勾选。
+baseline-51-fetion-log	#飞信日志	飞信（Fetion）运行时产生的日志。	清理后仅移除日志，不影响聊天记录。默认不勾选。
+baseline-52-recycle-bin	#回收站	清空所有卷的回收站（用户手动删除的文件所在）。	清空后已删除文件无法恢复！默认不勾选。
+baseline-53-crash-dumps	#系统以及程序崩溃dmp文件（by YukiSakura）	系统蓝屏或应用程序崩溃时产生的 dmp 文件。	
+baseline-54-ms-antimalware-files	#微软系安软无用文件	WD/MSE/SCEP 等微软系安软的无用文件（LocalCopy/Support 等）。	
+baseline-55-vs-settings-logs	#Visual Studio日志	使用 Visual Studio 所产生的日志（SettingsLogs）。	
+baseline-56-idm-temp	#IDM临时文件（by MS-PC2）	Internet Download Manager 临时下载文件。	清理 IDM 临时文件可能导致正在下载的任务需要重新下载！
+baseline-59-obsolete-drivers	#过期驱动	删除计算机中不使用的驱动程序以节省驱动存储池空间（走 pnputil 官方路由）。	对精简系统或手动处理过驱动的系统可能发生驱动签名问题；清理前会导出驱动以便回滚。默认不勾选。
+baseline-60-obsolete-appx	#过期Appx应用	Appx 应用升级时留下的、不再使用的旧版本。	少数用户报告称使用后无法打开 Appx 应用，需要重新安装。默认不勾选。
+baseline-61-installer-patch-cache	#Installer基线缓存	使用 Installer 技术安装的程序产生的基线缓存（$PatchCache$）。	可能导致卸载 Office、VM 等应用需要安装包；走官方路由处理。
+baseline-62-office-install-source	#Office安装源	安装 Office 后产生的安装源（MSOCache），删除后能正常安装 Office 更新。	清理后将无法卸载（只能升级安装或强行删除）；Office 2007 及以下删除后还影响安装更新。
+baseline-63-office-c2r-source	#Office 365/2016安装源	安装 Office 365/2016 后产生的安装源（ClickToRun）。	清理可能导致无法正常卸载 Office。
+baseline-64-itunes-backup	#苹果iTunes备份	苹果设备备份文件（如通讯录、照片、视频等）。默认不勾选。	如果你现在需要恢复苹果设备，请勿勾选此项目！备份一旦删除不可恢复。
+baseline-65-realtek-audio-cache	#瑞昱声卡驱动安装源缓存（by YukiSakura）	瑞昱声卡安装后留下的安装源缓存。	此条目可能影响瑞昱声卡驱动的卸载。
+baseline-66-java-install-cache	#Java安装源缓存（by YukiSakura）	Java 安装后留下的安装源缓存（jre 版本号目录、installcache、tmpinstall）。	此条目可能影响 Java 的卸载。
+baseline-67-intel-driver-cache	#Intel驱动安装源缓存（by YukiSakura）	Intel 驱动安装后留下的安装源缓存。	此条目可能影响 Intel 驱动的卸载。
+baseline-68-nvidia-driver-cache	#英伟达驱动安装源缓存（by YukiSakura）	英伟达驱动安装后留下的安装源缓存（Installer2、nvbackend\packages）。	此条目可能影响英伟达驱动的卸载。
+baseline-69-nvidia-downloader	#英伟达驱动安装包（by Ailick）	NVIDIA GeForce Experience 更新程序时产生的安装包。	此条目可能影响英伟达驱动的卸载。
+baseline-70-sqlserver-update-cache	#Microsoft SQL Server更新缓存（by Honry、撕裂五维空间）	安装 Microsoft SQL Server 补丁残留的安装缓存与日志。	此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。
+baseline-71-adobe-acrobat-cache	#Adobe Acrobat安装源缓存（by Honry）	安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。	删除此条目可能导致 Adobe Acrobat 无法正常卸载！
+baseline-72-avira-temp	#小红伞临时文件	小红伞（Avira）在自动升级过程中残留的临时文件与备份。	
+baseline-73-dotnet-install-cache	#Microsoft .NET安装缓存（by 撕裂五维空间）	安装 Microsoft .NET 补丁残留的安装缓存（Multi-Targeting Pack\*\SetupCache）。	此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。
+win11-eventlog-application	Windows 事件日志（应用程序）	清除「应用程序」事件日志中的历史记录（走 wevtutil 官方接口，日志服务自动保留架构）。	清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。
+win11-eventlog-system	Windows 事件日志（系统）	清除「系统」事件日志中的历史记录（走 wevtutil 官方接口）。	清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。
+win11-eventlog-setup	Windows 事件日志（安装）	清除「Setup」安装事件日志中的历史记录（走 wevtutil 官方接口）。	
+win11-livekernel-reports	内核实时报告日志（LiveKernelReports）	系统异常时生成的实时内核转储与报告（位于 System32\LogFiles\LiveKernelReports）。	删除后将丢失对应故障的诊断线索。默认勾选。
+win11-wer-logs	Windows 错误报告（WER）队列与历史	Windows 错误报告程序崩溃时生成的排队报告与历史归档（ProgramData\Microsoft\Windows\WER）。	删除后将丢失崩溃报告的诊断线索。默认勾选。
+win11-user-temp	当前用户临时文件（%TEMP%）	当前用户临时目录中可安全删除的临时文件（正在被占用的文件自动跳过）。	正在运行程序占用的临时文件会被跳过，不影响程序运行。默认勾选。
+win11-system-temp	系统临时文件（Windows\Temp）	系统级临时目录中的可安全删除文件（正在被占用的文件自动跳过）。	需管理员权限；正在被系统占用的文件会被跳过。默认勾选。
+win11-font-cache	系统字体缓存	字体渲染产生的字体缓存（FNTCACHE.DAT 与 FontCache 服务缓存），删除后自动重建。	删除后首次访问字体会稍慢，随后自动重建。默认勾选。
+win11-icon-cache	图标与缩略图缓存（Explorer）	资源管理器生成的图标缓存与缩略图缓存（iconcache / thumbcache），删除后自动重建。	删除后首次浏览文件夹缩略图会稍慢，随后自动重建。默认勾选。
+win11-inetcache	Internet 临时文件（INetCache）	IE / 系统组件共用的 Internet 临时文件缓存（INetCache），删除后自动重建。	删除后部分网页/组件首次加载会稍慢，随后自动重建。默认勾选。
+win11-inetcookies	Internet Cookies（INetCookies）	系统组件共用的 Internet Cookies（INetCookies），删除后部分站点/组件登录态丢失。	删除后部分站点与 UWP 组件的登录态会丢失，需重新登录。默认不勾选。
+win11-crashdumps	崩溃转储（CrashDumps / Minidump）	用户级与系统级程序崩溃转储文件（CrashDumps、Minidump、MEMORY.DMP）。	删除后将丢失对应崩溃的诊断线索。默认勾选。
+win11-prefetch	预读文件（Prefetch）	系统预读缓存（Prefetch），用于加速常用程序启动，删除后自动重建。	删除后短期内程序启动会略慢，系统会自动重建。默认不勾选。
+win11-dxshadercache	DirectX 着色器缓存	DirectX 着色器编译缓存（D3DSCache），删除后首次运行游戏/图形程序会重新编译。	删除后首次运行图形程序会重新编译着色器，随后自动重建。默认勾选。
+win11-delivery-optimization	传递优化文件缓存	Windows 更新 / Microsoft Store 的传递优化（Delivery Optimization）对等分发缓存。	删除后传递优化会重新缓存更新分片；不影响更新功能。默认勾选。
+win11-windowscache-downloads	Windows Store 下载缓存	Microsoft Store 应用下载的本地缓存。	删除后再次安装/更新应用会重新下载；不影响已安装应用。默认勾选。
+win11-windows-update-log	Windows 更新日志	Windows 更新历史日志文件（WindowsUpdate.log 等）。	删除后不影响更新功能与新日志记录。默认勾选。
+win11-wsl-log	WSL / 容器日志与临时	WSL 运行日志（%LOCALAPPDATA%\Temp 下的 wsl 日志）与 Docker 容器临时产物。	仅清日志与临时；不影响 WSL 发行版与其中的用户数据。默认不勾选。
+win11-vss-shadow-old	保留最新的系统还原点，删除更旧的	通过 vssadmin 删除除最新之外的旧还原点/卷影副本，保留最新还原点以兼顾回滚能力。	删除后将无法回滚到更早的系统状态；会保留最新还原点。默认不勾选。
+win11-component-store-quick	组件存储清理（不重置基线）	清理被取代的组件但不重置基线，保留卸载更新能力（DISM /StartComponentCleanup）。	需管理员权限；相对「重置基线」更保守，但清理量较少。默认不勾选。
+win11-appx-cleanup	Microsoft Store 应用旧版本	清除 Microsoft Store 应用升级后残留的旧版本包。	少数情况下会导致应用需重新安装（DISM /Remove-AppxPackage 系列）。默认不勾选。
+win11-recyclebin	清空回收站	清空所有卷的回收站内容（走 Shell 官方接口）。	回收站内文件将被永久删除，无法恢复。默认不勾选。
+win11-explorer-thumbnail-db	资源管理器缩略图数据库（thumbs.db）	文件夹中缓存的淡入缩略图数据库（thumbs.db），系统自动重建。	删除后进入对应文件夹缩略图会稍慢重建。默认勾选。
+win11-onedrive-log	OneDrive 日志与缓存	OneDrive 同步产生的日志与本地缓存（不含同步文件本体）。	删除后 OneDrive 会重建缓存；不影响云端与本地同步文件。默认勾选。
+win11-teams-new-cache	新版 Teams 缓存与日志	新版 Teams（MSIX 打包）在包容器内的缓存与日志（不含登录态与消息本体）。	删除后 Teams 会重建缓存；不影响登录与消息记录（云端）。默认勾选。
+tp-chrome-cache	Chrome 缓存	Chrome 各配置文件的缓存、代码缓存、GPU 缓存与 Service Worker 缓存（不含 Cookies/历史/密码）。	删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。
+tp-edge-cache	Microsoft Edge 缓存	Edge 各配置文件的缓存、代码缓存与 GPU 缓存（不含 Cookies/历史/密码）。	删除后首次浏览网页会稍慢重建缓存；不影响登录与收藏夹。默认勾选。
+tp-firefox-cache	Firefox 磁盘缓存	Firefox 本地磁盘缓存（cache2），不含 Cookis/密码/历史（这些位于 Roaming 配置目录，不清理）。	删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。
+tp-brave-cache	Brave 浏览器缓存	Brave 各配置文件的缓存、代码缓存与 GPU 缓存（不含 Cookies/历史/密码）。	删除后首次浏览网页会稍慢重建缓存；不影响登录与书签。默认勾选。
+tp-360se-cache	360 安全浏览器缓存	360 安全浏览器的网页缓存与 GPU 缓存（不含账号与收藏）。	删除后首次浏览网页会稍慢重建缓存。默认勾选。
+tp-firefox-js-cache	Firefox 启动缓存（startupCache）	Firefox 的 JS 启动缓存（startupCache），删除后自动重建。	删除后下次启动 Firefox 会稍慢重建。默认勾选。
+tp-thunder-cache	迅雷下载缓存与日志	迅雷（Thunder）的下载临时缓存、浏览器内核缓存与日志（不含已下载文件）。	删除后正在进行的下载可能需重新校验；不含已下载完成的文件。默认勾选。
+tp-baidu-netdisk-cache	百度网盘缓存与日志	百度网盘内核历史日志、传输缓存与浏览器内核缓存（不含用户数据与下载文件）。	删除后将丢失历史日志；不影响已下载文件与账号。默认勾选。
+tp-quark-cache	夸克浏览器 / 网盘缓存	夸克 PC 版的网页缓存、GPU 缓存与日志（不含账号与收藏）。	删除后首次浏览网页会稍慢重建缓存。默认勾选。
+tp-aliyunpan-cache	阿里云盘缓存与日志	阿里云盘客户端的传输缓存、内核缓存与日志（不含已下载文件与账号）。	删除后不影响已下载文件与账号。默认勾选。
+tp-wechat-pc-toolbox-log	微信开发者工具缓存	微信开发者工具（ide）的编译缓存与日志（不影响小程序项目源码）。	删除后首次打开项目会稍慢重建缓存。默认勾选。
+tp-potplayer-cache	PotPlayer 缓存与字幕临时	PotPlayer 的缩略图缓存与临时字幕文件（不含播放历史设置）。	删除后首次播放会重建缩略图缓存。默认勾选。
+tp-vlc-cache	VLC 媒体播放器缓存	VLC 的媒体库缓存与网络流缓存（不含最近播放记录)。	删除后首次打开会重建媒体缓存。默认勾选。
+tp-qqmusic-cache	QQ 音乐缓存	QQ 音乐的各配置文件的歌曲缓存与临时下载（不含已下载到本地的歌曲与歌单）。	删除后再次播放需重新缓存（需联网）。默认勾选。
+tp-neteasemusic-cache	网易云音乐缓存	网易云音乐各配置文件的播放缓存与图片缓存（不含已下载音乐与歌单）。	删除后再次播放需重新缓存（需联网）。默认勾选。
+tp-kuwo-cache	酷我音乐缓存	酷我音乐的播放缓存与日志（不含已下载歌曲）。	删除后再次播放需重新缓存（需联网）。默认勾选。
+tp-iqiyi-cache	爱奇艺 / 优酷 / 腾讯视频 缓存	主流视频客户端的在线播放缓存与日志（不含已缓存的离线视频）。	删除后再次播放在线视频需重新缓存；不含已下载的离线视频。默认勾选。
+tp-adobe-acr-cache	Adobe 通用缓存（Common Media Cache）	Adobe 各产品共用的媒体缓存（Common Media Cache Files），删除后自动重建。	删除后打开工程会重新生成媒体缓存，首次较慢。不含工程文件。默认勾选。
+tp-jetbrains-cache	JetBrains IDE 缓存与日志	IntelliJ IDEA / PyCharm / WebStorm 等 IDE 的索引缓存、编译临时与日志（不含项目源码与配置）。	删除后首次打开项目会重建索引，过程较慢。不含项目文件与设置。默认勾选。
+tp-vscode-cache	VS Code / Cursor 编辑器缓存	VS Code / Cursor 的 Electron 缓存、代码缓存与 GPU 缓存（不含用户设置与扩展数据）。	删除后首次打开会稍慢重建缓存；不含用户设置与工作区数据。默认勾选。
+tp-qqpinyin-cache	QQ 拼音 / 搜狗输入法 缓存	输入法的词库下载缓存与日志（不含用户词库与配置）。	删除后不影响用户词库与设置。默认勾选。
+tp-wps-cache	WPS Office 缓存与日志	WPS Office 的云同步缓存、临时文件与日志（不含本地文档与账号）。	删除后不影响本地文档与账号，云文档首次打开会重新同步。默认勾选。
+tp-office-cache	Microsoft Office 缓存与临时	Microsoft Office 的文档缓存（OfficeFileCache）、临时文件与日志（不含文档本体）。	删除后不影响文档本体；首次打开云文档需重新下载。默认勾选。
+tp-adobe-reader-cache	Adobe Reader/Acrobat 缓存	Adobe Reader 的本地缓存与日志（不含已打开文档与最近列表）。	删除后首次打开会稍慢重建。默认勾选。
+tp-7zip-temp	7-Zip / WinRAR 解压临时	压缩工具在用户临时目录中的解压临时产物（_7z / Rar$ 前缀，通常已自动清理，此处兜底）。	如正有解压在进行，对应临时文件会被跳过。默认勾选。
+tp-steam-cache	Steam 客户端缓存与日志	Steam 客户端的 HTTP 缓存、网页缓存与日志（不含游戏本体与下载缓存）。	删除后首次启动 Steam 会稍慢重建缓存；不影响已安装游戏。默认勾选。
+tp-epic-cache	Epic Games 启动器缓存与日志	Epic Games Launcher 的网页缓存与日志（不含游戏本体）。	删除后首次启动会稍慢重建缓存；不影响已安装游戏。默认勾选。
+tp-battle-net-cache	Battle.net 缓存与日志	暴雪战网客户端的网页缓存与日志（不含游戏本体）。	删除后首次启动会稍慢重建缓存。默认勾选。
+tp-wegame-cache	WeGame 缓存与日志	腾讯 WeGame 的网页缓存与日志（不含游戏本体与账号）。	删除后首次启动会稍慢重建缓存。默认勾选。
+tp-driver-tool-log	驱动管理工具日志（驱动精灵/驱动人生/鲁大师）	主流驱动/硬件工具产生的历史日志与下载缓存（不含已安装驱动）。	删除后不影响已安装驱动与硬件状态。默认勾选。
+tp-ccleaner-log	系统清理工具日志（CCleaner 等）	CCleaner / Wise Care 等清理工具自身产生的日志与备份（不含其创建的还原点）。	删除后不影响系统状态。默认勾选。
+tp-runtime-temp	第三方运行时临时目录	常见第三方运行时（Tencent/网易/Java Web Start 等）在本地临时目录中的缓存产物。	正在运行程序占用的临时文件会被跳过。默认勾选。
+tp-dingtalk-cef-cache	钉钉 CEF 内核缓存与日志	钉钉内嵌浏览器内核（CEF）的缓存与日志（不含聊天记录与文件；聊天类另一片段处理）。	删除后钉钉内嵌页面首次加载会稍慢；不影响聊天记录。默认勾选。
+tp-teams-classic-cache	Microsoft Teams（经典版）缓存与日志	经典版 Teams 的 Electron 缓存、代码缓存与日志（不含登录态与存储）。	删除后首次启动会稍慢重建缓存；不含登录态。默认勾选。
+tp-zoom-cache	Zoom 缓存与日志	Zoom 的本地缓存、临时文件与日志（不含录制文件与登录态）。	删除后不影响录制文件与登录。默认勾选。
+chat-wechat3-cache	微信 3.x 缓存（不含聊天记录与接收文件）	微信 3.x 的各类缓存子目录：FileStorage\Cache、FileStorage\Temp、FileStorage\CustomEmotions、FileStorage\cache 按月子目录。	仅清缓存；聊天记录(Msg)、接收文件(File)、图片/视频可重新下载。删后重新打开聊天需重新加载媒体。默认不勾选。
+chat-wechat4-cache	微信 4.x 缓存（不含聊天记录与接收文件）	微信 4.x（xwechat_files）的 msg\cache 缓存目录；不纳入 msg\file（接收文件）与 db_storage（聊天记录）。	仅清缓存；聊天记录(db_storage)、接收文件(msg\file)不动。删后媒体需重新加载。默认不勾选。
+chat-wxwork-cache	企业微信缓存（不含核心数据库与微盘文件）	企业微信的 Cache\File、Cache\Image 文件/图片缓存、WxWorkCefCache 内嵌浏览器缓存、Avator 头像缓存、Emotion 表情缓存、Index 索引缓存。	官方口径：文件/图片/语音按月存于 Cache；不纳入 Data（核心数据库）与 WeDrive（微盘文件）。默认不勾选。
+chat-dingtalk-cache	钉钉缓存与日志（不含会话数据库与配置文件）	钉钉的主缓存(cache)、日志(logs)、CEF 缓存、头像缓存、资源缓存、默认表情；不纳入 config.json / data\*.db / DBFiles / Storage / ImageFiles。	仅清缓存与日志；会话数据库与配置不动。删后图片需重新加载。默认不勾选。
+chat-feishu-cache	飞书 / Lark 缓存（不含登录态与本地库）	飞书 LarkShell 的 Cache、Code Cache、GPUCache、DawnCache、GraphiteDawnCache、blob_storage、Service Worker、ScriptCache；不纳入 Local Storage / Session Storage / IndexedDB / sdk_storage。	官方警告：删 Local Storage/IndexedDB 会要求重新登录、可能丢本地草稿——本规则均不纳入。仅清缓存。默认不勾选。
+chat-qq-cache	QQ 缓存（不含聊天记录数据库与接收文件）	QQ NT 的 nt_qq\nt_temp 临时目录、nt_data 下 Pic/Video/File 媒体缓存、Image/Video 缓存、%LOCALAPPDATA%\Tencent\QQ 下 logs/temp；不纳入 nt_db、Msg3.0.db、FileRecv。	仅清媒体缓存与日志；聊天记录库(nt_db/Msg3.0.db)与接收文件(FileRecv)绝对不动。默认不勾选。
+chat-telegram-cache	Telegram 媒体缓存（云端可重下）	Telegram 桌面版 tdata\user_data\cache 与 media_cache 媒体缓存；tdata 内登录会话与索引库不动。	仅清媒体缓存；消息文本与登录不受影响，媒体需联网重下。默认不勾选。
+chat-discord-cache	Discord 缓存（Electron）	Discord 的 Cache、Code Cache、GPUCache；不纳入 Local Storage / Session Storage / settings.json。	仅清缓存；不影响登录与消息（云端）。默认不勾选。
+chat-slack-cache	Slack 缓存（含常见巨大 Service Worker 缓存）	Slack 的 Cache\Cache_Data、Service Worker\CacheStorage（常见可达数 GB）、logs、Code Cache、GPUCache；不纳入 Network\Cookies / Local Storage / IndexedDB / storage。	仅清缓存与日志；不影响登录与工作区（Cookies/Local Storage 不动）。默认不勾选。
+chat-teams-classic-cache	Microsoft Teams（经典版）缓存与日志	经典版 Teams 的 Cache、Code Cache、GPUCache、logs；不纳入 IndexedDB / Local Storage。	仅清缓存与日志；不影响登录与消息（云端）。默认不勾选。
+ai-claude-desktop-cache	Claude Desktop 缓存与日志	Claude Desktop（Electron）的 Cache、Code Cache、GPUCache 与 logs；不含 claude_desktop_config.json（MCP/应用配置）。	仅清缓存与日志；不影响登录与 MCP 配置。默认勾选。
+ai-claude-code-log	Claude Code (CLI) 日志	Claude Code CLI 的诊断日志目录（~/.claude/logs）；不含 .claude.json 与 .claude 下的凭据/设置/项目历史。	仅清日志；不影响账号凭据、设置与项目历史。默认勾选。
+ai-chatgpt-desktop-cache	ChatGPT Desktop 缓存与日志	ChatGPT Desktop（MSIX 打包）LocalCache 容器内的 Cache / Code Cache / GPUCache / logs；不含登录态容器（EBWebView）。	仅清缓存与日志；不影响登录（会话在 OpenAI 云端）。默认不勾选。
+ai-codex-cli-log	Codex CLI 日志（保留凭据与配置）	Codex CLI（~/.codex）下的日志目录；不含 config、auth、sessions（配置与凭据）。	仅清 log 子目录；绝不触碰 auth/config/sessions。默认不勾选。
+ai-copilot-log-cache	GitHub Copilot 日志与缓存（保留聊天记录）	Copilot Chat 扩展缓存（globalStorage\github.copilot-chat 下的 cache）与 CLI 诊断日志（~/.copilot/logs）；不含 chatSessions、session-state、state.vscdb。	仅清缓存与诊断日志；聊天记录本体与全局状态 DB 不动。默认不勾选。
+ai-cursor-cache	Cursor 缓存与日志（保留会话与状态）	Cursor（VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User\globalStorage\state.vscdb 与 .cursor 下的会话记录。	仅清缓存与日志；聊天历史与编辑器状态不动。默认勾选。
+ai-windsurf-cache	Windsurf 缓存与日志（绝不触碰 cascade）	Windsurf 的 Cache\Cache_Data、CachedData、CachedExtensions、logs 与图形缓存；绝不触碰 .codeium\windsurf\cascade（对话历史）与 state.vscdb。	仅清缓存与日志；对话历史(cascade)与鉴权状态不动。默认不勾选。
+ai-ollama-log	Ollama 日志（绝不触碰模型 blobs/manifests）	Ollama 的历史日志（%LOCALAPPDATA%\Ollama\*.log）；绝不触碰 ~/.ollama\models 下模型权重与清单。	仅清日志；删除模型=需重新下载数十 GB，本规则绝不纳入模型目录。默认不勾选。
+ai-lmstudio-cache	LM Studio 缓存与更新包（绝不触碰模型）	LM Studio 应用状态缓存（%APPDATA%\LM Studio）与已下载的更新安装包（%LOCALAPPDATA%\lm-studio-updater）；绝不触碰 ~/.lmstudio\models。	仅清应用缓存与更新包；模型目录不动。默认勾选。
+ai-comfyui-temp	ComfyUI 预览临时图（绝不触碰模型与作品）	ComfyUI 的预览临时目录（ComfyUI\temp）；绝不触碰 models（模型）与 output（生成作品）。需手动指定 ComfyUI 安装根。	仅清 temp 预览临时图；models 与 output 绝对不动。默认不勾选。
+ai-sdwebui-temp	Stable Diffusion WebUI 临时与编译缓存（绝不触碰模型与作品）	SD WebUI（A1111）的 tmp 与 __pycache__ 编译缓存；绝不触碰 models（模型）、outputs（作品）、embeddings。	仅清临时与 Python 编译缓存；模型/作品/嵌入不动。默认不勾选。
+ai-continue-cache	Continue.dev 缓存与索引	Continue 扩展的缓存与索引子目录（~/.continue\index、cache）；不含 config.yaml/json（模型与规则配置）。	仅清索引与缓存；config 不动（首次会重建索引）。默认勾选。
+ai-cline-cache	Cline 扩展缓存（保留任务历史与设置）	Cline（saoudrizwan.claude-dev）扩展的 cache 子目录；不含 settings、taskHistory、checkpoints 与 secrets（API Key）。	仅清 cache；任务历史/检查点/设置与凭据不动。默认不勾选。
+ai-aider-cache	Aider 缓存（保留配置与 API Key）	Aider 的版本检查、模型价格、OpenRouter 列表等缓存（~/.aider/caches）与分析状态（analytics.json）；不含 oauth-keys.env / .aider.conf.yml / .env。	仅清 caches 与非敏感分析状态；API Key 与配置不动。默认勾选。
+residue-chrome	Google Chrome 卸载残留（缓存/日志）	Chrome 已卸载后，用户 Profile 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 与 Crashpad 转储目录；仅在确认 Chrome 未安装且久未写入时清理。	卸载残留清理：仅在 Chrome 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-firefox	Mozilla Firefox 卸载残留（缓存/日志）	Firefox 已卸载后，Profiles 下遗留的 cache2/startupCache 目录；仅在确认 Firefox 未安装且久未写入时清理。	卸载残留清理：仅在 Firefox 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-edge	Microsoft Edge 卸载残留（缓存/日志）	Edge 已卸载后，User Data 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 目录；仅在确认 Edge 未安装且久未写入时清理。	卸载残留清理：仅在 Edge 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-brave	Brave 浏览器卸载残留（缓存/日志）	Brave 已卸载后，User Data 下遗留的 Cache/Code Cache/GPUCache/ShaderCache 目录；仅在确认 Brave 未安装且久未写入时清理。	卸载残留清理：仅在 Brave 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-potplayer	PotPlayer 卸载残留（缓存/日志）	PotPlayer 已卸载后遗留的缓存与日志目录；仅在确认 PotPlayer 未安装且久未写入时清理。	卸载残留清理：仅在 PotPlayer 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-vlc	VLC 卸载残留（缓存/日志）	VLC 已卸载后遗留的播放缓存与日志；仅在确认 VLC 未安装且久未写入时清理。	卸载残留清理：仅在 VLC 已卸载且目录 90 天无写入时生效；默认不勾选。
+residue-thunder	迅雷 卸载残留（缓存/日志）	迅雷已卸载后遗留的缓存与日志目录；不触碰任何下载完成文件与下载记录数据库。	卸载残留清理：仅在迅雷已卸载且目录 90 天无写入时生效；不影响已下载文件；默认不勾选。
+residue-baidunetdisk	百度网盘 卸载残留（缓存/日志）	百度网盘已卸载后遗留的缓存与内核日志；绝不触碰用户下载文件与网盘同步目录。	卸载残留清理：仅在百度网盘已卸载且目录 90 天无写入时生效；不影响已下载/同步文件；默认不勾选。
+residue-aliyundrive	阿里云盘 卸载残留（缓存/日志）	阿里云盘已卸载后遗留的缓存与日志；绝不触碰用户下载文件与同步目录。	卸载残留清理：仅在阿里云盘已卸载且目录 90 天无写入时生效；不影响已下载/同步文件；默认不勾选。
+residue-qq	QQ 卸载残留（缓存/日志）	QQ 已卸载后遗留的应用缓存与日志；绝不触碰聊天记录、接收文件、图片/视频数据库（nt_db/nt_data）。	卸载残留清理：仅在 QQ 已卸载且目录 90 天无写入时生效；不影响聊天记录与接收文件；默认不勾选。
+residue-telegram	Telegram 卸载残留（缓存/日志）	Telegram Desktop 已卸载后遗留的缓存与用户级缓存目录；绝不触碰消息数据库（tdata）。	卸载残留清理：仅在 Telegram 已卸载且目录 90 天无写入时生效；不影响聊天记录；默认不勾选。
+residue-discord	Discord 卸载残留（缓存/日志）	Discord 已卸载后遗留的 Cache/Code Cache/GPUCache 与日志；绝不触碰 Local Storage/IndexedDB。	卸载残留清理：仅在 Discord 已卸载且目录 90 天无写入时生效；不影响账号与消息；默认不勾选。
+residue-slack	Slack 卸载残留（缓存/日志）	Slack 已卸载后遗留的 Cache/Code Cache/GPUCache 与日志；绝不触碰 Local Storage/IndexedDB。	卸载残留清理：仅在 Slack 已卸载且目录 90 天无写入时生效；不影响账号与消息；默认不勾选。
+residue-zoom	Zoom 卸载残留（缓存/日志）	Zoom 已卸载后遗留的缓存、日志与崩溃转储；绝不触碰本地录制文件与会议数据。	卸载残留清理：仅在 Zoom 已卸载且目录 90 天无写入时生效；不影响本地录制；默认不勾选。
+residue-wps	WPS Office 卸载残留（缓存/日志）	WPS Office 已卸载后遗留的缓存、日志与更新包目录；绝不触碰用户文档与备份中心。	卸载残留清理：仅在 WPS 已卸载且目录 90 天无写入时生效；不影响用户文档与备份；默认不勾选。
+residue-jetbrains	JetBrains Toolbox 卸载残留（缓存/日志）	JetBrains Toolbox 已卸载后遗留的缓存与日志；绝不触碰 IDE 配置与项目索引缓存之外的任何内容。	卸载残留清理：仅在 JetBrains Toolbox 已卸载且目录 90 天无写入时生效；不影响项目；默认不勾选。
+residue-steam	Steam 卸载残留（缓存/日志，绝不动游戏）	Steam 已卸载后遗留的客户端缓存与日志；绝不触碰 steamapps 下已安装游戏与存档。	卸载残留清理：仅在 Steam 已卸载且目录 90 天无写入时生效；不影响游戏与存档；默认不勾选。
