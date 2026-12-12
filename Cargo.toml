@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sr-mock",
+    "crates/sr-ui",
+    "crates/sr-app",
+]
+
+[workspace.package]
+# 对外展示版本是 "0.02"（见 VERSION 常量 / 界面标题）。
+# crate 版本必须写 semver 合法形式 —— semver 禁止数字标识符有前导零，
+# `0.02.0` 会被 cargo 直接拒绝（"invalid leading zero in minor version number"）。
+# 因此这里写 `0.2.0`，即展示形式 `0.02` 的补零写法，两者语义相同、不跳号。
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[workspace.dependencies]
+# GPUI —— 来自 zed 独立仓库（crates.io 上的 0.3.0 没有 Windows 后端）。
+# 用 zed 主仓库自己 pin 的同一个 rev，保证与该提交的 API 一致。
+#
+# 特性说明（Windows 专属）：
+#   默认特性是 ["font-kit", "wayland", "x11", "windows-manifest"]，其中
+#   - wayland / x11 : Windows 上无意义（空特性），关闭；
+#   - windows-manifest : 会 embed gpui 自带的 RT_MANIFEST，抢掉本程序自己的
+#                        requireAdministrator 清单 —— 必须关闭；
+#   - font-kit : Windows 字体系统必需，保留。
+# Windows 平台后端（gpui_platform_windows / gpui_renderer_d3d11）由 gpui_platform
+# 通过 [target.'cfg(target_os = "windows")'] 自动引入，无需在此声明。
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "66c3bc717f3930b216031296cecaadd5b5f78767", default-features = false, features = ["font-kit"] }
+
+# GPUI 的「平台入口」。`gpui` crate 本身不导出 `application()`（它需要先拿到
+# 一个具体 `Platform` 实现）。Windows 下从这里进入，gpui_platform 会按
+# target 自动接上 gpui_platform_windows + gpui_renderer_d3d11。
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "66c3bc717f3930b216031296cecaadd5b5f78767", default-features = false }
+
+# 内部 crate
+sr-mock = { path = "crates/sr-mock" }
+sr-ui = { path = "crates/sr-ui" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

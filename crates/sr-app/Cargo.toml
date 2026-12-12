@@ -1,0 +1,25 @@
+[package]
+name = "sr-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+sr-ui = { workspace = true }
+gpui = { workspace = true }
+gpui_platform = { workspace = true }
+
+# 三个视觉方向各出一个 exe（MVP 交付形态：3 个独立 exe 供对比）。
+# 布局 / 假数据 / 交互完全相同，只有主题层不同。
+[[bin]]
+name = "ScreenA_DenseTool"
+path = "src/bin/screen_a.rs"
+
+[[bin]]
+name = "ScreenB_ModernCard"
+path = "src/bin/screen_b.rs"
+
+[[bin]]
+name = "ScreenC_DarkAcrylic"
+path = "src/bin/screen_c.rs"

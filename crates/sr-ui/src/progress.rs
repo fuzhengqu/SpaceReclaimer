@@ -1,0 +1,260 @@
+//! 底部进度与分层结果面板 —— 原 C# 版本 #4「进度只显示总量」的正面解决。
+//!
+//! 三段：
+//! 1. **进度条**：按 `Phase` 显示待机 / 扫描中 / 就绪 / 清理中 / 完成，
+//!    并给出已选 / 总计两个数字。
+//! 2. **按分类汇总**：每一类各占多少、多少条，逐条列出（不再只有一个总数）。
+//! 3. **Top-N 大项**：占用最多的几项，直接点名。
+
+use gpui::{
+    Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px, relative,
+};
+use sr_mock::{AppState, Lang, Phase, i18n::{t, tf}};
+
+use crate::app_view::AppView;
+use crate::theme::Theme;
+
+/// 进度条的填充比例（MVP 演示用固定值；真实比例由引擎上报）。
+const SCANNING_PROGRESS: f32 = 0.62;
+const CLEANING_PROGRESS: f32 = 0.34;
+
+/// 底部结果面板。
+///
+/// - `collapsed = true`：只画一条进度条（高度最小，用户想腾地方时用）。
+/// - `collapsed = false`：进度条 + 分层结果（按分类汇总 / Top-N）。
+///
+/// 面板本身的高度由 `AppView` 的上沿分隔条拖动控制，
+/// 这里只负责内容的「收起 / 展开」。
+pub fn progress_panel(
+    state: &AppState,
+    theme: &Theme,
+    lang: Lang,
+    collapsed: bool,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
+    // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
+    let (phase_text, frac) = match state.phase {
+        Phase::Ready => (t(lang, "progress.idle"), 0.0),
+        Phase::Scanning => (t(lang, "progress.scanning"), SCANNING_PROGRESS),
+        Phase::Cleaning => (t(lang, "progress.cleaning"), CLEANING_PROGRESS),
+        Phase::Done => (t(lang, "progress.done"), 1.0),
+    };
+
+    let selected = tf(
+        lang,
+        "summary.selected",
+        &[
+            &sr_mock::format_bytes(state.selected_bytes),
+            &state.selected_items.to_string(),
+        ],
+    );
+    let total = tf(
+        lang,
+        "summary.total",
+        &[
+            &sr_mock::format_bytes(state.result.total_bytes),
+            &state.result.total_items.to_string(),
+        ],
+    );
+
+    let mut root = div()
+        .flex()
+        .flex_col()
+        .size_full()
+        .overflow_hidden()
+        .border_t_1()
+        .border_color(theme.border)
+        .bg(theme.surface)
+        // ---------------- 进度条行 ----------------
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(12.0))
+                .px(px(theme.row_pad_x))
+                .h(px(38.0))
+                .flex_none()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(px(120.0))
+                        .text_size(px(theme.font_small))
+                        .text_color(theme.text_muted)
+                        .child(SharedString::from(phase_text.to_string())),
+                )
+                // 进度轨道
+                .child(
+                    div()
+                        .flex_1()
+                        .h(px(6.0))
+                        .rounded_full()
+                        .bg(theme.border_weak)
+                        .child(
+                            div()
+                                .h_full()
+                                .w(relative(frac))
+                                .rounded_full()
+                                .bg(theme.accent),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .text_size(px(theme.font_small))
+                        .text_color(theme.text_faint)
+                        .child(SharedString::from(format!("{} / {}", selected, total))),
+                )
+                // 收起 / 展开：把「结果明细」折叠掉，只留这条进度。
+                .child(
+                    div()
+                        .id("toggle-bottom")
+                        .flex_none()
+                        .px(px(8.0))
+                        .h(px(22.0))
+                        .flex()
+                        .items_center()
+                        .rounded(px(theme.radius))
+                        .bg(theme.row_bg)
+                        .border_1()
+                        .border_color(theme.border)
+                        .text_size(px(theme.font_small))
+                        .text_color(theme.text_muted)
+                        .hover(|s| s.bg(theme.row_hover))
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_bottom(cx)))
+                        .child(SharedString::from(if collapsed {
+                            t(lang, "panel.expand").to_string()
+                        } else {
+                            t(lang, "panel.collapse").to_string()
+                        })),
+                ),
+        );
+
+    if collapsed {
+        return root;
+    }
+
+    // ---------------- 分层结果 ----------------
+    root = root.child(
+        div()
+            .flex()
+            .flex_row()
+            .gap(px(18.0))
+            .px(px(theme.row_pad_x))
+            .pb(px(10.0))
+            .flex_none()
+            .border_t_1()
+            .border_color(theme.border_weak)
+            // 左：按分类汇总
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.0))
+                    .flex_none()
+                    .w(px(320.0))
+                    .child(section_title(t(lang, "result.by_category"), theme))
+                    .children(state.result.by_category.iter().map(|(cat, bytes, items)| {
+                        category_row(
+                            t(lang, &format!("nav.{}", cat.key())),
+                            *bytes,
+                            *items,
+                            lang,
+                            theme,
+                        )
+                    })),
+            )
+            // 右：Top-N 大项
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.0))
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .child(section_title(t(lang, "result.top"), theme))
+                    .children(state.result.top_items.iter().map(|r| top_row(r, theme))),
+            ),
+    );
+
+    root
+}
+
+fn section_title(text: &str, theme: &Theme) -> impl IntoElement {
+    div()
+        .flex_none()
+        .pb(px(2.0))
+        .text_size(px(theme.font_small))
+        .text_color(theme.text_faint)
+        .child(SharedString::from(text.to_string()))
+}
+
+fn category_row(
+    label: &str,
+    bytes: u64,
+    items: u32,
+    lang: Lang,
+    theme: &Theme,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .flex_none()
+        .text_size(px(theme.font_small))
+        .child(
+            div()
+                .flex_1()
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .text_color(theme.text_muted)
+                .child(SharedString::from(label.to_string())),
+        )
+        .child(
+            div()
+                .flex_none()
+                .w(px(72.0))
+                .text_right()
+                .text_color(theme.text)
+                .child(sr_mock::format_bytes(bytes)),
+        )
+        .child(
+            div()
+                .flex_none()
+                .w(px(64.0))
+                .text_right()
+                .text_color(theme.text_faint)
+                .child(format!("{} {}", items, t(lang, "result.items_suffix"))),
+        )
+}
+
+fn top_row(r: &sr_mock::RuleRow, theme: &Theme) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .flex_none()
+        .text_size(px(theme.font_small))
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .text_color(theme.text_muted)
+                .child(SharedString::from(r.title.clone())),
+        )
+        .child(
+            div()
+                .flex_none()
+                .w(px(72.0))
+                .text_right()
+                .text_color(theme.text)
+                .child(r.size_label()),
+        )
+}

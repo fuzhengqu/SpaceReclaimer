@@ -1,0 +1,12 @@
+[toolchain]
+# 固定到 `stable` 频道。
+#
+# 注意：不要在这里写具体的版本号（如 `1.100.1`）——那会被 rustup 当成**需要联网同步的
+# release 频道**，每次调用 cargo/rustc 都会去下载并校验组件；一旦在企业代理下中断，
+# 工具链就进入 "partially installed" 状态，之后**每次** cargo 运行都会卡在
+# "downloading 6 components"，表现为 `cargo fetch` 无限挂起（本项目实际踩过，
+# 见 docs/manifest-and-packaging.md §5）。
+#
+# 同理不写 `components` / `targets` / `profile`：它们会让 rustup 在每次运行前校验
+# 远端组件清单，是同一个挂起的另一个触发点。组件缺失时手动 `rustup component add` 一次即可。
+channel = "stable"

@@ -1,0 +1,13 @@
+# SpaceReclaimer 编译期红线。
+# 这些规则在 CI 与本地 clippy 中都必须生效（配合 `-D warnings`）。
+
+# 1) 禁止任何 std 直接删除 —— 所有删除只能走 sr-core 的 Recycler。
+#    MVP 阶段该 crate 尚不存在，规则先占位；sr-core 落地后立即生效。
+disallowed-methods = [
+    "std::fs::remove_file",
+    "std::fs::remove_dir",
+    "std::fs::remove_dir_all",
+]
+
+# 2) 保持导出 API 的向后兼容检查关闭（这是应用，不是库）。
+avoid-breaking-exported-api = false

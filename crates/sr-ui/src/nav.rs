@@ -1,0 +1,180 @@
+//! 左侧导航树 —— 自绘。
+//!
+//! 刻意不用系统 TreeView：原 C# 版本正是被 WinUI TreeView 的 `SelectedItem`
+//! 绑定行为坑到（点一次不切换，要点两次）。这里选中态完全由我们自己的
+//! `AppState::filter` 决定，**单击即切换**，不存在绑定延迟。
+//!
+//! 结构：
+//! ```text
+//! 分类
+//! ────────────
+//! ▣ 全部           12.4 GB
+//! ▣ 系统垃圾        3.1 GB
+//! ▣ 应用缓存        5.2 GB
+//! ▣ 日志文件        0.4 GB
+//! ▣ 旧版本备份      3.6 GB
+//! ▣ 临时文件        0.1 GB
+//! ```
+
+use gpui::{
+    Context, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div,
+    prelude::*, px,
+};
+use sr_mock::{AppState, Category, TriState, format_bytes, i18n::t};
+
+use crate::app_view::AppView;
+use crate::theme::Theme;
+use crate::widgets::tri_checkbox;
+
+/// 导航树宽度（三个主题一致，保证「一个共享布局」）。
+const NAV_WIDTH: f32 = 208.0;
+
+pub fn nav_tree(
+    state: &AppState,
+    theme: &Theme,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
+    let lang = state.lang;
+
+    let mut col = div()
+        .flex()
+        .flex_col()
+        .flex_none()
+        .w(px(NAV_WIDTH))
+        .h_full()
+        .bg(theme.surface)
+        .border_r_1()
+        .border_color(theme.border)
+        // 小标题
+        .child(
+            div()
+                .px(px(theme.row_pad_x))
+                .pt(px(10.0))
+                .pb(px(6.0))
+                .text_size(px(theme.font_small))
+                .text_color(theme.text_faint)
+                .child(t(lang, "nav.title")),
+        );
+
+    // 「全部」行
+    let all_active = state.filter.is_none();
+    let all_bytes: u64 = state.rules.iter().map(|r| r.size_bytes).sum();
+    col = col.child(nav_row(
+        None,
+        t(lang, "nav.all"),
+        all_bytes,
+        all_active,
+        None,
+        theme,
+        cx,
+    ));
+
+    // 各分类
+    for cat in Category::ALL {
+        let active = state.filter == Some(cat);
+        let cat_bytes: u64 = state
+            .rules
+            .iter()
+            .filter(|r| r.category == cat)
+            .map(|r| r.size_bytes)
+            .sum();
+        let empty = state.rules.iter().all(|r| r.category != cat);
+        let tri = state.category_tri_state(cat);
+        col = col.child(nav_row(
+            Some(cat),
+            t(lang, &format!("nav.{}", cat.key())),
+            cat_bytes,
+            active,
+            Some((tri, empty)),
+            theme,
+            cx,
+        ));
+    }
+
+    col
+}
+
+/// 一行导航项。
+///
+/// `tri` 为 `Some((三态, 是否空))` 时在行首画勾选框（分类行）；
+/// `None` 时不画（「全部」行）。
+#[allow(clippy::too_many_arguments)]
+fn nav_row(
+    cat: Option<Category>,
+    label: &str,
+    bytes: u64,
+    active: bool,
+    tri: Option<(TriState, bool)>,
+    theme: &Theme,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
+    let row_h = (theme.line_height + theme.row_pad_y * 2.0).max(26.0);
+    let bg = if active { theme.row_selected } else { theme.surface };
+    let fg = if active { theme.accent } else { theme.text };
+
+    // 行首：勾选框 + 选中指示条
+    let mut leading = div().flex().flex_row().items_center().gap(px(8.0)).flex_none();
+
+    if let Some((t_state, empty)) = tri {
+        let check = tri_checkbox(t_state, theme);
+        if empty {
+            // 空分类：勾选框压暗，用透明度表达不可用
+            leading = leading.child(div().opacity(0.35).child(check));
+        } else {
+            // 勾选框可点：点击切换该分类下所有行的勾选
+            let c = cat.expect("tri 只出现在分类行");
+            leading = leading.child(
+                div()
+                    .id(SharedString::from(format!("cat-check:{}", c.key())))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| this.toggle_category_pub(c, cx)))
+                    .child(check),
+            );
+        }
+    } else {
+        leading = leading.child(div().w(px(crate::widgets::BOX_SIZE)));
+    }
+
+    div()
+        .id(cat.map(Category::key).unwrap_or("all"))
+        .relative()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(8.0))
+        .h(px(row_h))
+        .px(px(theme.row_pad_x))
+        .bg(bg)
+        .text_color(fg)
+        .cursor_pointer()
+        .hover(move |s| s.bg(if active { theme.row_selected } else { theme.row_hover }))
+        .on_click(cx.listener(move |this, _, _, cx| this.select_category_pub(cat, cx)))
+        // 选中态左侧竖条
+        .when(active, |d| {
+            d.child(
+                div()
+                    .absolute()
+                    .left(px(0.0))
+                    .top(px(0.0))
+                    .w(px(3.0))
+                    .h_full()
+                    .bg(theme.accent),
+            )
+        })
+        .child(leading)
+        .child(
+            div()
+                .flex_1()
+                .overflow_hidden()
+                .text_ellipsis()
+                .whitespace_nowrap()
+                .child(SharedString::from(label.to_string())),
+        )
+        .child(
+            div()
+                .flex_none()
+                .text_size(px(theme.font_small))
+                .text_color(if active { theme.accent } else { theme.text_faint })
+                .child(format_bytes(bytes)),
+        )
+}
