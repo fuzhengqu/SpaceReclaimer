@@ -1,8 +1,8 @@
 //! 中间规则列表 —— 自绘 + 简单虚拟化。
 //!
 //! 针对原 C# 版本的三个问题：
-//! - **#3 界面密度**：行高、字号、留白全部来自 `Theme`，三套主题给出
-//!   28 / 40 / 32 px 三档密度直接对比。
+//! - **#3 界面密度**：行高、字号、留白全部来自 `Theme`，第四轮起只用
+//!   一档（32px 行高 / 13px 字号）。
 //! - **#1 长文本撑破布局**：标题与路径都用 `text_ellipsis` +
 //!   `overflow_hidden` 截断，长标题只影响这一格。
 //! - **#5 逐项说明缺失**：每行都有勾选框、风险标记、大小、文件数，
@@ -17,8 +17,8 @@ use gpui::{
 use sr_mock::{AppState, TriState, i18n::t};
 
 use crate::app_view::AppView;
-use crate::theme::Theme;
-use crate::widgets::{BOX_SIZE, numeric_cell, risk_badge, tri_checkbox};
+use crate::theme::{LIST_MIN_W, Theme};
+use crate::widgets::{BOX_SIZE, ICON_SIZE, numeric_cell, risk_badge, row_icon, tri_checkbox};
 
 /// 大小列宽（右对齐）。
 const SIZE_COL_W: f32 = 78.0;
@@ -48,6 +48,7 @@ pub fn rule_list(
         .text_size(px(theme.font_small))
         .text_color(theme.text_faint)
         .child(div().w(px(BOX_SIZE)).flex_none())
+        .child(div().w(px(ICON_SIZE)).flex_none())
         .child(div().w(px(14.0)).flex_none())
         .child(div().flex_1().child(t(lang, "list.column.name")))
         .child(numeric_cell(t(lang, "list.column.size"), SIZE_COL_W, theme, theme.text_faint))
@@ -75,7 +76,7 @@ pub fn rule_list(
         .flex()
         .flex_col()
         .flex_1()
-        .min_w(px(0.0))
+        .min_w(px(LIST_MIN_W))
         .h_full()
         .bg(theme.list_bg)
         .child(header)
@@ -132,6 +133,8 @@ fn row(state: &AppState, theme: &Theme, idx: usize, cx: &mut Context<AppView>) -
                 }))
                 .child(tri_checkbox(checked, theme)),
         )
+        // 行前图标：程序图标占位 / 分类线条图标
+        .child(row_icon(&r.icon, r.category, theme))
         // 风险标记位（占位保证列对齐）
         .child(if risky {
             risk_badge(theme).into_any_element()

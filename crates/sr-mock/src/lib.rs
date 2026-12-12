@@ -14,5 +14,5 @@ pub mod types;
 pub use open_path::resolve_open_target;
 pub use store::demo_state;
 pub use types::{
-    AppState, Category, Lang, Level, Phase, RuleRow, ScanResult, TriState, format_bytes,
+    AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState, format_bytes,
 };

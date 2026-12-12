@@ -31,8 +31,9 @@
 
 | | |
 |---|---|
-| **内核** | C# / .NET 8 + **WinUI 3**（Windows App SDK 1.6） |
-| **形态** | 免安装**便携版**（unpackaged，单目录即用），默认以管理员运行 |
+| **界面** | Rust + **GPUI**（`crates/`，当前为界面 MVP） |
+| **规则与引擎** | 沿用既有资产：171 条规则 XML + C# 引擎（逐步迁入 `sr-core`） |
+| **形态** | 免安装**便携版**（单 exe，免安装），全量版默认以管理员运行 |
 | **规则** | **171 条** = Dism++ 基线 **70** 条 + 净新增 **101** 条 |
 | **覆盖** | 上游 73 条清理项**全部覆盖（0 缺失）**，且严格**只多不少** |
 | **语言** | 简体中文 / 繁體中文 / English / 日本語 / Русский / Français |
@@ -65,13 +66,27 @@
 
 ## 快速开始
 
+### 0. 当前版本说明（0.03）
+
+从 0.02 起界面已用 **Rust + GPUI** 重写，当前发布的是**界面 MVP**：
+纯假数据、**不读磁盘、不删任何文件**。自 0.03 起只有一个 exe
+`SpaceReclaimer.exe`（上一轮 A/B/C 三个对比 exe 已删除）。
+
+```powershell
+# 构建（需要 Rust stable + Windows SDK）
+cargo build --release
+target\release\SpaceReclaimer.exe
+```
+
+详细试用说明见 [docs/mvp-trial-guide.md](docs/mvp-trial-guide.md)。
+
 ### 1. 下载并运行（便携版）
 
 ```
-SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC）
+SpaceReclaimer.exe        # 免安装；全量版首次启动请求管理员权限（UAC）
 ```
 
-解压后的目录已含 `rules/` 与 `Languages/`，**双击即用**，无需安装、不写注册表。
+全量版解压后的目录含 `rules/` 与 `Languages/`，**双击即用**，无需安装、不写注册表。
 
 ### 2. 三步上手
 
@@ -182,24 +197,25 @@ SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC�
 
 ## 界面
 
-单页三栏布局：
+单页三栏布局（GPUI 自绘，默认 1280×840，最小 1000×640）：
 
 ```
 ┌──────────────┬───────────────────────────────┬──────────────────────┐
-│ 级别树        │ 规则列表（含可清理体积）          │ 详情：说明 / 路径 /   │
-│ L0 安全       │ ▢ 系统缓存         1.2 GB       │ 官方动作 / 风险警告   │
-│ L1 推荐       │ ▣ 浏览器缓存       340 MB       │                      │
-│ L2 谨慎       │ ▢ 过期驱动         210 MB       │                      │
-│ L3 高风险     │ …                              │                      │
+│ 分类树        │ 规则列表（含可清理体积）          │ 详情：产生原因 /     │
+│ ▣ 全部        │ ☐ 🗑 系统缓存        1.2 GB     │ 清理影响 / 路径 /    │
+│ 🗑 系统垃圾    │ ☐ [C] Chrome 旧版本   340 MB   │ 风险等级 / 大小      │
+│ ◈ 应用缓存    │ ⚠ 过期驱动           210 MB    │                      │
+│ ▤ 日志文件    │ …                              │                      │
 ├──────────────┴───────────────────────────────┴──────────────────────┤
-│ [☑ 仅当前用户]（默认整机）        [扫描]        [清理]      进度条   │
+│ 可拖分隔条 + 进度条 / 按分类汇总 / Top-N（收起 38px，展开 30% 窗高） │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-- **左栏**：级别树 L0–L3，可整体勾选 / 取消。
-- **中栏**：规则列表，扫描后显示每项可清理体积，可逐项勾选。
-- **右栏**：所选规则的 `名称 + 说明 + 显式路径 / 清单 + 官方动作 + 风险警告`。
-- **底栏**：`仅当前用户` 开关（默认整机）、`扫描` / `清理` 按钮、总进度与结果。
+- **左栏**：五个清理分类（各配语义色与线条图标），单击即切换，分类可整体勾选。
+- **中栏**：规则列表，扫描后显示每项可清理体积，可逐项勾选；已知程序显示程序图标。
+- **右栏**：所选规则的 `产生原因 + 清理影响 + 路径模式 + 风险等级 + 可释放空间`。
+- **顶栏**：当前分类、已选汇总、`扫描` / `清理`、`设置`。
+- **底栏**：进度条（颜色随阶段）+ 按分类汇总 + Top-N 大项，可拖动/收起。
 
 ---
 
@@ -244,34 +260,47 @@ srcli clean all  --apply --no-recycle=false
 
 ```
 SpaceReclaimer/
-├─ SpaceReclaimer.sln
-├─ src/
-│  ├─ Rules/      规则模型 · 护栏（Guardrails）· 加载校验器 · 多语言（Localization）
-│  ├─ Engine/     3 层护栏文件引擎 · 回收站 · 官方处理器 · 编排 · 报告
-│  └─ App/        WinUI 3 单页三栏界面（unpackaged）
-├─ rules/         6 个规则片段（171 条）
+├─ Cargo.toml        Rust 工作区（0.03 起的新界面）
+├─ crates/
+│  ├─ sr-mock/       假数据 + 界面数据契约（未来 sr-core 的接口原型）
+│  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）
+│  └─ sr-app/        单窗口入口，产出 SpaceReclaimer.exe
+├─ src/              C# 旧实现（规则 / 引擎 / WinUI 界面），迁入 Rust 后移除
+│  ├─ Rules/         规则模型 · 护栏（Guardrails）· 加载校验器 · 多语言
+│  ├─ Engine/        3 层护栏文件引擎 · 回收站 · 官方处理器 · 编排 · 报告
+│  └─ App/           WinUI 3 单页三栏界面（0.01 版本，历史）
+├─ rules/            6 个规则片段（171 条）
 │  ├─ frag-01-baseline.rules.xml     Dism++ 基线（70）
 │  ├─ frag-02-win11.rules.xml        Win11 系统深度清理（25）
 │  ├─ frag-03-thirdparty.rules.xml   第三方软件（35）
 │  ├─ frag-04-chat-office.rules.xml  聊天/办公缓存（10）
 │  ├─ frag-05-ai.rules.xml           AI Agent（14）
 │  └─ frag-06-residue.rules.xml      卸载残留（17）
-├─ Languages/     6 语种 UI + 171 条规则翻译（*.xml）+ 生成源（*_src_*.tsv）
+├─ Languages/        6 语种 UI + 171 条规则翻译（*.xml）+ 生成源（*_src_*.tsv）
 ├─ build/
-│  ├─ cli/        命令行工具 srcli（list/plan/scan/clean）
-│  ├─ verify/     规则校验报告器
-│  ├─ tests/      规则校验测试（158 断言）
-│  ├─ vmtest/     虚拟机破坏性实测脚本生成器
+│  ├─ cli/           命令行工具 srcli（list/plan/scan/clean）
+│  ├─ verify/        规则校验报告器
+│  ├─ tests/         规则校验测试（158 断言）
+│  ├─ vmtest/        虚拟机破坏性实测脚本生成器
 │  ├─ gen-languages.ps1   多语言生成
-│  └─ build-all.ps1       ★ 一键构建
-└─ docs/          研究报告与交付文档（见下方索引）
+│  └─ build-all.ps1       C# 旧版一键构建（历史）
+└─ docs/             研究报告与交付文档（见下方索引）
 ```
 
 ---
 
 ## 构建
 
-### 前置
+### Rust 界面（当前主线）
+
+```powershell
+# 检查 + 构建单 exe
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --release
+# 产物：target\release\SpaceReclaimer.exe
+```
+
+### C# 旧实现（历史，仅规则校验还在用）
 
 - **Windows 11**（开发机 build 10.0.26300+）或 Windows 10 1809+
 - **Visual Studio 2022 / 18**，含「.NET 桌面开发」+「Windows 应用 SDK」
@@ -280,14 +309,10 @@ SpaceReclaimer/
   `Microsoft.Build.Packaging.Pri.Tasks.dll`，会在 MrtCore.PriGen 报 MSB4062）；
   但 `Rules` / `Engine` / `cli` / `verify` / `tests` 可用 `dotnet build`。
 
-### 一键构建
-
 ```powershell
-# 生成规则校验报告 + 跑测试 + 构建 CLI + 用 VS MSBuild 构建 WinUI 应用 + 组装便携版
+# 生成规则校验报告 + 跑测试 + 构建 CLI（规则资产仍由这套工具校验）
 powershell -ExecutionPolicy Bypass -File build\build-all.ps1
 ```
-
-产出：`build\dist\SpaceReclaimer\`（含 `SpaceReclaimer.exe` + `rules\` + `Languages\`）。
 
 ### 分步构建
 

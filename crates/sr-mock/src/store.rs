@@ -7,7 +7,7 @@
 //! - 一个空分类（测空状态）
 //! - 各分类条目数不均（测虚拟列表与分组）
 
-use crate::types::{AppState, Category, Lang, Level, Phase, RuleRow, ScanResult, TriState};
+use crate::types::{AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState};
 
 /// 构造一份完整的初始界面状态。
 pub fn demo_state() -> AppState {
@@ -60,6 +60,45 @@ fn build_result(rules: &[RuleRow]) -> ScanResult {
     }
 }
 
+/// 按规则标题推断它属于哪个第三方程序，给出程序图标的 exe 提示名。
+///
+/// MVP 只填这个提示名，UI 先画占位图标；P1 由 `sr-core` 按提示名从 exe
+/// 提取真实 16×16 图标。系统自身的条目返回 `None`（回落分类图标）。
+fn icon_for(title: &str) -> Option<IconRef> {
+    let hint = if title.starts_with("Chrome") {
+        "chrome"
+    } else if title.starts_with("Edge") {
+        "msedge"
+    } else if title.starts_with("微信") {
+        "WeChat"
+    } else if title.starts_with("QQ") {
+        "QQ"
+    } else if title.starts_with("Office") {
+        "winword"
+    } else if title.starts_with("Adobe") {
+        "Adobe Premiere Pro"
+    } else if title.starts_with("Visual Studio") {
+        "Code"
+    } else if title.starts_with("Spotify") {
+        "Spotify"
+    } else if title.starts_with("Steam") {
+        "steam"
+    } else if title.starts_with("NVIDIA") {
+        "nvcontainer"
+    } else if title.starts_with("应用商店") {
+        "WinStore.App"
+    } else if title.starts_with("WPS") {
+        "wps"
+    } else if title.starts_with("Opera") {
+        "opera"
+    } else {
+        return None;
+    };
+    Some(IconRef::AppIcon {
+        exe_hint: hint.to_string(),
+    })
+}
+
 /// 一条构造辅助，减少重复。
 #[allow(clippy::too_many_arguments)]
 fn rule(
@@ -92,6 +131,7 @@ fn rule(
         },
         risky,
         allow_permanent_delete,
+        icon: icon_for(title),
     }
 }
 

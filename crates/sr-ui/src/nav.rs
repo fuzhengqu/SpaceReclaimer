@@ -23,10 +23,10 @@ use gpui::{
 use sr_mock::{AppState, Category, TriState, format_bytes, i18n::t};
 
 use crate::app_view::AppView;
-use crate::theme::Theme;
-use crate::widgets::tri_checkbox;
+use crate::theme::{NAV_MIN_W, Theme};
+use crate::widgets::{ICON_SIZE, all_icon, category_icon, tri_checkbox};
 
-/// 导航树宽度（三个主题一致，保证「一个共享布局」）。
+/// 导航树的目标宽度（窗口缩小时可压到 `NAV_MIN_W`）。
 const NAV_WIDTH: f32 = 208.0;
 
 pub fn nav_tree(
@@ -41,6 +41,7 @@ pub fn nav_tree(
         .flex_col()
         .flex_none()
         .w(px(NAV_WIDTH))
+        .min_w(px(NAV_MIN_W))
         .h_full()
         .bg(theme.surface)
         .border_r_1()
@@ -134,6 +135,12 @@ fn nav_row(
     } else {
         leading = leading.child(div().w(px(crate::widgets::BOX_SIZE)));
     }
+
+    // 分类图标：分类行用各自的线条图标，「全部」行用 2×2 方块。
+    leading = leading.child(match cat {
+        Some(c) => category_icon(c, theme, ICON_SIZE).into_any_element(),
+        None => all_icon(theme, ICON_SIZE).into_any_element(),
+    });
 
     div()
         .id(cat.map(Category::key).unwrap_or("all"))

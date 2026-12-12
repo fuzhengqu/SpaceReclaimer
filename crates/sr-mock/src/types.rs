@@ -103,6 +103,20 @@ impl TriState {
     }
 }
 
+/// 列表行前的图标来源。
+///
+/// MVP 阶段只有「程序图标」一种，且只携带一个 exe 名提示（如 `chrome`）；
+/// 真正从 exe 提取 16×16 位图是 `sr-core` 的事。UI 拿到 `AppIcon` 时先画
+/// 占位图标（圆角方底 + 分类色字形），拿到 `None` 时回落到分类线条图标。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IconRef {
+    /// 某个第三方程序的图标。
+    AppIcon {
+        /// 用于定位 exe 的提示名（不含路径与扩展名）。
+        exe_hint: String,
+    },
+}
+
 /// 一行规则 —— 列表与详情面板的数据单元。
 ///
 /// 字段与 `rules/*.xml` 的真实条目一一对应（MVP 用假值填充）。
@@ -125,6 +139,8 @@ pub struct RuleRow {
     pub risky: bool,
     /// 规则显式豁免永久删除限制（仅临时/日志类）
     pub allow_permanent_delete: bool,
+    /// 行前程序图标；`None` = 用分类图标兜底。
+    pub icon: Option<IconRef>,
 }
 
 impl RuleRow {

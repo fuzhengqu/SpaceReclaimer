@@ -18,4 +18,4 @@ pub mod theme;
 pub mod widgets;
 
 pub use app_view::AppView;
-pub use theme::{Theme, ThemeId};
+pub use theme::Theme;

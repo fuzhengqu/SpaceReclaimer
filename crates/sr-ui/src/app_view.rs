@@ -32,27 +32,29 @@ use crate::nav::nav_tree;
 use crate::progress::progress_panel;
 use crate::rule_list::rule_list;
 use crate::settings::{LangPort, lang_port, open_settings_window};
-use crate::theme::{Theme, ThemeId};
+use crate::theme::{
+    BOTTOM_COLLAPSED_H, BOTTOM_MAX_H, BOTTOM_MIN_H, BOTTOM_RATIO, LIST_MIN_H, Theme,
+};
 
 /// 列表区域的可见行数上限（简单虚拟化：只渲染视口内的行）。
 const VIEWPORT_ROWS: usize = 22;
 
-/// 底部结果面板的默认高度：进度条 + 一行汇总。
-pub const BOTTOM_DEFAULT_H: f32 = 120.0;
-/// 底部面板可拖动的下限（再小就只剩进度条）。
-pub const BOTTOM_MIN_H: f32 = 48.0;
-/// 折叠态高度（只有一条进度条）。
-pub const BOTTOM_COLLAPSED_H: f32 = 38.0;
+/// 顶部栏高度。
+const TOP_BAR_H: f32 = 48.0;
+/// 底部拖动分隔条高度。
+const DIVIDER_H: f32 = 6.0;
 
 pub struct AppView {
     state: AppState,
     theme: Theme,
     /// 与设置窗口共享的语言端口（设置窗口写入，主窗口读取）。
     lang_port: LangPort,
-    /// 底部结果面板高度（可由用户拖动）。
-    bottom_h: f32,
+    /// 底部结果面板高度覆盖值（用户拖动后写入；`None` = 按窗口比例）。
+    bottom_h: Option<f32>,
     /// 底部面板是否折叠。
     bottom_collapsed: bool,
+    /// 最近一次渲染时读到的窗口高度（用于按比例算底部高度）。
+    viewport_h: f32,
     /// 拖动分隔条时的起点 y（窗口坐标，px）。
     drag_origin_y: f32,
     /// 拖动开始时面板的高度，拖动期间以此为基准加减位移。
@@ -65,19 +67,20 @@ pub struct AppView {
 }
 
 impl AppView {
-    pub fn new(id: ThemeId, cx: &mut Context<Self>) -> Self {
+    pub fn new(cx: &mut Context<Self>) -> Self {
         let mut state = demo_state();
         state.recompute_selection();
         let lang_port = lang_port(state.lang);
         let _ = cx;
         Self {
             state,
-            theme: Theme::get(id),
+            theme: Theme::new(),
             lang_port,
-            bottom_h: BOTTOM_DEFAULT_H,
+            bottom_h: None,
             bottom_collapsed: true,
+            viewport_h: 840.0,
             drag_origin_y: 0.0,
-            drag_start_h: BOTTOM_DEFAULT_H,
+            drag_start_h: BOTTOM_COLLAPSED_H,
             user_touched_bottom: false,
             path_hint: None,
         }
@@ -140,13 +143,20 @@ impl AppView {
         &self.theme
     }
 
-    /// 底部面板高度（px，已考虑折叠态）。
+    /// 底部面板高度（px，已考虑折叠态与窗口比例）。
+    ///
+    /// - 折叠：只有一条进度条。
+    /// - 展开：窗口高度 × `BOTTOM_RATIO`，夹在 `[BOTTOM_MIN_H, BOTTOM_MAX_H]`；
+    ///   用户拖过则以拖动值为准，但仍保证列表区至少 `LIST_MIN_H`。
     pub fn bottom_height(&self) -> f32 {
         if self.bottom_collapsed {
-            BOTTOM_COLLAPSED_H
-        } else {
-            self.bottom_h
+            return BOTTOM_COLLAPSED_H;
         }
+        let ratio_h = (self.viewport_h * BOTTOM_RATIO).clamp(BOTTOM_MIN_H, BOTTOM_MAX_H);
+        let wanted = self.bottom_h.unwrap_or(ratio_h);
+        // 列表区至少留 LIST_MIN_H：窗口很矮时先压底部面板。
+        let max_h = (self.viewport_h - TOP_BAR_H - DIVIDER_H - LIST_MIN_H).max(BOTTOM_COLLAPSED_H);
+        wanted.clamp(BOTTOM_MIN_H.min(max_h), max_h)
     }
 
     pub fn bottom_collapsed(&self) -> bool {
@@ -168,7 +178,7 @@ impl AppView {
     /// 拖动过程中用「当前 y − 起点 y」算总位移（绝对量，无累积误差）。
     pub fn begin_bottom_drag(&mut self, y: f32, cx: &mut Context<Self>) {
         self.drag_origin_y = y;
-        self.drag_start_h = self.bottom_h;
+        self.drag_start_h = self.bottom_height();
         // 用户动过面板：尊重其手动选择，扫描完成不再强制展开。
         self.user_touched_bottom = true;
         let _ = cx;
@@ -183,9 +193,10 @@ impl AppView {
             return;
         }
         let delta_y = pos_y - self.drag_origin_y;
-        let h = (self.drag_start_h - delta_y).clamp(BOTTOM_MIN_H, 600.0);
-        if (h - self.bottom_h).abs() > 0.5 {
-            self.bottom_h = h;
+        let max_h = (self.viewport_h - TOP_BAR_H - DIVIDER_H - LIST_MIN_H).max(BOTTOM_MIN_H);
+        let h = (self.drag_start_h - delta_y).clamp(BOTTOM_MIN_H, BOTTOM_MAX_H.min(max_h));
+        if self.bottom_h.map(|old| (h - old).abs() > 0.5).unwrap_or(true) {
+            self.bottom_h = Some(h);
             cx.notify();
         }
     }
@@ -212,6 +223,10 @@ impl AppView {
         use sr_mock::Phase;
         self.state.phase = Phase::Scanning;
         self.path_hint = None;
+        // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
+        if !self.user_touched_bottom {
+            self.bottom_collapsed = true;
+        }
         cx.notify();
 
         cx.spawn(async move |this, cx| {
@@ -230,7 +245,6 @@ impl AppView {
         self.path_hint = None;
         if !self.user_touched_bottom {
             self.bottom_collapsed = false;
-            self.bottom_h = BOTTOM_DEFAULT_H;
         }
         cx.notify();
     }
@@ -241,7 +255,6 @@ impl AppView {
         self.state.phase = Phase::Done;
         if !self.user_touched_bottom {
             self.bottom_collapsed = false;
-            self.bottom_h = BOTTOM_DEFAULT_H;
         }
         cx.notify();
     }
@@ -273,10 +286,12 @@ impl AppView {
 }
 
 impl Render for AppView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // 设置窗口可能刚改过语言：每次重绘都拉一次。
         self.sync_lang_from_port();
 
+        // 底部面板高度跟随窗口高度（30%），拖动过则以用户值为准。
+        self.viewport_h = f32::from(window.viewport_size().height);
         let theme = self.theme;
         let lang = self.state.lang;
         let bottom_h = self.bottom_height();
@@ -342,7 +357,7 @@ fn divider(theme: &Theme, collapsed: bool, cx: &mut Context<AppView>) -> impl In
         .id("bottom-divider")
         .flex_none()
         .w_full()
-        .h(px(6.0))
+        .h(px(DIVIDER_H))
         .bg(theme.border_weak)
         .hover(|s| s.bg(if collapsed { theme.border } else { theme.accent }))
         .when(collapsed, |s| s.cursor_pointer())
@@ -384,10 +399,20 @@ fn top_bar(
         &[&format_bytes(state.selected_bytes), &state.selected_items.to_string()],
     );
 
-    // 当前分类名（或「全部」）。
-    let heading = match state.filter {
-        Some(cat) => t(lang, &format!("nav.{}", cat.key())),
-        None => t(lang, "nav.title"),
+    // 当前分类名（或「全部」）；配同名线条图标 + 分类色。
+    // 注：不再显示「清理分类」——那是左栏小标题，重复一次没有信息量。
+    let (heading, heading_color) = match state.filter {
+        Some(cat) => (
+            t(lang, &format!("nav.{}", cat.key())),
+            theme.category_color(cat),
+        ),
+        None => (t(lang, "nav.all"), theme.accent),
+    };
+
+    let mut heading_row = div().flex().flex_row().items_center().gap(px(8.0)).flex_none();
+    heading_row = match state.filter {
+        Some(cat) => heading_row.child(crate::widgets::category_icon(cat, theme, 16.0)),
+        None => heading_row.child(crate::widgets::all_icon(theme, 16.0)),
     };
 
     div()
@@ -395,17 +420,18 @@ fn top_bar(
         .flex_row()
         .items_center()
         .gap(px(10.0))
-        .h(px(48.0))
+        .h(px(TOP_BAR_H))
         .flex_none()
         .px(px(14.0))
         .bg(theme.surface)
         .border_b_1()
         .border_color(theme.border)
-        .child(
+        .child(heading_row.child(
             div()
                 .text_size(px(theme.font_size + 2.0))
+                .text_color(heading_color)
                 .child(SharedString::from(heading.to_string())),
-        )
+        ))
         .child(div().flex_1())
         .child(
             div()
@@ -460,11 +486,7 @@ fn button(
         .items_center()
         .rounded(px(theme.radius))
         .bg(tint)
-        .text_color(if theme.dark {
-            theme.bg
-        } else {
-            gpui::white()
-        })
+        .text_color(gpui::white())
         .hover(|s| s.opacity(0.85))
         .cursor_pointer()
         .on_click(on_click)

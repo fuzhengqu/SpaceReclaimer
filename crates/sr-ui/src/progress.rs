@@ -9,7 +9,7 @@
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px, relative,
 };
-use sr_mock::{AppState, Lang, Phase, i18n::{t, tf}};
+use sr_mock::{AppState, Category, Lang, Phase, i18n::{t, tf}};
 
 use crate::app_view::AppView;
 use crate::theme::Theme;
@@ -33,11 +33,20 @@ pub fn progress_panel(
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
-    let (phase_text, frac) = match state.phase {
-        Phase::Ready => (t(lang, "progress.idle"), 0.0),
-        Phase::Scanning => (t(lang, "progress.scanning"), SCANNING_PROGRESS),
-        Phase::Cleaning => (t(lang, "progress.cleaning"), CLEANING_PROGRESS),
-        Phase::Done => (t(lang, "progress.done"), 1.0),
+    // 进度条颜色跟随阶段：待机灰、进行中蓝、完成绿。
+    let (phase_text, frac, bar_color) = match state.phase {
+        Phase::Ready => (t(lang, "progress.idle"), 0.0, theme.border),
+        Phase::Scanning => (
+            t(lang, "progress.scanning"),
+            SCANNING_PROGRESS,
+            theme.status_busy(),
+        ),
+        Phase::Cleaning => (
+            t(lang, "progress.cleaning"),
+            CLEANING_PROGRESS,
+            theme.status_busy(),
+        ),
+        Phase::Done => (t(lang, "progress.done"), 1.0, theme.status_ok()),
     };
 
     let selected = tf(
@@ -95,7 +104,7 @@ pub fn progress_panel(
                                 .h_full()
                                 .w(relative(frac))
                                 .rounded_full()
-                                .bg(theme.accent),
+                                .bg(bar_color),
                         ),
                 )
                 .child(
@@ -157,6 +166,7 @@ pub fn progress_panel(
                     .child(section_title(t(lang, "result.by_category"), theme))
                     .children(state.result.by_category.iter().map(|(cat, bytes, items)| {
                         category_row(
+                            *cat,
                             t(lang, &format!("nav.{}", cat.key())),
                             *bytes,
                             *items,
@@ -191,6 +201,7 @@ fn section_title(text: &str, theme: &Theme) -> impl IntoElement {
 }
 
 fn category_row(
+    cat: Category,
     label: &str,
     bytes: u64,
     items: u32,
@@ -204,6 +215,14 @@ fn category_row(
         .gap(px(8.0))
         .flex_none()
         .text_size(px(theme.font_small))
+        // 分类语义色圆点，让底部汇总与左侧导航一眼对应。
+        .child(
+            div()
+                .flex_none()
+                .size(px(8.0))
+                .rounded_full()
+                .bg(theme.category_color(cat)),
+        )
         .child(
             div()
                 .flex_1()

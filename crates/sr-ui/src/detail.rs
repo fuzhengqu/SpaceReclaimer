@@ -13,9 +13,9 @@ use gpui::{
 use sr_mock::{AppState, Level, i18n::t};
 
 use crate::app_view::AppView;
-use crate::theme::Theme;
+use crate::theme::{DETAIL_MIN_W, Theme};
 
-/// 详情面板宽度。
+/// 详情面板目标宽度（窗口缩小时可压到 `DETAIL_MIN_W`）。
 const DETAIL_WIDTH: f32 = 300.0;
 
 pub fn detail_panel(
@@ -31,6 +31,7 @@ pub fn detail_panel(
         .flex_col()
         .flex_none()
         .w(px(DETAIL_WIDTH))
+        .min_w(px(DETAIL_MIN_W))
         .h_full()
         .bg(theme.surface)
         .border_l_1()
@@ -71,23 +72,42 @@ pub fn detail_panel(
     };
 
     col = col
-        // 标题
+        // 标题：分类图标 + 名称
         .child(
             div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
                 .px(px(theme.row_pad_x))
                 .pt(px(12.0))
                 .pb(px(8.0))
                 .flex_none()
-                .text_size(px(theme.font_size + 1.0))
-                .text_color(theme.text)
-                .child(SharedString::from(r.title.clone())),
+                .child(crate::widgets::category_icon(r.category, theme, 18.0))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .overflow_hidden()
+                        .text_ellipsis()
+                        .whitespace_nowrap()
+                        .text_size(px(theme.font_size + 1.0))
+                        .text_color(theme.text)
+                        .child(SharedString::from(r.title.clone())),
+                ),
         )
         .child(field(t(lang, "detail.generated_by"), &r.generated_by, theme, false))
         .child(field(t(lang, "detail.impact"), &r.impact, theme, false))
         .child(field(t(lang, "detail.path"), &r.path_pattern, theme, true))
         // 路径下方：「打开所在位置」（只读，调 explorer；失败给轻提示）。
         .child(open_path_row(theme, hint, cx))
-        .child(field(t(lang, "detail.level"), level_text, theme, false))
+        // 风险等级：彩色胶囊（绿 / 琥珀 / 红）
+        .child(field_badge(
+            t(lang, "detail.level"),
+            level_text,
+            theme.level_color(r.level),
+            theme,
+        ))
         .child(field(t(lang, "detail.size"), &r.size_label(), theme, false))
         .child(field(
             t(lang, "detail.count"),
@@ -120,7 +140,7 @@ pub fn detail_panel(
                 .px(px(theme.row_pad_x))
                 .pb(px(10.0))
                 .text_size(px(theme.font_small))
-                .text_color(theme.warn)
+                .text_color(theme.status_danger())
                 .child("\u{26A0} ".to_string() + t(lang, "list.risky_tag")),
         );
     }
@@ -144,7 +164,7 @@ fn open_path_row(
         .gap(px(4.0))
         .flex_none()
         .px(px(theme.row_pad_x))
-        .py(px(7.0))
+        .py(px(8.0))
         .border_b_1()
         .border_color(theme.border_weak)
         .child(
@@ -178,15 +198,46 @@ fn open_path_row(
     row
 }
 
+/// 一块「标签 + 彩色胶囊值」（风险等级用）。
+fn field_badge(label: &str, value: &str, color: gpui::Hsla, theme: &Theme) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .flex_none()
+        .px(px(theme.row_pad_x))
+        .py(px(8.0))
+        .border_b_1()
+        .border_color(theme.border_weak)
+        .child(
+            div()
+                .flex_none()
+                .text_size(px(theme.font_small))
+                .text_color(theme.text_faint)
+                .child(SharedString::from(label.to_string())),
+        )
+        .child(
+            div()
+                .flex_none()
+                .px(px(8.0))
+                .py(px(2.0))
+                .rounded_full()
+                .bg(color.opacity(0.14))
+                .text_size(px(theme.font_small))
+                .text_color(color)
+                .child(SharedString::from(value.to_string())),
+        )
+}
+
 /// 一块「标签 + 值」。
 fn field(label: &str, value: &str, theme: &Theme, mono: bool) -> impl IntoElement {
     div()
         .flex()
         .flex_col()
-        .gap(px(3.0))
+        .gap(px(4.0))
         .flex_none()
         .px(px(theme.row_pad_x))
-        .py(px(7.0))
+        .py(px(8.0))
         .border_b_1()
         .border_color(theme.border_weak)
         .child(
