@@ -66,11 +66,20 @@
 
 ## 快速开始
 
-### 0. 当前版本说明（0.03）
+### 0. 当前版本说明（0.04）
 
 从 0.02 起界面已用 **Rust + GPUI** 重写，当前发布的是**界面 MVP**：
 纯假数据、**不读磁盘、不删任何文件**。自 0.03 起只有一个 exe
 `SpaceReclaimer.exe`（上一轮 A/B/C 三个对比 exe 已删除）。
+
+0.04 修复（本轮）：
+
+- **修复点击扫描项闪退**：详情面板在渲染期对同一实体重复读取（gpui 双重租借）导致 panic；
+  release 的 `panic = "abort"` 会立即杀进程。已改为由调用方传入语言，杜绝重复读取。
+- **消除黑色控制台窗口**：`main.rs` 加 `windows_subsystem = "windows"`，绿色单 exe 不再弹控制台。
+- **扫描完成无条件自动展开**底部结果面板（即使之前手动收起过）。
+- **放宽底部面板拖动上限**：不再有固定 420px 死上限，最大化窗口下可拖到「列表区只剩 200px」为止。
+- 详情面板「打开所在位置」只读打开目录的逻辑保持不变。
 
 ```powershell
 # 构建（需要 Rust stable + Windows SDK）
@@ -260,7 +269,7 @@ srcli clean all  --apply --no-recycle=false
 
 ```
 SpaceReclaimer/
-├─ Cargo.toml        Rust 工作区（0.03 起的新界面）
+├─ Cargo.toml        Rust 工作区（0.04 起的新界面）
 ├─ crates/
 │  ├─ sr-mock/       假数据 + 界面数据契约（未来 sr-core 的接口原型）
 │  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）

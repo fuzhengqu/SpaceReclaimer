@@ -33,7 +33,7 @@ use crate::progress::progress_panel;
 use crate::rule_list::rule_list;
 use crate::settings::{LangPort, lang_port, open_settings_window};
 use crate::theme::{
-    BOTTOM_COLLAPSED_H, BOTTOM_MAX_H, BOTTOM_MIN_H, BOTTOM_RATIO, LIST_MIN_H, Theme,
+    BOTTOM_COLLAPSED_H, BOTTOM_MIN_H, BOTTOM_RATIO, LIST_MIN_H, Theme,
 };
 
 /// 列表区域的可见行数上限（简单虚拟化：只渲染视口内的行）。
@@ -146,16 +146,18 @@ impl AppView {
     /// 底部面板高度（px，已考虑折叠态与窗口比例）。
     ///
     /// - 折叠：只有一条进度条。
-    /// - 展开：窗口高度 × `BOTTOM_RATIO`，夹在 `[BOTTOM_MIN_H, BOTTOM_MAX_H]`；
-    ///   用户拖过则以拖动值为准，但仍保证列表区至少 `LIST_MIN_H`。
+    /// - 展开：窗口高度 × `BOTTOM_RATIO`，夹在 `[BOTTOM_MIN_H, 上限]`。
+    ///   上限只由「列表区至少留 `LIST_MIN_H`」决定（**不再有固定 420px 死上限**），
+    ///   因此最大化窗口下能把面板拖到窗口允许的最大高度；用户拖过则以拖动值为准。
     pub fn bottom_height(&self) -> f32 {
         if self.bottom_collapsed {
             return BOTTOM_COLLAPSED_H;
         }
-        let ratio_h = (self.viewport_h * BOTTOM_RATIO).clamp(BOTTOM_MIN_H, BOTTOM_MAX_H);
-        let wanted = self.bottom_h.unwrap_or(ratio_h);
-        // 列表区至少留 LIST_MIN_H：窗口很矮时先压底部面板。
+        // 展开高度的窗口上限：列表区至少留 LIST_MIN_H。
         let max_h = (self.viewport_h - TOP_BAR_H - DIVIDER_H - LIST_MIN_H).max(BOTTOM_COLLAPSED_H);
+        // 默认按 30% 比例，但同样受窗口上限约束。
+        let ratio_h = (self.viewport_h * BOTTOM_RATIO).clamp(BOTTOM_MIN_H, max_h);
+        let wanted = self.bottom_h.unwrap_or(ratio_h);
         wanted.clamp(BOTTOM_MIN_H.min(max_h), max_h)
     }
 
@@ -193,8 +195,9 @@ impl AppView {
             return;
         }
         let delta_y = pos_y - self.drag_origin_y;
+        // 拖动上限只由「列表区至少留 LIST_MIN_H」决定（无固定 420px 死上限）。
         let max_h = (self.viewport_h - TOP_BAR_H - DIVIDER_H - LIST_MIN_H).max(BOTTOM_MIN_H);
-        let h = (self.drag_start_h - delta_y).clamp(BOTTOM_MIN_H, BOTTOM_MAX_H.min(max_h));
+        let h = (self.drag_start_h - delta_y).clamp(BOTTOM_MIN_H, max_h);
         if self.bottom_h.map(|old| (h - old).abs() > 0.5).unwrap_or(true) {
             self.bottom_h = Some(h);
             cx.notify();
@@ -249,13 +252,14 @@ impl AppView {
         cx.notify();
     }
 
-    /// 阶段完成：置 `Done`；若用户未手动动过面板则自动展开亮结果（无动画，直接切）。
+    /// 阶段完成：置 `Done`；**无条件展开**亮结果。
+    ///
+    /// 用户已确认：扫描完成后必须自动展开（即使之前手动收起过），
+    /// 否则用户看不到扫描结果。手动收起只在「扫描进行中」不被强制。
     fn finish_phase(&mut self, cx: &mut Context<Self>) {
         use sr_mock::Phase;
         self.state.phase = Phase::Done;
-        if !self.user_touched_bottom {
-            self.bottom_collapsed = false;
-        }
+        self.bottom_collapsed = false;
         cx.notify();
     }
 

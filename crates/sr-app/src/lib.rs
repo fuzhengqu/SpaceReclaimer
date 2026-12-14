@@ -19,6 +19,7 @@ const MIN_H: f32 = 640.0;
 
 /// 打开主窗口并进入事件循环。
 pub fn run() -> ! {
+    install_dev_crash_logger();
     application().run(|cx: &mut App| {
         // Windows 下 font-kit 使用系统字体集合，DirectWrite 自带 fallback；
         // 微软雅黑等中文字体会被自动选中，无需在此加载字体文件。
@@ -39,4 +40,31 @@ pub fn run() -> ! {
         cx.activate(true);
     });
     std::process::exit(0)
+}
+
+/// 仅 **debug** 构建：把 panic 信息写到 `%TEMP%\SpaceReclaimer-crash.log`。
+///
+/// 作用：release 用 `panic = "abort"`（任何 panic 立即杀进程），线上「闪退」
+/// 看不到任何线索。debug 构建加这个钩子，方便复现时一眼看到 panic 位置。
+/// release 下是空操作 —— 不打印、不写文件，保持绿色单 exe 的干净行为。
+fn install_dev_crash_logger() {
+    #[cfg(debug_assertions)]
+    {
+        std::panic::set_hook(Box::new(|info| {
+            use std::io::Write;
+            let dir = std::env::temp_dir();
+            let path = dir.join("SpaceReclaimer-crash.log");
+            if let Ok(mut f) = std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&path)
+            {
+                let _ = writeln!(f, "=== panic ===\n{info}\n");
+            }
+        }));
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        // release：不做任何事（避免控制台输出 / 额外文件）。
+    }
 }

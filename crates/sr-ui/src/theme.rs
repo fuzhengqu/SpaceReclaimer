@@ -19,8 +19,6 @@ pub const DETAIL_MIN_W: f32 = 240.0;
 pub const BOTTOM_RATIO: f32 = 0.30;
 /// 展开高度下限。
 pub const BOTTOM_MIN_H: f32 = 160.0;
-/// 展开高度上限。
-pub const BOTTOM_MAX_H: f32 = 420.0;
 /// 折叠态高度（只有一条进度条）。
 pub const BOTTOM_COLLAPSED_H: f32 = 38.0;
 

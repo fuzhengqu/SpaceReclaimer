@@ -10,7 +10,7 @@
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
 };
-use sr_mock::{AppState, Level, i18n::t};
+use sr_mock::{AppState, Lang, Level, i18n::t};
 
 use crate::app_view::AppView;
 use crate::theme::{DETAIL_MIN_W, Theme};
@@ -100,7 +100,7 @@ pub fn detail_panel(
         .child(field(t(lang, "detail.impact"), &r.impact, theme, false))
         .child(field(t(lang, "detail.path"), &r.path_pattern, theme, true))
         // 路径下方：「打开所在位置」（只读，调 explorer；失败给轻提示）。
-        .child(open_path_row(theme, hint, cx))
+        .child(open_path_row(lang, theme, hint, cx))
         // 风险等级：彩色胶囊（绿 / 琥珀 / 红）
         .child(field_badge(
             t(lang, "detail.level"),
@@ -153,11 +153,11 @@ pub fn detail_panel(
 /// 纯只读操作：解析成功才调 `explorer.exe` 打开目录；解析不到真实目录时
 /// 就地显示一行轻提示（`detail.path_unavailable`），不弹窗、不阻塞。
 fn open_path_row(
+    lang: Lang,
     theme: &Theme,
     hint: Option<&SharedString>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
-    let lang = cx.entity().read(cx).state().lang;
     let mut row = div()
         .flex()
         .flex_col()

@@ -4098,7 +4098,7 @@ dependencies = [
 
 [[package]]
 name = "sr-app"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "gpui",
  "gpui_platform",
@@ -4107,11 +4107,11 @@ dependencies = [
 
 [[package]]
 name = "sr-mock"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "sr-ui"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "gpui",
  "sr-mock",
