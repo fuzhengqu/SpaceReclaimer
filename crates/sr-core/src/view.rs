@@ -115,8 +115,19 @@ pub struct ScanSummary {
 /// 只用 `std::fs` 只读枚举；无删除、无写入。内部按 [`crate::scan::degree_of_parallelism`]
 /// 并发执行（对应旧版并行扫描）。
 pub fn scan_all(items: &[RuleItem], scope: ScanScope) -> ScanSummary {
+    scan_all_with_progress(items, scope, |_| {})
+}
+
+/// 与 [`scan_all`] 相同，另外把每条规则完成事件透传给 `on_rule_done`。
+///
+/// 参数语义见 [`crate::scan::scan_batch_parallel_with_progress`]：回调在工作线程上
+/// 执行，只应做原子写之类的小动作，不要阻塞。
+pub fn scan_all_with_progress<F>(items: &[RuleItem], scope: ScanScope, on_rule_done: F) -> ScanSummary
+where
+    F: Fn(usize) + Sync,
+{
     let dop = crate::scan::degree_of_parallelism();
-    let results = crate::scan::scan_batch_parallel(items, scope, dop);
+    let results = crate::scan::scan_batch_parallel_with_progress(items, scope, dop, on_rule_done);
     let mut summary = ScanSummary::default();
     for r in results {
         summary.total_bytes += r.found_bytes;

@@ -466,6 +466,22 @@ fn relative_path(root: &str, full: &str) -> String {
     }
 }
 
+/// 扫描前的适用性判定 + 扫描。不适用的规则返回零命中占位结果（保留 id/name）。
+///
+/// 单独抽出来是因为顺序路径与并行路径都要用，且判据必须**只有一处**——
+/// 避免两条路径对「不适用」给出不同结果。
+fn scan_one(item: &RuleItem, session: &mut Session, scope: ScanScope) -> RuleScanResult {
+    if crate::applicable::is_applicable(item) {
+        scan_rule(item, session, scope)
+    } else {
+        RuleScanResult {
+            rule_id: item.id.clone(),
+            rule_name: item.name.clone(),
+            ..Default::default()
+        }
+    }
+}
+
 /// 对一批规则**并发**执行只读扫描，返回与输入**同序**的结果。
 ///
 /// 对应旧版 `FileEngine.Scan` 的并行批处理：用 `dop` 个线程共同消费共享的
@@ -473,8 +489,33 @@ fn relative_path(root: &str, full: &str) -> String {
 /// 避免跨线程共享可变状态）。任何单条规则内的 IO 失败都被吞掉，不影响其他
 /// 规则，也不 panic。
 ///
+/// **适用性过滤**：与旧版 `CleanOrchestrator.Scan` 一致，扫描前先过
+/// [`crate::applicable::is_applicable`]，不适用的规则返回零命中占位结果
+/// （保留 `rule_id` / `rule_name`），从而保持输入顺序不被破坏。
+///
 /// 红线：只读枚举，无删除、无写入。
 pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> Vec<RuleScanResult> {
+    scan_batch_parallel_with_progress(items, scope, dop, |_| {})
+}
+
+/// 与 [`scan_batch_parallel`] 相同，另外在**每条规则完成时**回报累计完成条数。
+///
+/// `on_rule_done` 收到的是已完成条数（从 1 到 `items.len()`）。它在**工作线程**上
+/// 被调用，因此必须轻量且线程安全：只做原子写之类的小动作，**不要**在里面读盘、
+/// 加锁或阻塞 —— 它处在扫描热路径上。
+///
+/// 多线程下送达顺序**不保证**严格递增（先取到号未必先调用），接收方若要单调
+/// 进度应自行取最大值（如 `AtomicUsize::fetch_max`）。旧版 `ProgressThrottle`
+/// 的 50ms 节流由调用方（UI）负责，本函数不做节流。
+pub fn scan_batch_parallel_with_progress<F>(
+    items: &[RuleItem],
+    scope: ScanScope,
+    dop: usize,
+    on_rule_done: F,
+) -> Vec<RuleScanResult>
+where
+    F: Fn(usize) + Sync,
+{
     if items.is_empty() {
         return Vec::new();
     }
@@ -482,7 +523,12 @@ pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> 
     if dop == 1 {
         let mut session = Session::new();
         session.begin();
-        return items.iter().map(|it| scan_rule(it, &mut session, scope)).collect();
+        let mut out = Vec::with_capacity(items.len());
+        for (i, it) in items.iter().enumerate() {
+            out.push(scan_one(it, &mut session, scope));
+            on_rule_done(i + 1);
+        }
+        return out;
     }
 
     // 结果按输入顺序占位。工作线程用原子递增领取输入号（工作窃取式负载均衡，
@@ -495,11 +541,14 @@ pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> 
             v
         });
     let next = std::sync::atomic::AtomicUsize::new(0);
+    let completed = std::sync::atomic::AtomicUsize::new(0);
 
     std::thread::scope(|s| {
         for _ in 0..dop {
             let next_ref = &next;
             let slots_ref = &slots;
+            let completed_ref = &completed;
+            let on_done_ref = &on_rule_done;
             s.spawn(move || {
                 let mut session = Session::new();
                 session.begin();
@@ -508,10 +557,12 @@ pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> 
                     if i >= items.len() {
                         break;
                     }
-                    let r = scan_rule(&items[i], &mut session, scope);
+                    let r = scan_one(&items[i], &mut session, scope);
                     if let Ok(mut guard) = slots_ref.lock() {
                         guard[i] = Some(r);
                     }
+                    let n = completed_ref.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+                    on_done_ref(n);
                 }
             });
         }
@@ -628,5 +679,77 @@ mod tests {
     fn parallel_batch_empty_ok() {
         let out = scan_batch_parallel(&[], ScanScope::CurrentUser, 4);
         assert!(out.is_empty());
+    }
+
+    #[test]
+    fn progress_callback_fires_once_per_rule_and_reaches_total() {
+        // 每条规则都指向一个必然存在的绝对目录（非递归、命中很少），
+        // 这样回调次数只取决于规则条数，与磁盘内容无关。
+        let items: Vec<RuleItem> = (0..8)
+            .map(|i| RuleItem {
+                id: format!("p{i}"),
+                paths: vec![RulePath {
+                    root_path: r"C:\Windows".to_string(),
+                    query: vec!["*.dialog.log".to_string()],
+                    recursive: false,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            })
+            .collect();
+
+        for dop in [1usize, 3] {
+            let seen = std::sync::Mutex::new(Vec::new());
+            let out = scan_batch_parallel_with_progress(&items, ScanScope::CurrentUser, dop, |n| {
+                seen.lock().unwrap().push(n);
+            });
+            assert_eq!(out.len(), items.len(), "dop={dop}: 结果条数应等于规则条数");
+            let mut v = seen.into_inner().unwrap();
+            v.sort_unstable();
+            assert_eq!(
+                v,
+                (1..=items.len()).collect::<Vec<_>>(),
+                "dop={dop}: 每条规则完成时应恰好回报一次，且累计值覆盖 1..=N"
+            );
+        }
+    }
+
+    #[test]
+    fn inapplicable_rule_yields_zero_hit_but_keeps_slot() {
+        use crate::rules::model::RuleApplicable;
+
+        // 中间一条「文件不存在」→ 整条不适用；两侧正常规则应照常扫描。
+        let items = vec![
+            RuleItem {
+                id: "a".into(),
+                name: "A".into(),
+                ..Default::default()
+            },
+            RuleItem {
+                id: "b".into(),
+                name: "B".into(),
+                applicable: Some(RuleApplicable {
+                    file_exist: vec![r"%SystemRoot%\no-such-file-for-applicable-test.xyz".into()],
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            RuleItem {
+                id: "c".into(),
+                name: "C".into(),
+                ..Default::default()
+            },
+        ];
+
+        for dop in [1, 3] {
+            let out = scan_batch_parallel(&items, ScanScope::CurrentUser, dop);
+            assert_eq!(out.len(), 3, "dop={dop}: 不适用规则也必须占位，不得缩短结果");
+            assert_eq!(out[0].rule_id, "a");
+            assert_eq!(out[1].rule_id, "b", "dop={dop}: 顺序应保持");
+            assert_eq!(out[1].rule_name, "B");
+            assert_eq!(out[2].rule_id, "c");
+            assert_eq!(out[1].found_items, 0, "dop={dop}: 不适用规则应 0 命中");
+            assert_eq!(out[1].found_bytes, 0);
+        }
     }
 }

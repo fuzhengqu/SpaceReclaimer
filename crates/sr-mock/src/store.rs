@@ -8,7 +8,7 @@
 //! - 一个空分类（测空状态）
 //! - 各分类条目数不均（测虚拟列表与分组）
 
-use sr_core::view::{ScanSummary, scan_all};
+use sr_core::view::{ScanSummary, scan_all_with_progress};
 use sr_core::{RuleItem, ScanScope};
 
 use crate::types::{AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState};
@@ -50,12 +50,32 @@ pub struct ScanOutcome {
     pub summary: ScanSummary,
 }
 
+/// 规则总数 —— 进度回调的分母。
+///
+/// 规则未装载时返回 0（调用方应避免除零）。
+pub fn rule_count() -> usize {
+    crate::rules::items().len()
+}
+
 /// 对真实规则执行一次只读扫描，返回每条规则的命中量。
 ///
 /// 规则未装载时返回空结果（调用方应保持界面为 0）。
 pub fn scan_now() -> ScanOutcome {
+    scan_now_with_progress(|_| {})
+}
+
+/// 与 [`scan_now`] 相同，另外把**每条规则完成**事件透传给 `on_rule_done`
+/// （累计完成条数，从 1 开始）。
+///
+/// 并行度由 `sr-core` 的 `degree_of_parallelism()` 决定（环境变量
+/// `SPACERECLAIMER_DOP` 可覆盖，默认 `clamp(cores, 2, 16)`），与旧版
+/// `CleanOrchestrator` 一致。回调在扫描工作线程上执行，只应做原子写。
+pub fn scan_now_with_progress<F>(on_rule_done: F) -> ScanOutcome
+where
+    F: Fn(usize) + Sync,
+{
     let items: &[RuleItem] = crate::rules::items();
-    let summary = scan_all(items, ScanScope::CurrentUser);
+    let summary = scan_all_with_progress(items, ScanScope::CurrentUser, on_rule_done);
     let per_rule = summary
         .per_rule
         .iter()

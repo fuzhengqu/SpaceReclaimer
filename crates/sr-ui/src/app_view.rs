@@ -43,6 +43,8 @@ const VIEWPORT_ROWS: usize = 22;
 const TOP_BAR_H: f32 = 48.0;
 /// 底部拖动分隔条高度。
 const DIVIDER_H: f32 = 6.0;
+/// 扫描进度上报间隔（毫秒）—— 对齐旧版 `CleanOrchestrator.ProgressThrottle` 的 50ms。
+const PROGRESS_THROTTLE_MS: u64 = 50;
 
 pub struct AppView {
     state: AppState,
@@ -64,6 +66,9 @@ pub struct AppView {
     user_touched_bottom: bool,
     /// 「打开所在位置」失败时的轻提示（切换选中行时清空）。
     path_hint: Option<SharedString>,
+    /// 扫描进度（0.0–1.0，单调不减）。真实值由后台扫描逐条回报，
+    /// 按 50ms 节流写入，供底部进度条使用。
+    scan_progress: f32,
 }
 
 impl AppView {
@@ -83,6 +88,7 @@ impl AppView {
             drag_start_h: BOTTOM_COLLAPSED_H,
             user_touched_bottom: false,
             path_hint: None,
+            scan_progress: 0.0,
         }
     }
 
@@ -220,12 +226,26 @@ impl AppView {
 
     /// 开始扫描：进入 `Scanning`，**保持收起**（用户不必盯扫描过程）。
     ///
-    /// 真实扫描在 GPUI 后台执行器上跑（只读枚举磁盘，可能耗时数秒到数十秒），
-    /// 完成后回填每条规则的 `size_bytes`/`item_count` 并重算结果面板，再进入 `Done`。
-    /// 界面线程全程不阻塞 —— 扫描期间窗口照常响应。
+    /// 真实扫描在 GPUI 后台执行器上跑（只读枚举磁盘，可能耗时数十秒），
+    /// 并行度与旧版一致（`sr_core::scan::degree_of_parallelism`，环境变量
+    /// `SPACERECLAIMER_DOP` 可覆盖）。扫描期间**每 50ms** 把已完成条数汇总成
+    /// 进度（与旧版 `ProgressThrottle` 对齐：读原子值 → 去重 → 上报），
+    /// 界面线程全程不阻塞；完成后回填每条规则的 `size_bytes`/`item_count`，
+    /// 重算结果面板并进入 `Done`。
     pub fn start_scan(&mut self, cx: &mut Context<Self>) {
         use sr_mock::Phase;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::time::Duration;
+
+        // 扫描/清理进行中再点一次不做任何事：否则两个扫描会并行跑，
+        // 各自的进度互相覆盖，结果也会被后一个回填覆盖。
+        if matches!(self.state.phase, Phase::Scanning | Phase::Cleaning) {
+            return;
+        }
+
         self.state.phase = Phase::Scanning;
+        self.scan_progress = 0.0;
         self.path_hint = None;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
         if !self.user_touched_bottom {
@@ -233,15 +253,69 @@ impl AppView {
         }
         cx.notify();
 
+        // 进度分母：规则总数（为 0 时用 1 兜底，避免除零）。
+        let total = sr_mock::rule_count().max(1);
+        // 已完成条数：扫描线程写（`fetch_max` 吸收多线程乱序），UI 侧读。
+        let done = Arc::new(AtomicUsize::new(0));
+        // 扫描是否已结束：UI 侧据此退出节流轮询。
+        let finished = Arc::new(AtomicBool::new(false));
+        let done_for_scan = Arc::clone(&done);
+        let finished_for_scan = Arc::clone(&finished);
+
         cx.spawn(async move |this, cx| {
-            // 后台执行器上做真实只读扫描（不阻塞界面线程）。
-            let outcome = cx.background_executor().spawn(async { sr_mock::scan_now() }).await;
+            // 后台线程池上做真实只读扫描（不阻塞界面线程）。
+            let scan = cx.background_executor().spawn(async move {
+                let outcome = sr_mock::scan_now_with_progress(|n| {
+                    done_for_scan.fetch_max(n, Ordering::Relaxed);
+                });
+                finished_for_scan.store(true, Ordering::Release);
+                outcome
+            });
+
+            // 50ms 节流上报：值没变就跳过重绘（旧版 `CompareExchange` 去重等价物）。
+            let mut reported = 0usize;
+            loop {
+                if finished.load(Ordering::Acquire) {
+                    break;
+                }
+                let tick =
+                    cx.background_executor()
+                        .timer(Duration::from_millis(PROGRESS_THROTTLE_MS));
+                tick.await;
+                let n = done.load(Ordering::Relaxed);
+                if n <= reported {
+                    continue;
+                }
+                reported = n;
+                let frac = (n as f32 / total as f32).clamp(0.0, 1.0);
+                if this
+                    .update(cx, |this, cx| this.report_scan_progress(frac, cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+
+            let outcome = scan.await;
             let _ = this.update(cx, |this, cx| {
                 sr_mock::apply_outcome(&mut this.state, &outcome);
                 this.finish_phase(cx);
             });
         })
         .detach();
+    }
+
+    /// 上报扫描进度：只允许前进（单调不减），无变化不重绘。
+    fn report_scan_progress(&mut self, frac: f32, cx: &mut Context<Self>) {
+        if frac > self.scan_progress {
+            self.scan_progress = frac;
+            cx.notify();
+        }
+    }
+
+    /// 当前扫描进度（0.0–1.0），供底部进度条读取。
+    pub fn scan_progress(&self) -> f32 {
+        self.scan_progress
     }
 
     /// 开始清理：进入 `Cleaning`，若用户未手动动过面板则展开（让人盯着清理过程）。
@@ -262,6 +336,8 @@ impl AppView {
     fn finish_phase(&mut self, cx: &mut Context<Self>) {
         use sr_mock::Phase;
         self.state.phase = Phase::Done;
+        // 结束时无条件 Flush：进度收到 100%。
+        self.scan_progress = 1.0;
         self.bottom_collapsed = false;
         cx.notify();
     }
@@ -347,6 +423,7 @@ impl Render for AppView {
                         &theme,
                         lang,
                         self.bottom_collapsed,
+                        self.scan_progress,
                         cx,
                     )),
             )

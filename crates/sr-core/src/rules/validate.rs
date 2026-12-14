@@ -199,38 +199,12 @@ fn is_blank(s: Option<&str>) -> bool {
 /// 纯文件引擎（按规则路径删除/清空）。
 pub const FILE_ENGINE: &str = "FileEngine";
 
-/// 已知处理器名（Ordinal 精确比较，与旧版 `StringComparer.Ordinal` 一致）。
-const KNOWN_HANDLERS: &[&str] = &[
-    FILE_ENGINE,
-    // 来自 Dism++ 的引擎函数（其中 2 个已裁撤）。
-    "DismComponentCleanup",
-    "DismAppxsCleanup",
-    "DismDriverCleanup",
-    "NCInstallerFolderCleanup",
-    "NCSRPointOnlineCleanup",
-    "NCWinEventLogOnlineCleanup",
-    "NCDOCacheOnlineCleanup",
-    "NCPackageCacheFolderCleanup",
-    "NCVSPackageCacheCleanup",
-    "NCCorruptedAppXOnlineCleanup",
-    // 本项目新增的官方路由处理器。
-    "VssAdminCleanup",
-    "WevtUtilCleanup",
-    "DeliveryOptimizationCleanup",
-    "DismRestoreHealth",
-    "SfcScan",
-    "PnPUtilDriverCleanup",
-    "MsiCacheOrphanCleanup",
-    "RecycleBinEmpty",
-    "RestorePointCreate",
-    "CrashDumpCleanup",
-    "WindowsOldCleanup",
-    "ExternalTool",
-];
-
 /// 处理器名是否已登记（大小写敏感，与旧版一致）。
+///
+/// 名单**唯一来源**是 [`crate::official::NAMES`]（22 个官方处理器）加上
+/// 纯文件引擎 [`FILE_ENGINE`]；校验层不再维护第二份常量，避免两份名单漂移。
 pub fn is_known_handler(handler: &str) -> bool {
-    KNOWN_HANDLERS.contains(&handler)
+    handler == FILE_ENGINE || crate::official::is_known(handler)
 }
 
 /// 人类可读的处理器说明（用于文档/校验报告）；未知返回「(未登记)」。

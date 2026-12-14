@@ -14,8 +14,11 @@ use sr_mock::{AppState, Category, Lang, Phase, i18n::{t, tf}};
 use crate::app_view::AppView;
 use crate::theme::Theme;
 
-/// 进度条的填充比例（MVP 演示用固定值；真实比例由引擎上报）。
-const SCANNING_PROGRESS: f32 = 0.62;
+/// 清理进度（MVP 演示用固定值）。
+///
+/// 扫描进度**已是真实值**（后台逐条回报，见 `AppView::start_scan`）；
+/// 清理侧尚未接真实引擎（`sr-core::clean` 已就绪，UI 接线未做），
+/// 暂保留固定值，接线后删除本常量。
 const CLEANING_PROGRESS: f32 = 0.34;
 
 /// 底部结果面板。
@@ -30,6 +33,7 @@ pub fn progress_panel(
     theme: &Theme,
     lang: Lang,
     collapsed: bool,
+    scan_progress: f32,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
@@ -38,7 +42,7 @@ pub fn progress_panel(
         Phase::Ready => (t(lang, "progress.idle"), 0.0, theme.border),
         Phase::Scanning => (
             t(lang, "progress.scanning"),
-            SCANNING_PROGRESS,
+            scan_progress.clamp(0.0, 1.0),
             theme.status_busy(),
         ),
         Phase::Cleaning => (

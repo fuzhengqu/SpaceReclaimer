@@ -7,23 +7,30 @@
 //!
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
+pub mod applicable;
 pub mod category;
 pub mod clean;
 pub mod guard;
 pub mod guardrails;
 pub mod level;
+pub mod official;
 pub mod residue;
 pub mod rules;
 pub mod scan;
 pub mod view;
 
+pub use applicable::is_applicable;
 pub use category::{RuleCategory, TopCategory};
 pub use clean::{clean_rule, CleanOutcome, CleanReport, Recycler, ShellRecycler};
 pub use guard::{guard_reason, DeletablePath};
 pub use level::Level;
+pub use official::{execute, ProcessOutcome};
 pub use rules::{load_directory, validate_items, RuleDocument, RuleItem, ValidationResult};
-pub use scan::{scan_rule, Entry, RuleScanResult, ScanScope, Session};
-pub use view::{rule_view, rule_views, scan_all, RuleView, ScanSummary};
+pub use scan::{
+    degree_of_parallelism, scan_batch_parallel, scan_batch_parallel_with_progress, scan_rule, Entry,
+    RuleScanResult, ScanScope, Session,
+};
+pub use view::{rule_view, rule_views, scan_all, scan_all_with_progress, RuleView, ScanSummary};
 
 /// 顶层错误类型。
 #[derive(Debug)]
@@ -125,5 +132,43 @@ mod integration_tests {
             .filter(|i| i.source == RuleSource::DismppBaseline)
             .count();
         assert_eq!(n, 70, "基线（frag-01）应为 70 条 DismppBaseline");
+    }
+
+    /// 真实规则集上的适用性判定必须**正常返回**（不 panic、不整批次全灭）。
+    ///
+    /// 关键不变量：`MinOsVersion="10.0.0"`（frag-01:21）在 Win10+ 上必须适用
+    /// —— 若判据把版本比较方向写反，这条会第一个炸。
+    #[test]
+    fn real_rules_are_evaluated_and_windows10_rule_applies() {
+        let (doc, _) = load_directory(&workspace_rules_dir());
+        assert_eq!(doc.items.len(), 171);
+
+        let mut applicable = 0usize;
+        for it in &doc.items {
+            if is_applicable(it) {
+                applicable += 1;
+            }
+        }
+        assert!(applicable > 0, "至少应有部分规则适用");
+
+        // frag-01:21 的 `MinOsVersion="10.0.0"`：Win10+ 上必须适用。
+        let min10: Vec<_> = doc
+            .items
+            .iter()
+            .filter(|i| {
+                i.applicable
+                    .as_ref()
+                    .and_then(|a| a.min_os_version.as_deref())
+                    == Some("10.0.0")
+            })
+            .collect();
+        assert!(!min10.is_empty(), "规则集应包含 MinOsVersion=10.0.0 的条目");
+        for it in min10 {
+            assert!(
+                is_applicable(it),
+                "Win10+ 上 MinOsVersion=10.0.0 的规则 {} 必须适用",
+                it.id
+            );
+        }
     }
 }
