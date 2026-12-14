@@ -117,10 +117,9 @@ fn nav_row(
     let mut leading = div().flex().flex_row().items_center().gap(px(8.0)).flex_none();
 
     if let Some((t_state, empty)) = tri {
-        let check = tri_checkbox(t_state, theme);
         if empty {
-            // 空分类：勾选框压暗，用透明度表达不可用
-            leading = leading.child(div().opacity(0.35).child(check));
+            // 空分类：隐藏勾选框，仅用等宽占位保持图标列对齐。
+            leading = leading.child(div().w(px(crate::widgets::BOX_SIZE)));
         } else {
             // 勾选框可点：点击切换该分类下所有行的勾选
             let c = cat.expect("tri 只出现在分类行");
@@ -129,7 +128,7 @@ fn nav_row(
                     .id(SharedString::from(format!("cat-check:{}", c.key())))
                     .cursor_pointer()
                     .on_click(cx.listener(move |this, _, _, cx| this.toggle_category_pub(c, cx)))
-                    .child(check),
+                    .child(tri_checkbox(t_state, theme)),
             );
         }
     } else {

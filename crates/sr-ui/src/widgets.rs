@@ -37,8 +37,8 @@ pub fn tri_checkbox(state: TriState, theme: &Theme) -> impl IntoElement {
         theme.text_faint
     };
 
-    let marker = match state {
-        TriState::Unchecked => div(),
+    let marker: gpui::AnyElement = match state {
+        TriState::Unchecked => div().into_any_element(),
         TriState::Indeterminate => div()
             .absolute()
             .left(px(3.0))
@@ -46,15 +46,10 @@ pub fn tri_checkbox(state: TriState, theme: &Theme) -> impl IntoElement {
             .w(px(BOX_SIZE - 6.0))
             .h(px(2.0))
             .rounded_full()
-            .bg(theme.accent),
-        TriState::Checked => div()
-            .absolute()
-            .left(px(3.0))
-            .top(px(BOX_SIZE / 2.0 - 1.0))
-            .w(px(BOX_SIZE - 6.0))
-            .h(px(2.0))
-            .rounded_full()
-            .bg(theme.row_bg),
+            .bg(theme.accent)
+            .into_any_element(),
+        // 实心底上画一个白色对勾（短撇 + 长捺），与 Indeterminate 的横杠区分开。
+        TriState::Checked => check_mark(theme.row_bg).into_any_element(),
     };
 
     div()
@@ -66,6 +61,37 @@ pub fn tri_checkbox(state: TriState, theme: &Theme) -> impl IntoElement {
         .border_color(border)
         .bg(bg)
         .child(marker)
+}
+
+/// 对勾笔迹：在 `BOX_SIZE` 见方的坐标系里画一条短撇 + 长捺，
+/// 用 `gpui::canvas` 手工 `paint_path`（与分类图标同一套绘制路径）。
+///
+/// 颜色传勾选框实心底色（`theme.row_bg`），因此在强调色方块上呈白勾。
+fn check_mark(color: gpui::Hsla) -> impl IntoElement {
+    let s = BOX_SIZE;
+    let stroke_w = (s / 7.0).max(1.5);
+    gpui::canvas(
+        move |bounds, _, _| bounds.origin,
+        move |_bounds, origin, window, _| {
+            let mut b = PathBuilder::stroke(px(stroke_w)).with_style(PathStyle::Stroke(StrokeOptions {
+                line_width: stroke_w,
+                line_cap: LineCap::Round,
+                line_join: LineJoin::Round,
+                miter_limit: 4.0,
+            }));
+            // 短撇：左下 → 谷底；长捺：谷底 → 右上。
+            b.move_to(point(origin.x + px(s * 0.24), origin.y + px(s * 0.52)));
+            b.line_to(point(origin.x + px(s * 0.42), origin.y + px(s * 0.70)));
+            b.line_to(point(origin.x + px(s * 0.76), origin.y + px(s * 0.30)));
+            if let Ok(path) = b.build() {
+                window.paint_path(path, color);
+            }
+        },
+    )
+    .absolute()
+    .left(px(0.0))
+    .top(px(0.0))
+    .size(px(s))
 }
 
 /// 行尾风险标记。用文字 ⚠ 而非图标资源，避免引入额外资产。
