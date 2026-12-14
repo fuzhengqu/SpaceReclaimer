@@ -1,0 +1,17 @@
+[package]
+name = "sr-core"
+description = "SpaceReclaimer 扫描/清理引擎 —— 规则解析、护栏、真实读盘。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+# 规则 XML 解析：流式读，容忍命名空间无前缀写法。
+quick-xml = "0.37"
+# 护栏里的正则（禁清文件/目录、缓存名模式）。
+regex = "1"
+# 通配 → 正则、按规则路径枚举匹配。
+# （手写实现见 expand/enumerate，避免引入额外依赖面。）
+
+[dev-dependencies]
