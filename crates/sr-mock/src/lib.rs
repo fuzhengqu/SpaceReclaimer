@@ -8,11 +8,13 @@
 
 pub mod i18n;
 pub mod open_path;
+pub mod rules;
 pub mod store;
 pub mod types;
 
 pub use open_path::resolve_open_target;
-pub use store::demo_state;
+pub use rules::{items as rule_items, is_available as rules_available, rows as rule_rows};
+pub use store::{ScanOutcome, apply_outcome, demo_state, scan_now};
 pub use types::{
     AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState, format_bytes,
 };

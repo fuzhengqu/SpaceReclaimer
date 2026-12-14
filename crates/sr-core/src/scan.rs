@@ -1,0 +1,632 @@
+//! 只读扫描 —— `src/Engine/FileEngine.Scan` 的 1:1 搬迁。
+//!
+//! 本模块**只读**：`std::fs` 仅用 `read_dir` / `metadata` / `exists` 类调用，
+//! 不做任何创建/写入/删除。删除路径在 `guard.rs`（第 4 片）由其构造闸门把关。
+//!
+//! 对应关系（旧 C# → 本模块）：
+//!
+//! | C#                     | Rust                          |
+//! |------------------------|-------------------------------|
+//! | `Scan(item, session)`  | [`scan_rule`]                 |
+//! | `ExpandRootPath`       | [`expand_root_path`]          |
+//! | `ContainsUserToken`    | [`contains_user_token`]       |
+//! | `SubstituteUserTokens` | [`substitute_user_tokens`]    |
+//! | `EnumerateUserProfiles`| [`enumerate_user_profiles`]   |
+//! | `ExpandWildcards`      | [`expand_wildcards`]          |
+//! | `EnumerateMatches`     | [`enumerate_matches`]         |
+//! | `Measure`              | [`Session::measure`]          |
+//! | `SafeMatcher`          | [`SafeMatcher`]               |
+//!
+//! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
+
+use crate::rules::{RuleItem, RulePath};
+use regex::Regex;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+/// 目录体积测量缓存上限（会话级）。超过则不再写入，避免内存膨胀。
+pub const MEASURE_CACHE_LIMIT: usize = 8192;
+
+/// 扫描范围 —— 与旧版 `ScanScope` 对齐。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ScanScope {
+    /// 只扫当前用户。
+    #[default]
+    CurrentUser,
+    /// 整机：多用户展开（`%USERPROFILE%` 等按每个用户目录替换）。
+    Machine,
+}
+
+/// 一条被枚举命中的条目（对应旧版 `Entry`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub full_path: String,
+    pub is_directory: bool,
+    pub size: u64,
+}
+
+/// 单条规则的扫描结果（对应旧版 `RuleResult` 的只读投影）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleScanResult {
+    pub rule_id: String,
+    pub rule_name: String,
+    /// 命中总字节数。
+    pub found_bytes: u64,
+    /// 命中总条目数。
+    pub found_items: u32,
+    /// 命中的条目明细（路径 + 大小），供清理阶段复用与 UI 展开。
+    pub entries: Vec<Entry>,
+}
+
+/// 默认并发度上限（对应旧版 `clamp(cores, 2, 16)`）。
+pub const DOP_MIN: usize = 2;
+/// 默认并发度上限（对应旧版 `clamp(cores, 2, 16)`）。
+pub const DOP_MAX: usize = 16;
+/// 并发度环境变量覆盖上限（防误配过高）。
+pub const DOP_HARD_CAP: usize = 64;
+
+/// 计算扫描并发度（对应旧版 `GetDegreeOfParallelism`）。
+///
+/// 优先读环境变量 `SPACERECLAIMER_DOP`（显式正数且 ≤ [`DOP_HARD_CAP`] 才生效），
+/// 否则取可用并行度 `clamp(cores, 2, 16)`。
+pub fn degree_of_parallelism() -> usize {
+    if let Ok(v) = std::env::var("SPACERECLAIMER_DOP")
+        && let Ok(n) = v.trim().parse::<usize>()
+        && (1..=DOP_HARD_CAP).contains(&n)
+    {
+        return n;
+    }
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(DOP_MIN);
+    cores.clamp(DOP_MIN, DOP_MAX)
+}
+
+/// 会话级状态：持有测量缓存。一次扫描/清理共用一个 `Session`。
+#[derive(Debug, Default)]
+pub struct Session {
+    measure_cache: HashMap<String, u64>,
+}
+
+impl Session {
+    /// 新建会话（空缓存）。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 清空会话级测量缓存（对应旧版 `BeginSession`）。
+    pub fn begin(&mut self) {
+        self.measure_cache.clear();
+    }
+
+    /// 递归测量目录体积（字节）；结果在会话内缓存，同一目录只算一次。
+    ///
+    /// 任何 IO 失败都吞掉（视为 0），与旧版一致——扫描必须健壮、不因个别
+    /// 无权限目录中断整条规则。
+    pub fn measure(&mut self, dir: &str) -> u64 {
+        if let Some(&cached) = self.measure_cache.get(dir) {
+            return cached;
+        }
+        let mut total: u64 = 0;
+        let mut stack: Vec<PathBuf> = vec![PathBuf::from(dir)];
+        while let Some(d) = stack.pop() {
+            let Ok(entries) = std::fs::read_dir(&d) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let Ok(meta) = entry.metadata() else {
+                    continue;
+                };
+                if meta.is_dir() {
+                    stack.push(entry.path());
+                } else {
+                    total += meta.len();
+                }
+            }
+        }
+        if self.measure_cache.len() < MEASURE_CACHE_LIMIT {
+            self.measure_cache.insert(dir.to_string(), total);
+        }
+        total
+    }
+}
+
+/// 对单条规则执行扫描（只读）。等价于旧版 `FileEngine.Scan`。
+pub fn scan_rule(item: &RuleItem, session: &mut Session, scope: ScanScope) -> RuleScanResult {
+    let mut result = RuleScanResult {
+        rule_id: item.id.clone(),
+        rule_name: item.name.clone(),
+        ..Default::default()
+    };
+
+    for path in &item.paths {
+        let matcher = SafeMatcher::new(&path.excluded);
+        let expanded = expand_root_path(&path.root_path, scope);
+        if expanded.is_empty() {
+            continue;
+        }
+        for root in expanded {
+            if !safe_dir_exists(&root) {
+                continue;
+            }
+            enumerate_matches(&root, path, &matcher, &mut |entry| {
+                let size = if entry.is_directory {
+                    session.measure(&entry.full_path)
+                } else {
+                    entry.size
+                };
+                result.found_bytes += size;
+                result.found_items += 1;
+                result.entries.push(entry);
+            });
+        }
+    }
+
+    result
+}
+
+/// 展开根路径：环境变量 + 整机模式下多用户展开 + 通配。
+pub fn expand_root_path(raw: &str, scope: ScanScope) -> Vec<String> {
+    let trimmed = raw.replace('/', "\\");
+    let trimmed = trimmed.trim();
+    if trimmed.is_empty() {
+        return Vec::new();
+    }
+
+    // 整机模式：把 %USERPROFILE%/%LOCALAPPDATA%/%APPDATA% 展开到所有用户目录。
+    if scope == ScanScope::Machine && contains_user_token(trimmed) {
+        let mut list = Vec::new();
+        for profile in enumerate_user_profiles() {
+            let p = substitute_user_tokens(trimmed, &profile);
+            list.extend(expand_wildcards(&p));
+        }
+        return list;
+    }
+
+    let expanded = crate::guardrails::expand_env(trimmed);
+    expand_wildcards(&expanded)
+}
+
+/// 是否含 `%USERPROFILE%` / `%LOCALAPPDATA%` / `%APPDATA%`（大小写不敏感）。
+pub fn contains_user_token(s: &str) -> bool {
+    let lower = s.to_ascii_lowercase();
+    lower.contains("%userprofile%")
+        || lower.contains("%localappdata%")
+        || lower.contains("%appdata%")
+}
+
+/// 把用户令牌替换为指定 profile 目录。
+pub fn substitute_user_tokens(s: &str, profile: &str) -> String {
+    let local = Path::new(profile).join("AppData").join("Local");
+    let roaming = Path::new(profile).join("AppData").join("Roaming");
+    replace_ci(
+        &replace_ci(
+            &replace_ci(s, "%userprofile%", profile),
+            "%localappdata%",
+            &local.to_string_lossy(),
+        ),
+        "%appdata%",
+        &roaming.to_string_lossy(),
+    )
+}
+
+/// 大小写不敏感替换（把 haystack 与 needle 都转小写定位，再按原串切片替换）。
+fn replace_ci(haystack: &str, needle: &str, with: &str) -> String {
+    let lower_h = haystack.to_ascii_lowercase();
+    let lower_n = needle.to_ascii_lowercase();
+    let mut out = String::with_capacity(haystack.len());
+    let mut cursor = 0usize;
+    while let Some(pos) = lower_h[cursor..].find(&lower_n) {
+        let start = cursor + pos;
+        out.push_str(&haystack[cursor..start]);
+        out.push_str(with);
+        cursor = start + needle.len();
+    }
+    out.push_str(&haystack[cursor..]);
+    out
+}
+
+/// 当前用户 profile 起，再枚举 `%SystemDrive%\Users` 下的目录。
+/// 排除 `Public` / `Default` / `All Users`。
+pub fn enumerate_user_profiles() -> Vec<String> {
+    let mut list: Vec<String> = Vec::new();
+    if let Some(home) = current_user_profile() {
+        list.push(home);
+    }
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+    let users_root = Path::new(&drive).join("Users");
+    if let Ok(entries) = std::fs::read_dir(&users_root) {
+        for entry in entries.flatten() {
+            if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                continue;
+            }
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.eq_ignore_ascii_case("Public")
+                || name.eq_ignore_ascii_case("Default")
+                || name.eq_ignore_ascii_case("All Users")
+            {
+                continue;
+            }
+            let dir = entry.path().to_string_lossy().to_string();
+            if !list.iter().any(|p| p.eq_ignore_ascii_case(&dir)) {
+                list.push(dir);
+            }
+        }
+    }
+    list
+}
+
+/// 当前用户 profile 目录（`%USERPROFILE%`）。
+fn current_user_profile() -> Option<String> {
+    if let Ok(p) = std::env::var("USERPROFILE")
+        && !p.trim().is_empty()
+    {
+        return Some(p);
+    }
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+    let users = Path::new(&drive).join("Users");
+    let user = std::env::var("USERNAME").ok()?;
+    Some(users.join(user).to_string_lossy().to_string())
+}
+
+/// 一级目录通配展开：仅在路径含 `*` / `?` 时对 `父目录 \ 末段模式` 做
+/// 一层 `read_dir` 过滤，避免无节制递归。不含通配直接原样返回。
+pub fn expand_wildcards(path: &str) -> Vec<String> {
+    if !path.contains('*') && !path.contains('?') {
+        return vec![path.to_string()];
+    }
+    let p = Path::new(path);
+    let dir = p.parent().map(|d| d.to_string_lossy().to_string());
+    let pattern = p.file_name().map(|f| f.to_string_lossy().to_string());
+    let (Some(dir), Some(pattern)) = (dir, pattern) else {
+        return Vec::new();
+    };
+    if !safe_dir_exists(&dir) {
+        return Vec::new();
+    }
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+            continue;
+        }
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if wildcard_match(&pattern, &name) {
+            out.push(entry.path().to_string_lossy().to_string());
+        }
+    }
+    out
+}
+
+/// 目录是否存在（吞掉异常）。
+pub fn safe_dir_exists(path: &str) -> bool {
+    std::fs::metadata(path).map(|m| m.is_dir()).unwrap_or(false)
+}
+
+/// 枚举 `root` 下命中的条目（`Query` 为空时处理 `root` 自身）。
+///
+/// - `Query` 为空 → 等价 `["*"]`，且命中项为 `root` 本身；
+/// - 含 `*`/`?` → 按 `Recursive` 递归或仅顶层枚举；
+/// - 否则 → `root \ query` 存在才算命中。
+pub fn enumerate_matches(
+    root: &str,
+    path: &RulePath,
+    matcher: &SafeMatcher,
+    on_match: &mut dyn FnMut(Entry),
+) {
+    let queries: Vec<String> = if path.query.is_empty() {
+        vec!["*".to_string()]
+    } else {
+        path.query.clone()
+    };
+
+    for query in &queries {
+        let has_wildcard = query.contains('*') || query.contains('?');
+
+        if query == "*" && path.query.is_empty() {
+            // 处理 root 自身。
+            if !matcher.is_excluded(root, root) {
+                let is_dir = safe_dir_exists(root);
+                on_match(Entry {
+                    full_path: root.to_string(),
+                    is_directory: is_dir,
+                    size: if is_dir { 0 } else { file_size(root) },
+                });
+            }
+            continue;
+        }
+
+        if has_wildcard {
+            walk(root, path.recursive, &mut |full, is_dir| {
+                if wildcard_match(query, &leaf(full)) && !matcher.is_excluded(full, root) {
+                    on_match(Entry {
+                        full_path: full.to_string(),
+                        is_directory: is_dir,
+                        size: if is_dir { 0 } else { file_size(full) },
+                    });
+                }
+            });
+        } else {
+            let candidate = Path::new(root).join(query);
+            if candidate.exists() {
+                let full = candidate.to_string_lossy().to_string();
+                if !matcher.is_excluded(&full, root) {
+                    let is_dir = candidate.is_dir();
+                    let size = if is_dir { 0 } else { file_size(&full) };
+                    on_match(Entry {
+                        full_path: full,
+                        is_directory: is_dir,
+                        size,
+                    });
+                }
+            }
+        }
+    }
+}
+
+/// 递归/顶层遍历目录，回调每个子项（不含根自身）。
+fn walk<F: FnMut(&str, bool)>(root: &str, recursive: bool, f: &mut F) {
+    let mut stack: Vec<PathBuf> = vec![PathBuf::from(root)];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+            let full = entry.path().to_string_lossy().to_string();
+            f(&full, is_dir);
+            if recursive && is_dir {
+                stack.push(entry.path());
+            }
+        }
+    }
+}
+
+/// 取路径末段名（去结尾分隔符）。
+fn leaf(path: &str) -> String {
+    let trimmed = path.trim_end_matches(['\\', '/']);
+    match trimmed.rfind(['\\', '/']) {
+        Some(i) => trimmed[i + 1..].to_string(),
+        None => trimmed.to_string(),
+    }
+}
+
+/// 文件大小（失败为 0）。
+fn file_size(path: &str) -> u64 {
+    std::fs::metadata(path).map(|m| m.len()).unwrap_or(0)
+}
+
+/// 简易通配匹配：`*` 任意串、`?` 单字符（大小写不敏感）。
+pub fn wildcard_match(pattern: &str, text: &str) -> bool {
+    let pat: Vec<char> = pattern.to_ascii_lowercase().chars().collect();
+    let txt: Vec<char> = text.to_ascii_lowercase().chars().collect();
+    wc(&pat, &txt)
+}
+
+fn wc(pat: &[char], txt: &[char]) -> bool {
+    if pat.is_empty() {
+        return txt.is_empty();
+    }
+    match pat[0] {
+        '*' => wc(&pat[1..], txt) || (!txt.is_empty() && wc(pat, &txt[1..])),
+        '?' => !txt.is_empty() && wc(&pat[1..], &txt[1..]),
+        c => !txt.is_empty() && txt[0] == c && wc(&pat[1..], &txt[1..]),
+    }
+}
+
+/// 预编译的排除匹配器（性能路径）：把 `Excluded` glob 一次性编译成
+/// 大小写不敏感的正则，避免递归枚举时对每个条目反复编译。
+pub struct SafeMatcher {
+    regexes: Vec<Regex>,
+}
+
+impl SafeMatcher {
+    /// 由排除 glob 列表构造。
+    ///
+    /// 语义与旧版一致：`"^" + Regex.Escape(glob) 里 \* → .* 、\? → . + "$"`，
+    /// 大小写不敏感；对 `Path.GetFileName(fullPath)` 与
+    /// `Path.GetRelativePath(root, fullPath)` **任一命中即排除**。
+    pub fn new(excluded: &[String]) -> Self {
+        let regexes = excluded
+            .iter()
+            .filter_map(|g| {
+                let escaped = regex::escape(g);
+                let body = escaped.replace(r"\*", ".*").replace(r"\?", ".");
+                let pattern = format!("^{body}$");
+                Regex::new(&format!("(?i){pattern}")).ok()
+            })
+            .collect();
+        Self { regexes }
+    }
+
+    /// 该条目是否应被排除。
+    pub fn is_excluded(&self, full_path: &str, root: &str) -> bool {
+        if self.regexes.is_empty() {
+            return false;
+        }
+        let name = leaf(full_path);
+        let rel = relative_path(root, full_path);
+        self.regexes
+            .iter()
+            .any(|re| re.is_match(&name) || re.is_match(&rel))
+    }
+}
+
+/// 相对路径（大小写语义按 Windows 平台，`..` 时不匹配则原样返回）。
+fn relative_path(root: &str, full: &str) -> String {
+    let root_p = Path::new(root);
+    let full_p = Path::new(full);
+    match full_p.strip_prefix(root_p) {
+        Ok(rel) => rel.to_string_lossy().to_string(),
+        Err(_) => full.to_string(),
+    }
+}
+
+/// 对一批规则**并发**执行只读扫描，返回与输入**同序**的结果。
+///
+/// 对应旧版 `FileEngine.Scan` 的并行批处理：用 `dop` 个线程共同消费共享的
+/// 规则索引（原子取号），每条规则用**独立的 `Session`**（线程私有测量缓存，
+/// 避免跨线程共享可变状态）。任何单条规则内的 IO 失败都被吞掉，不影响其他
+/// 规则，也不 panic。
+///
+/// 红线：只读枚举，无删除、无写入。
+pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> Vec<RuleScanResult> {
+    if items.is_empty() {
+        return Vec::new();
+    }
+    let dop = dop.max(1).min(items.len());
+    if dop == 1 {
+        let mut session = Session::new();
+        session.begin();
+        return items.iter().map(|it| scan_rule(it, &mut session, scope)).collect();
+    }
+
+    // 结果按输入顺序占位。工作线程用原子递增领取输入号（工作窃取式负载均衡，
+    // 两个超慢规则不会把其他线程饿着），拿到结果后短暂加锁写回自己的槽位
+    // ——每条规则只加锁一次，共 ~N 次锁竞争，开销可忽略。
+    let slots: std::sync::Mutex<Vec<Option<RuleScanResult>>> =
+        std::sync::Mutex::new({
+            let mut v = Vec::with_capacity(items.len());
+            v.resize_with(items.len(), || None);
+            v
+        });
+    let next = std::sync::atomic::AtomicUsize::new(0);
+
+    std::thread::scope(|s| {
+        for _ in 0..dop {
+            let next_ref = &next;
+            let slots_ref = &slots;
+            s.spawn(move || {
+                let mut session = Session::new();
+                session.begin();
+                loop {
+                    let i = next_ref.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    if i >= items.len() {
+                        break;
+                    }
+                    let r = scan_rule(&items[i], &mut session, scope);
+                    if let Ok(mut guard) = slots_ref.lock() {
+                        guard[i] = Some(r);
+                    }
+                }
+            });
+        }
+    });
+
+    let slots = slots.into_inner().unwrap_or_default();
+
+    slots
+        .into_iter()
+        .map(|s| s.unwrap_or_default())
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wildcard_match_basic() {
+        assert!(wildcard_match("*.log", "app.log"));
+        assert!(wildcard_match("*", "anything"));
+        assert!(wildcard_match("ca?he", "cache"));
+        assert!(wildcard_match("*.LOG", "app.log")); // 大小写不敏感
+        assert!(!wildcard_match("*.log", "app.txt"));
+        assert!(!wildcard_match("cache", "cache2"));
+    }
+
+    #[test]
+    fn contains_user_token_ci() {
+        assert!(contains_user_token(r"%USERPROFILE%\x"));
+        assert!(contains_user_token(r"%userprofile%\x"));
+        assert!(contains_user_token(r"%LOCALAPPDATA%\x"));
+        assert!(!contains_user_token(r"%TEMP%\x"));
+    }
+
+    #[test]
+    fn substitute_user_tokens_replaces_all() {
+        let s = substitute_user_tokens(r"%USERPROFILE%\%LOCALAPPDATA%\%APPDATA%", r"C:\Users\me");
+        assert_eq!(
+            s,
+            r"C:\Users\me\C:\Users\me\AppData\Local\C:\Users\me\AppData\Roaming"
+        );
+    }
+
+    #[test]
+    fn relative_path_strips_root() {
+        assert_eq!(
+            relative_path(r"C:\a\b", r"C:\a\b\c\d.txt"),
+            r"c\d.txt"
+        );
+    }
+
+    #[test]
+    fn safe_matcher_matches_name_and_relative() {
+        let m = SafeMatcher::new(&["*.tmp".to_string(), r"sub\keep.dat".to_string()]);
+        assert!(m.is_excluded(r"C:\root\x.tmp", r"C:\root"));
+        assert!(m.is_excluded(r"C:\root\sub\keep.dat", r"C:\root"));
+        assert!(!m.is_excluded(r"C:\root\sub\other.dat", r"C:\root"));
+    }
+
+    #[test]
+    fn empty_matcher_excludes_nothing() {
+        let m = SafeMatcher::new(&[]);
+        assert!(!m.is_excluded(r"C:\root\x", r"C:\root"));
+    }
+
+    #[test]
+    fn scan_empty_paths_returns_zero() {
+        let item = RuleItem {
+            id: "t".into(),
+            ..Default::default()
+        };
+        let mut session = Session::new();
+        let r = scan_rule(&item, &mut session, ScanScope::CurrentUser);
+        assert_eq!(r.found_bytes, 0);
+        assert_eq!(r.found_items, 0);
+    }
+
+    #[test]
+    fn dop_within_bounds() {
+        let d = degree_of_parallelism();
+        assert!((1..=DOP_HARD_CAP).contains(&d));
+    }
+
+    #[test]
+    fn parallel_batch_preserves_order_and_shape() {
+        let items: Vec<RuleItem> = (0..8)
+            .map(|i| RuleItem {
+                id: format!("r{i}"),
+                name: format!("n{i}"),
+                ..Default::default()
+            })
+            .collect();
+        let out = scan_batch_parallel(&items, ScanScope::CurrentUser, 4);
+        assert_eq!(out.len(), items.len());
+        for (i, r) in out.iter().enumerate() {
+            assert_eq!(r.rule_id, format!("r{i}"), "结果顺序应与输入一致");
+            assert_eq!(r.found_bytes, 0, "无路径规则应 0 命中");
+        }
+    }
+
+    #[test]
+    fn parallel_batch_single_worker_ok() {
+        let items: Vec<RuleItem> = vec![RuleItem {
+            id: "only".into(),
+            ..Default::default()
+        }];
+        let out = scan_batch_parallel(&items, ScanScope::CurrentUser, 1);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].rule_id, "only");
+    }
+
+    #[test]
+    fn parallel_batch_empty_ok() {
+        let out = scan_batch_parallel(&[], ScanScope::CurrentUser, 4);
+        assert!(out.is_empty());
+    }
+}

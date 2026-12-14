@@ -1,18 +1,32 @@
-//! 假数据源 —— **不读磁盘、不读 XML、不碰注册表**。
+//! 数据源 —— 启动时用**真实规则**（`crates/sr-mock/src/rules.rs`）构造初始状态；
+//! 规则装载失败时回落到下面的假数据（用于暴露布局问题）。
 //!
-//! 数据刻意做成"有挑战的形状"，用来暴露布局问题：
+//! 假数据刻意做成"有挑战的形状"：
 //! - 超长中文标题 / 超长路径（测截断）
 //! - L3 风险项（测 ⚠ 与默认不勾）
 //! - 12 GB 巨项 与 1 KB 微项（测数字对齐）
 //! - 一个空分类（测空状态）
 //! - 各分类条目数不均（测虚拟列表与分组）
 
+use sr_core::view::{ScanSummary, scan_all};
+use sr_core::{RuleItem, ScanScope};
+
 use crate::types::{AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState};
 
 /// 构造一份完整的初始界面状态。
+///
+/// **规则来自真实 `rules/*.xml`**（编译期内嵌），不读盘：
+/// - 规则列表 171 条，`size_bytes`/`item_count` 全 0，`phase = Ready`；
+/// - 结果面板为空（真实数字要等用户点「扫描」后由 `scan_now` 回填）；
+/// - 规则装载失败时回落假数据（保证界面永远可用）。
 pub fn demo_state() -> AppState {
+    let rules = if crate::rules::is_available() {
+        crate::rules::rows()
+    } else {
+        demo_rules()
+    };
     let mut state = AppState {
-        rules: demo_rules(),
+        rules,
         selected_bytes: 0,
         selected_items: 0,
         result: ScanResult::default(),
@@ -22,8 +36,55 @@ pub fn demo_state() -> AppState {
         lang: Lang::ZhHans,
     };
     state.recompute_selection();
-    state.result = build_result(&state.rules);
     state
+}
+
+/// 一次真实扫描的结果 —— 每条规则命中的字节数与条目数。
+///
+/// 只读：`sr_core::scan_all` 仅用 `std::fs` 只读枚举，无删除、无写入。
+/// 这是**耗时**操作，调用方（UI）应放到后台线程执行。
+pub struct ScanOutcome {
+    /// 每条规则的命中：(规则 id, 字节数, 条目数)。
+    pub per_rule: Vec<(String, u64, u32)>,
+    /// 汇总视图（分类桶按字符串 key）。当前 UI 契约用不到，保留以便后续面板使用。
+    pub summary: ScanSummary,
+}
+
+/// 对真实规则执行一次只读扫描，返回每条规则的命中量。
+///
+/// 规则未装载时返回空结果（调用方应保持界面为 0）。
+pub fn scan_now() -> ScanOutcome {
+    let items: &[RuleItem] = crate::rules::items();
+    let summary = scan_all(items, ScanScope::CurrentUser);
+    let per_rule = summary
+        .per_rule
+        .iter()
+        .map(|s| (s.rule_id.clone(), s.size_bytes, s.item_count))
+        .collect();
+    ScanOutcome { per_rule, summary }
+}
+
+/// 把扫描结果回填进规则列表（按 id 匹配），并重算结果面板。
+///
+/// 未命中的规则保持 0（真实含义：该规则下没有可清项）。
+pub fn apply_outcome(state: &mut AppState, outcome: &ScanOutcome) {
+    use std::collections::HashMap;
+    let by_id: HashMap<&str, (u64, u32)> = outcome
+        .per_rule
+        .iter()
+        .map(|(id, b, n)| (id.as_str(), (*b, *n)))
+        .collect();
+    for r in &mut state.rules {
+        if let Some((b, n)) = by_id.get(r.id.as_str()) {
+            r.size_bytes = *b;
+            r.item_count = *n;
+        } else {
+            r.size_bytes = 0;
+            r.item_count = 0;
+        }
+    }
+    state.recompute_selection();
+    state.result = build_result(&state.rules);
 }
 
 fn build_result(rules: &[RuleRow]) -> ScanResult {

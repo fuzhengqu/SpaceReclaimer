@@ -220,8 +220,9 @@ impl AppView {
 
     /// 开始扫描：进入 `Scanning`，**保持收起**（用户不必盯扫描过程）。
     ///
-    /// MVP 无真实异步扫描，用 GPUI 定时器 ~1.2s 后自动调 `finish_phase`
-    /// 模拟扫描完成，从而自然触发「扫完自动展开」。
+    /// 真实扫描在 GPUI 后台执行器上跑（只读枚举磁盘，可能耗时数秒到数十秒），
+    /// 完成后回填每条规则的 `size_bytes`/`item_count` 并重算结果面板，再进入 `Done`。
+    /// 界面线程全程不阻塞 —— 扫描期间窗口照常响应。
     pub fn start_scan(&mut self, cx: &mut Context<Self>) {
         use sr_mock::Phase;
         self.state.phase = Phase::Scanning;
@@ -233,10 +234,12 @@ impl AppView {
         cx.notify();
 
         cx.spawn(async move |this, cx| {
-            cx.background_executor()
-                .timer(std::time::Duration::from_millis(1200))
-                .await;
-            let _ = this.update(cx, |this, cx| this.finish_phase(cx));
+            // 后台执行器上做真实只读扫描（不阻塞界面线程）。
+            let outcome = cx.background_executor().spawn(async { sr_mock::scan_now() }).await;
+            let _ = this.update(cx, |this, cx| {
+                sr_mock::apply_outcome(&mut this.state, &outcome);
+                this.finish_phase(cx);
+            });
         })
         .detach();
     }

@@ -8,14 +8,20 @@
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
 pub mod category;
+pub mod guard;
 pub mod guardrails;
 pub mod level;
 pub mod residue;
 pub mod rules;
+pub mod scan;
+pub mod view;
 
 pub use category::{RuleCategory, TopCategory};
+pub use guard::{guard_reason, DeletablePath};
 pub use level::Level;
 pub use rules::{load_directory, validate_items, RuleDocument, RuleItem, ValidationResult};
+pub use scan::{scan_rule, Entry, RuleScanResult, ScanScope, Session};
+pub use view::{rule_view, rule_views, scan_all, RuleView, ScanSummary};
 
 /// 顶层错误类型。
 #[derive(Debug)]
