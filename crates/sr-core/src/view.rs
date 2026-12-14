@@ -56,7 +56,7 @@ pub fn rule_view(item: &RuleItem) -> RuleView {
         item_count: 0,
         risky: item.level == Level::L3,
         default_checked: item.level.default_checked(),
-        allow_permanent_delete: allow_permanent_delete(item),
+        allow_permanent_delete: item.allows_permanent_delete(),
         residue_for: item.applicable.as_ref().and_then(|a| a.residue_for.clone()),
     }
 }
@@ -89,16 +89,6 @@ fn primary_pattern(item: &RuleItem) -> String {
         }
         _ => root.to_string(),
     }
-}
-
-/// 是否允许永久删除：仅缓存/临时/日志语义的分类，且级别不高于 L1。
-///
-/// 追随旧版红线——**只有显式临时/日志类**才开放永久删除（绕过回收站）。
-/// 这里以 UI 桶为判据：`temp`（第三方临时）与 `system_junk` 中的 System 分类
-/// 才算临时/日志语义；`logs` 桶当前无对应 XML 分类，暂不触发。
-fn allow_permanent_delete(item: &RuleItem) -> bool {
-    let temp_or_log = matches!(item.category.ui_bucket(), "temp");
-    temp_or_log && item.level != Level::L3
 }
 
 /// 扫描结果的一项（每条规则一条）。

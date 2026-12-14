@@ -18,5 +18,7 @@ regex = "1"
 # 仅 Windows 目标需要，其他平台编译不引入。
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"
+# 回收站删除（`SHFileOperationW`）+ 预检（令牌 SID/完整性、`CreateFileW` 试写）。
+windows-sys = { workspace = true }
 
 [dev-dependencies]

@@ -8,6 +8,7 @@
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
 pub mod category;
+pub mod clean;
 pub mod guard;
 pub mod guardrails;
 pub mod level;
@@ -17,6 +18,7 @@ pub mod scan;
 pub mod view;
 
 pub use category::{RuleCategory, TopCategory};
+pub use clean::{clean_rule, CleanOutcome, CleanReport, Recycler, ShellRecycler};
 pub use guard::{guard_reason, DeletablePath};
 pub use level::Level;
 pub use rules::{load_directory, validate_items, RuleDocument, RuleItem, ValidationResult};

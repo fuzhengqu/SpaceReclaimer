@@ -4158,6 +4158,7 @@ version = "0.5.0"
 dependencies = [
  "quick-xml 0.37.5",
  "regex",
+ "windows-sys 0.61.2",
  "winreg 0.52.0",
 ]
 

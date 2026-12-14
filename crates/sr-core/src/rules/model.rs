@@ -119,6 +119,15 @@ impl RuleItem {
         self.default_checked_override
             .unwrap_or(matches!(self.level, Level::L0 | Level::L1))
     }
+
+    /// 是否开放「回收站失败时回退永久删除」。
+    ///
+    /// 红线：**只有显式临时/日志语义**（`ThirdParty` → UI `temp` 桶）且不是 L3 谨慎级的
+    /// 规则才允许绕过回收站。旧版 `RecycleBinRecycler.FallbackToPermanent` 对
+    /// 所有规则一视同仁，本版收紧为按规则判定 —— 宁可漏清，绝不错清。
+    pub fn allows_permanent_delete(&self) -> bool {
+        matches!(self.category, RuleCategory::ThirdParty) && self.level != Level::L3
+    }
 }
 
 /// 规则根文档（一个片段文件对应一个）。
