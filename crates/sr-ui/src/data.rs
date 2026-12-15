@@ -399,6 +399,12 @@ pub(crate) fn build_result(rules: &[RuleRow]) -> ScanResult {
     let total_bytes = rules.iter().map(|r| r.size_bytes).sum();
     let total_items = rules.iter().map(|r| r.item_count).sum();
 
+    // 分类汇总：只列**真实命中**的桶（有字节或有条目）。
+    //
+    // UI 契约的 `Category` 有 5 个值，但底层 `ui_bucket()` 只产出 4 个
+    // （`system_junk` / `old_versions` / `temp` / `app_cache`）——`logs`
+    // 是恒空的历史遗留桶。这里过滤掉空桶，既不再出现「logs 恒为 0」的
+    // 假桶，也让「分类汇总加总 == total」一眼可见。
     let mut by_category: Vec<(Category, u64, u32)> = Category::ALL
         .iter()
         .map(|c| {
@@ -414,12 +420,15 @@ pub(crate) fn build_result(rules: &[RuleRow]) -> ScanResult {
                 .sum();
             (*c, b, n)
         })
+        .filter(|(_, b, n)| *b > 0 || *n > 0)
         .collect();
     by_category.sort_by_key(|a| std::cmp::Reverse(a.1));
 
-    let mut top_items: Vec<RuleRow> = rules.to_vec();
+    // Top 大项：默认列到 50 行（面板可滚动，见 progress.rs），
+    // 不再硬截断到 20 —— 让用户在列表里找得到 `#Windows日志` 这类大项。
+    let mut top_items: Vec<RuleRow> = rules.iter().filter(|r| r.size_bytes > 0).cloned().collect();
     top_items.sort_by_key(|a| std::cmp::Reverse(a.size_bytes));
-    top_items.truncate(20);
+    top_items.truncate(50);
 
     ScanResult {
         total_bytes,
@@ -472,5 +481,41 @@ mod tests {
                 r.category
             );
         }
+    }
+
+    #[test]
+    fn category_sum_equals_total_and_drops_empty_buckets() {
+        // 构造一组命中：两条落到 system_junk、一条落到 app_cache。
+        let mut rules = initial_state().rules;
+        for r in &mut rules {
+            r.size_bytes = 0;
+            r.item_count = 0;
+        }
+        rules[0].category = Category::SystemJunk;
+        rules[0].size_bytes = 100;
+        rules[0].item_count = 2;
+        rules[1].category = Category::SystemJunk;
+        rules[1].size_bytes = 30;
+        rules[1].item_count = 1;
+        rules[2].category = Category::AppCache;
+        rules[2].size_bytes = 70;
+        rules[2].item_count = 3;
+
+        let res = build_result(&rules);
+        assert_eq!(res.total_bytes, 200);
+        assert_eq!(res.total_items, 6);
+        // 分类加总必须等于 total（问题 1 的核对口径）。
+        let cat_sum: u64 = res.by_category.iter().map(|(_, b, _)| *b).sum();
+        assert_eq!(cat_sum, res.total_bytes, "分类加总应等于 total");
+        // 没有命中的桶（logs / old_versions / temp）不应出现。
+        assert!(
+            res.by_category.iter().all(|(_, b, n)| *b > 0 || *n > 0),
+            "不应出现空桶: {:?}",
+            res.by_category
+        );
+        assert_eq!(res.by_category.len(), 2, "只应有 system_junk + app_cache");
+        // Top 项只列有命中的规则。
+        assert!(res.top_items.iter().all(|r| r.size_bytes > 0));
+        assert_eq!(res.top_items.len(), 3);
     }
 }

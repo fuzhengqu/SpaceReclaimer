@@ -155,46 +155,80 @@ pub fn progress_panel(
     }
 
     // ---------------- 分层结果 ----------------
+    // 面板内容超出高度时**内部滚动**，不再被裁切（问题 2/4）。
+    let sum_total = tf(
+        lang,
+        "result.sum_total",
+        &[
+            &format_bytes(state.result.total_bytes),
+            &state.result.total_items.to_string(),
+        ],
+    );
+
     root = root.child(
         div()
+            .id("result-scroll")
             .flex()
-            .flex_row()
-            .gap(px(18.0))
+            .flex_col()
+            .flex_1()
+            .min_h(px(0.0))
+            .overflow_y_scroll()
             .px(px(theme.row_pad_x))
             .pb(px(10.0))
-            .flex_none()
             .border_t_1()
             .border_color(theme.border_weak)
-            // 左：按分类汇总
+            // 合计行：让「分类汇总加总 == 总计」一眼可对。
             .child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(3.0))
                     .flex_none()
-                    .w(px(320.0))
-                    .child(section_title(t(lang, "result.by_category"), theme))
-                    .children(state.result.by_category.iter().map(|(cat, bytes, items)| {
-                        category_row(
-                            *cat,
-                            t(lang, &format!("nav.{}", cat.key())),
-                            *bytes,
-                            *items,
-                            lang,
-                            theme,
-                        )
-                    })),
+                    .pb(px(4.0))
+                    .text_size(px(theme.font_small))
+                    .text_color(theme.text_muted)
+                    .child(SharedString::from(sum_total)),
             )
-            // 右：Top-N 大项
             .child(
                 div()
                     .flex()
-                    .flex_col()
-                    .gap(px(3.0))
-                    .flex_1()
-                    .min_w(px(0.0))
-                    .child(section_title(t(lang, "result.top"), theme))
-                    .children(state.result.top_items.iter().map(|r| top_row(r, theme))),
+                    .flex_row()
+                    .items_start()
+                    .gap(px(18.0))
+                    .flex_none()
+                    // 左：按分类汇总
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(3.0))
+                            .flex_none()
+                            .w(px(320.0))
+                            .child(section_title(t(lang, "result.by_category"), theme))
+                            .children(state.result.by_category.iter().map(
+                                |(cat, bytes, items)| {
+                                    category_row(
+                                        *cat,
+                                        t(lang, &format!("nav.{}", cat.key())),
+                                        *bytes,
+                                        *items,
+                                        state.result.total_bytes,
+                                        lang,
+                                        theme,
+                                    )
+                                },
+                            )),
+                    )
+                    // 右：Top-N 大项
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(3.0))
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .child(section_title(t(lang, "result.top"), theme))
+                            .children(state.result.top_items.iter().map(|r| {
+                                top_row(r, state.result.total_bytes, theme)
+                            })),
+                    ),
             ),
     );
 
@@ -215,9 +249,15 @@ fn category_row(
     label: &str,
     bytes: u64,
     items: u32,
+    total_bytes: u64,
     lang: Lang,
     theme: &Theme,
 ) -> impl IntoElement {
+    let frac = if total_bytes > 0 {
+        (bytes as f32 / total_bytes as f32).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     div()
         .flex()
         .flex_row()
@@ -235,12 +275,29 @@ fn category_row(
         )
         .child(
             div()
-                .flex_1()
+                .flex_none()
+                .w(px(96.0))
                 .overflow_hidden()
                 .text_ellipsis()
                 .whitespace_nowrap()
                 .text_color(theme.text_muted)
                 .child(SharedString::from(label.to_string())),
+        )
+        // 占比条：一眼看出哪个桶占大头。
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(40.0))
+                .h(px(5.0))
+                .rounded_full()
+                .bg(theme.border_weak)
+                .child(
+                    div()
+                        .h_full()
+                        .w(relative(frac))
+                        .rounded_full()
+                        .bg(theme.category_color(cat)),
+                ),
         )
         .child(
             div()
@@ -260,7 +317,12 @@ fn category_row(
         )
 }
 
-fn top_row(r: &RuleRow, theme: &Theme) -> impl IntoElement {
+fn top_row(r: &RuleRow, total_bytes: u64, theme: &Theme) -> impl IntoElement {
+    let frac = if total_bytes > 0 {
+        (r.size_bytes as f32 / total_bytes as f32).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     div()
         .flex()
         .flex_row()
@@ -277,6 +339,16 @@ fn top_row(r: &RuleRow, theme: &Theme) -> impl IntoElement {
                 .whitespace_nowrap()
                 .text_color(theme.text_muted)
                 .child(SharedString::from(r.title.clone())),
+        )
+        // 占比条：横向对比各 Top 项体量。
+        .child(
+            div()
+                .flex_none()
+                .w(px(80.0))
+                .h(px(5.0))
+                .rounded_full()
+                .bg(theme.border_weak)
+                .child(div().h_full().w(relative(frac)).rounded_full().bg(theme.accent)),
         )
         .child(
             div()

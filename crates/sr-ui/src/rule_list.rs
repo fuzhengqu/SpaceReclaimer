@@ -54,7 +54,13 @@ pub fn rule_list(
         .child(numeric_cell(t(lang, "list.column.size"), SIZE_COL_W, theme, theme.text_faint))
         .child(numeric_cell(t(lang, "list.column.count"), COUNT_COL_W, theme, theme.text_faint));
 
-    let mut body = div().flex().flex_col().flex_1().min_h(px(0.0)).overflow_hidden();
+    let mut body = div()
+        .id("rule-list-body")
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .overflow_y_scroll();
 
     if rows == 0 {
         body = body.child(

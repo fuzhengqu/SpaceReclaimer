@@ -15,12 +15,21 @@ pub const LIST_MIN_W: f32 = 320.0;
 /// 右侧详情面板最小宽度。
 pub const DETAIL_MIN_W: f32 = 240.0;
 
-/// 底部结果面板展开高度 = 窗口高度 × 该比例。
+/// 底部结果面板展开高度硬上限 = 窗口高度 × 该比例（1/3）。
+///
+/// 无论窗口多大、用户怎么拖，展开面板都**不超过整窗 1/3**，
+/// 保证上方列表/详情始终有足够可视高度。
+pub const BOTTOM_MAX_RATIO: f32 = 1.0 / 3.0;
+/// 展开高度默认比例（内容少时的起点）。
 pub const BOTTOM_RATIO: f32 = 0.30;
 /// 展开高度下限。
 pub const BOTTOM_MIN_H: f32 = 160.0;
 /// 折叠态高度（只有一条进度条）。
 pub const BOTTOM_COLLAPSED_H: f32 = 38.0;
+/// 结果面板单行高度（用于「按结果条数自适应高度」估算）。
+pub const BOTTOM_ROW_H: f32 = 18.0;
+/// 结果面板顶部进度条行高度。
+pub const BOTTOM_BAR_H: f32 = 38.0;
 
 /// 窗口缩小时，列表区至少要留出的高度。
 pub const LIST_MIN_H: f32 = 200.0;
