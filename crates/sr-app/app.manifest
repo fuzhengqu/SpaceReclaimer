@@ -19,6 +19,22 @@
     </application>
   </compatibility>
 
+  <!-- 加载 ComCtl32 v6（并行程序集）。GPUI 的 Windows 后端与其无障碍依赖
+       (accesskit) 会调用 TaskDialogIndirect 等仅 v6 才导出的 API；缺了这段
+       依赖声明，运行时解析到的就是 System32 下的 v5 comctl32，启动即报
+       「无法定位程序输入点 TaskDialogIndirect」。 -->
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity
+        type="win32"
+        name="Microsoft.Windows.Common-Controls"
+        version="6.0.0.0"
+        processorArchitecture="*"
+        publicKeyToken="6595b64144ccf1df"
+        language="*" />
+    </dependentAssembly>
+  </dependency>
+
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
