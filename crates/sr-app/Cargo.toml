@@ -12,7 +12,7 @@ gpui = { workspace = true }
 # 打开 gpui 的 windows-manifest 特性的 gpui_platform（原因见根 Cargo.toml）。
 gpui_platform_windows = { workspace = true }
 
-# v0.03 起只交付一个 exe：SpaceReclaimer.exe。
+# 只交付一个 exe：SpaceReclaimer.exe。
 #
 # `test = false` 是刚需，不是洁癖：本 exe 的清单是 requireAdministrator，
 # 而 `rustc-link-arg-bins` 对「bin 的测试 harness」同样生效 —— 于是

@@ -1,11 +1,10 @@
 //! 中间规则列表 —— 自绘 + 简单虚拟化。
 //!
-//! 针对原 C# 版本的三个问题：
-//! - **#3 界面密度**：行高、字号、留白全部来自 `Theme`，第四轮起只用
-//!   一档（32px 行高 / 13px 字号）。
-//! - **#1 长文本撑破布局**：标题与路径都用 `text_ellipsis` +
+//! 设计要点：
+//! - **界面密度**：行高、字号、留白全部来自 `Theme`（32px 行高 / 13px 字号）。
+//! - **长文本不撑破布局**：标题与路径都用 `text_ellipsis` +
 //!   `overflow_hidden` 截断，长标题只影响这一格。
-//! - **#5 逐项说明缺失**：每行都有勾选框、风险标记、大小、文件数，
+//! - **逐项说明**：每行都有勾选框、风险标记、大小、文件数，
 //!   点击行在右侧详情面板显示「产生原因 / 清理影响」。
 //!
 //! 虚拟化：只渲染 `viewport_rows` 行（MVP 数据量小，但接口按虚拟化写，
@@ -15,7 +14,7 @@ use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
 };
 use crate::i18n::t;
-use crate::types::{AppState, TriState};
+use crate::types::AppState;
 
 use crate::app_view::AppView;
 use crate::theme::{LIST_MIN_W, Theme};
@@ -158,10 +157,4 @@ fn row(state: &AppState, theme: &Theme, idx: usize, cx: &mut Context<AppView>) -
         .child(numeric_cell(size_label, SIZE_COL_W, theme, theme.text_muted))
         // 文件数：右对齐
         .child(numeric_cell(count_label, COUNT_COL_W, theme, theme.text_faint))
-}
-
-/// 供其它模块复用：某行的三态（目前只用于测试）。
-#[allow(dead_code)]
-pub fn _row_tri(state: &AppState, idx: usize) -> TriState {
-    state.rules.get(idx).map(|r| r.checked).unwrap_or(TriState::Unchecked)
 }

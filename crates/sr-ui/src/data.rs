@@ -5,15 +5,15 @@
 //! 字符串 key（`"app_cache"` / `"l0"`）还原成 UI 契约自己的枚举（`Category` /
 //! `Level`），并补上按标题推断的程序图标提示名。
 //!
-//! 契约本身（`types.rs`）**形状未变**：这里不是「假数据换成真数据」，而是
-//! 「把数据来源接到 `sr_core`」，界面代码一行未改。
+//! 契约本身（`types.rs`）**形状保持稳定**：本模块只是把数据来源接到 `sr_core`，
+//! 界面代码不感知底层。
 
 use sr_core::clean::{clean_rule, CleanReport, Recycler};
 use sr_core::rules::builtin;
 use sr_core::view::{RuleView, ScanSummary, scan_all_with_progress};
 use sr_core::{RuleItem, ScanScope};
 
-pub use sr_core::clean::ShellRecycler;
+use sr_core::clean::ShellRecycler;
 
 use crate::types::{AppState, Category, IconRef, Level, Phase, RuleRow, ScanResult, TriState};
 
@@ -105,8 +105,7 @@ fn level_from_key(key: &str) -> Level {
 
 /// 按规则标题推断第三方程序图标提示名；系统自身条目返回 `None`（回落分类图标）。
 ///
-/// 映射表与 0.05 的 `sr-mock` 版逐条一致（那份写成 `starts_with(x) || contains(x)`，
-/// 语义等价于 `contains(x)`，这里取后者）。仍是**名称启发式**：
+/// 按标题做 `contains` 启发式匹配，仍是**名称启发式**：
 /// 真正的 16×16 图标提取是后续工作。
 fn icon_for(title: &str) -> Option<IconRef> {
     let hint = if title.contains("Chrome") {
@@ -163,8 +162,8 @@ pub fn scan_now() -> ScanOutcome {
 /// （累计完成条数，从 1 开始）。
 ///
 /// 并行度由 `sr-core` 的 `degree_of_parallelism()` 决定（环境变量
-/// `SPACERECLAIMER_DOP` 可覆盖，默认 `clamp(cores, 2, 16)`），与旧版
-/// `CleanOrchestrator` 一致。回调在扫描工作线程上执行，只应做原子写。
+/// `SPACERECLAIMER_DOP` 可覆盖，默认 `clamp(cores, 2, 16)`）。回调在扫描工作
+/// 线程上执行，只应做原子写。
 pub fn scan_now_with_progress<F>(on_rule_done: F) -> ScanOutcome
 where
     F: Fn(usize) + Sync,
@@ -288,7 +287,7 @@ impl CleanSummary {
 /// **只清传入的 id**：界面上没勾选的规则不会被碰到。未知 id 直接忽略（规则集
 /// 变了也不会误伤）。并行度由 `sr_core::scan::degree_of_parallelism()` 决定，
 /// 每个工作线程持有独立的 [`Session`]（测量缓存互不干扰），共用同一个
-/// `recycler`（回收站删除本身是线程安全的，旧版亦并行）。
+/// `recycler`（回收站删除本身是线程安全的）。
 ///
 /// 所有删除都经过 `sr_core::clean::clean_rule` → `DeletablePath::validate`
 /// 护栏闸门：未通过护栏的路径只会记为 `Skipped`，绝不被删除。

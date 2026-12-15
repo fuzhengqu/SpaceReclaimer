@@ -14,7 +14,7 @@ regex = "1"
 # 通配 → 正则、按规则路径枚举匹配。
 # （手写实现见 expand/enumerate，避免引入额外依赖面。）
 
-# 卸载残留判据需要读注册表 Uninstall 项（源自 C# `Microsoft.Win32`）。
+# 卸载残留判据需要读注册表 Uninstall 项。
 # 仅 Windows 目标需要，其他平台编译不引入。
 [target.'cfg(windows)'.dependencies]
 winreg = "0.52"
