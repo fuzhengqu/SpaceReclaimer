@@ -1,7 +1,7 @@
 //! 规则分类 —— 从旧 C# `RuleCategory` 12 值词汇搬到 `sr-core`。
 //!
 //! 关键决策（本轮）：`rules/*.xml` 实际使用 **12 个** `Category` 值，而 UI 契约
-//! （`sr-mock::types::Category`）只有 5 个粗桶。`sr-core` 保留 **12 值原貌**，
+//! （`sr-ui::types::Category`）只有 5 个粗桶。`sr-core` 保留 **12 值原貌**，
 //! 通过 [`RuleCategory::ui_bucket`] 映射到 UI 的 5 桶 —— 这样引擎忠实于规则，
 //! 而 `sr-ui` 一行不改。未来若要放大分类粒度，只需改 `ui_bucket`，不必动解析。
 
@@ -77,7 +77,7 @@ impl RuleCategory {
         }
     }
 
-    /// 映射到 UI 契约（`sr-mock::types::Category`）的 5 个粗桶。
+    /// 映射到 UI 契约（`sr-ui::types::Category`）的 5 个粗桶。
     ///
     /// 映射规则（本轮采用，保持 UI 契约不动）：
     /// - `SystemJunk`  ← Obsolete / System / Win11 / DriverCache / Security
@@ -86,7 +86,7 @@ impl RuleCategory {
     /// - `OldVersions` ← OldVersionBackup
     /// - `Temp`        ← ThirdParty
     ///
-    /// 返回 UI 契约的 key 字符串（避免 `sr-core` 直接依赖 `sr-mock` 类型）。
+    /// 返回 UI 契约的 key 字符串（避免 `sr-core` 直接依赖 `sr-ui` 类型）。
     pub fn ui_bucket(self) -> &'static str {
         match self {
             RuleCategory::Obsolete
@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn buckets_are_known_ui_keys() {
-        // UI 契约（sr-mock::Category::key）合法值集合。
+        // UI 契约（sr_ui::Category::key）合法值集合。
         let known = ["system_junk", "app_cache", "logs", "old_versions", "temp"];
         for c in [
             RuleCategory::Obsolete,

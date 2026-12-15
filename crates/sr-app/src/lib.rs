@@ -2,8 +2,13 @@
 //!
 //! 窗口尺寸、最小尺寸、标题都在这里，界面本身全在 `sr-ui`。
 
-use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
-use gpui_platform::application;
+use std::rc::Rc;
+
+use gpui::{
+    App, AppContext, Application, Bounds, Platform, TitlebarOptions, WindowBounds, WindowOptions, px,
+    size,
+};
+use gpui_platform_windows::WindowsPlatform;
 use sr_ui::AppView;
 
 /// 标题栏文字（固定，不再随主题变化）。
@@ -16,6 +21,18 @@ const DEFAULT_H: f32 = 840.0;
 /// 最小窗口尺寸 —— 三栏 min-width 之和（160 + 320 + 240）再加两处分隔线。
 const MIN_W: f32 = 1000.0;
 const MIN_H: f32 = 640.0;
+
+/// 构造 GPUI 应用实例（Windows 平台后端）。
+///
+/// 等价于 zed 的 `gpui_platform::application()`，只是绕开了那个会强制打开
+/// `gpui` 的 `windows-manifest` 特性的便捷 crate —— 否则 gpui 自带的
+/// RT_MANIFEST 会和本程序的 `requireAdministrator` 清单撞车（CVT1100）。
+fn application() -> Application {
+    let platform: Rc<dyn Platform> = Rc::new(
+        WindowsPlatform::new(false).expect("初始化 Windows 平台失败（D3D11 不可用）"),
+    );
+    Application::with_platform(platform)
+}
 
 /// 打开主窗口并进入事件循环。
 pub fn run() -> ! {

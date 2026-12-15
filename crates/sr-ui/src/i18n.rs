@@ -87,7 +87,6 @@ const ZH_HANS: &[(&str, &str)] = &[
     ("result.by_category", "按分类汇总"),
     ("result.free_after", "清理后可释放"),
     ("result.items_suffix", "项"),
-    ("mock.banner", "MVP 演示数据模式：本程序不读取磁盘、不执行任何删除"),
     ("theme.a", "A · 紧凑工具型"),
     ("theme.b", "B · 现代卡片型"),
     ("theme.c", "C · 深色亚克力型"),
@@ -97,6 +96,13 @@ const ZH_HANS: &[(&str, &str)] = &[
     ("settings.mvp_note", "MVP 阶段仅提供界面语言；更多设置项将在后续版本加入。"),
     ("panel.expand", "展开结果面板"),
     ("panel.collapse", "收起结果面板"),
+    ("action.confirm_clean", "确认清理"),
+    ("action.cancel", "取消"),
+    ("clean.nothing", "没有可清理的项：请先扫描，并勾选要清理的项目"),
+    ("clean.confirm_l3", "勾选项含 {} 个 L3 风险项，确认后才会执行清理"),
+    ("clean.done", "已清理 {} · {} 项"),
+    ("clean.failed", "；{} 条规则清理失败：{}"),
+    ("clean.skipped", "；{} 条规则有项目被安全护栏跳过"),
 ];
 
 const ZH_HANT: &[(&str, &str)] = &[
@@ -149,7 +155,6 @@ const ZH_HANT: &[(&str, &str)] = &[
     ("result.by_category", "依分類彙總"),
     ("result.free_after", "清理後可釋放"),
     ("result.items_suffix", "項"),
-    ("mock.banner", "MVP 示範資料模式：本程式不讀取磁碟、不執行任何刪除"),
     ("theme.a", "A · 緊湊工具型"),
     ("theme.b", "B · 現代卡片型"),
     ("theme.c", "C · 深色亞克力型"),
@@ -159,6 +164,13 @@ const ZH_HANT: &[(&str, &str)] = &[
     ("settings.mvp_note", "MVP 階段僅提供介面語言；更多設定項將於後續版本加入。"),
     ("panel.expand", "展開結果面板"),
     ("panel.collapse", "收合結果面板"),
+    ("action.confirm_clean", "確認清理"),
+    ("action.cancel", "取消"),
+    ("clean.nothing", "沒有可清理的項目：請先掃描，並勾選要清理的項目"),
+    ("clean.confirm_l3", "勾選項含 {} 個 L3 風險項，確認後才會執行清理"),
+    ("clean.done", "已清理 {} · {} 項"),
+    ("clean.failed", "；{} 條規則清理失敗：{}"),
+    ("clean.skipped", "；{} 條規則有項目被安全護欄跳過"),
 ];
 
 const EN: &[(&str, &str)] = &[
@@ -211,7 +223,6 @@ const EN: &[(&str, &str)] = &[
     ("result.by_category", "By category"),
     ("result.free_after", "Will be freed"),
     ("result.items_suffix", "items"),
-    ("mock.banner", "MVP demo data: this build does not read your disk or delete anything."),
     ("theme.a", "A · Compact tool"),
     ("theme.b", "B · Modern cards"),
     ("theme.c", "C · Dark acrylic"),
@@ -221,6 +232,13 @@ const EN: &[(&str, &str)] = &[
     ("settings.mvp_note", "In this MVP only the interface language is available; more settings are coming."),
     ("panel.expand", "Expand results panel"),
     ("panel.collapse", "Collapse results panel"),
+    ("action.confirm_clean", "Confirm cleanup"),
+    ("action.cancel", "Cancel"),
+    ("clean.nothing", "Nothing to clean: scan first, then tick the items you want to remove"),
+    ("clean.confirm_l3", "{} selected item(s) are L3 risky; cleanup starts only after you confirm"),
+    ("clean.done", "Cleaned {} · {} items"),
+    ("clean.failed", "; {} rule(s) failed: {}"),
+    ("clean.skipped", "; {} rule(s) had items skipped by the safety guard"),
 ];
 
 const FR: &[(&str, &str)] = &[
@@ -273,7 +291,6 @@ const FR: &[(&str, &str)] = &[
     ("result.by_category", "Par catégorie"),
     ("result.free_after", "Sera libéré"),
     ("result.items_suffix", "éléments"),
-    ("mock.banner", "Données de démonstration MVP : cette version ne lit pas votre disque."),
     ("theme.a", "A · Outil compact"),
     ("theme.b", "B · Cartes modernes"),
     ("theme.c", "C · Acrylique sombre"),
@@ -283,6 +300,13 @@ const FR: &[(&str, &str)] = &[
     ("settings.mvp_note", "Dans cette MVP, seule la langue de l'interface est disponible ; d'autres options viendront."),
     ("panel.expand", "Développer le panneau de résultats"),
     ("panel.collapse", "Réduire le panneau de résultats"),
+    ("action.confirm_clean", "Confirmer le nettoyage"),
+    ("action.cancel", "Annuler"),
+    ("clean.nothing", "Rien à nettoyer : lancez d'abord un scan, puis cochez les éléments à supprimer"),
+    ("clean.confirm_l3", "{} élément(s) cochés sont de niveau L3 (risqués) ; le nettoyage ne démarre qu'après confirmation"),
+    ("clean.done", "Nettoyé {} · {} éléments"),
+    ("clean.failed", " ; {} règle(s) en échec : {}"),
+    ("clean.skipped", " ; {} règle(s) avec des éléments ignorés par la protection"),
 ];
 
 const JA: &[(&str, &str)] = &[
@@ -335,7 +359,6 @@ const JA: &[(&str, &str)] = &[
     ("result.by_category", "カテゴリ別"),
     ("result.free_after", "解放予定"),
     ("result.items_suffix", "項目"),
-    ("mock.banner", "MVP デモデータ：このビルドはディスクを読み取りません。"),
     ("theme.a", "A · コンパクトツール"),
     ("theme.b", "B · モダンカード"),
     ("theme.c", "C · ダークアクリル"),
@@ -345,6 +368,13 @@ const JA: &[(&str, &str)] = &[
     ("settings.mvp_note", "この MVP では表示言語のみ設定できます。他の設定は今後のバージョンで追加されます。"),
     ("panel.expand", "結果パネルを展開"),
     ("panel.collapse", "結果パネルを折りたたむ"),
+    ("action.confirm_clean", "クリーンアップを確認"),
+    ("action.cancel", "キャンセル"),
+    ("clean.nothing", "クリーンアップする項目がありません：先にスキャンし、項目にチェックを入れてください"),
+    ("clean.confirm_l3", "選択項目に L3（危険）が {} 件あります。確認後にクリーンアップを実行します"),
+    ("clean.done", "{} · {} 件をクリーンアップしました"),
+    ("clean.failed", "；{} 件のルールでクリーンアップに失敗：{}"),
+    ("clean.skipped", "；{} 件のルールで一部の項目が安全ガードによりスキップされました"),
 ];
 
 const RU: &[(&str, &str)] = &[
@@ -397,7 +427,6 @@ const RU: &[(&str, &str)] = &[
     ("result.by_category", "По категориям"),
     ("result.free_after", "Будет освобождено"),
     ("result.items_suffix", "элементов"),
-    ("mock.banner", "Демо-данные MVP: эта сборка не читает ваш диск."),
     ("theme.a", "A · Компактный инструмент"),
     ("theme.b", "B · Современные карточки"),
     ("theme.c", "C · Тёмный акрил"),
@@ -407,4 +436,11 @@ const RU: &[(&str, &str)] = &[
     ("settings.mvp_note", "В этой MVP доступен только язык интерфейса; остальные настройки появятся позже."),
     ("panel.expand", "Развернуть панель результатов"),
     ("panel.collapse", "Свернуть панель результатов"),
+    ("action.confirm_clean", "Подтвердить очистку"),
+    ("action.cancel", "Отмена"),
+    ("clean.nothing", "Нечего очищать: сначала выполните сканирование и отметьте нужные элементы"),
+    ("clean.confirm_l3", "Среди выбранных есть {} элемент(ов) уровня L3 (риск); очистка начнётся только после подтверждения"),
+    ("clean.done", "Очищено {} · {} элем."),
+    ("clean.failed", "; {} правил(а) завершились ошибкой: {}"),
+    ("clean.skipped", "; {} правил(а) содержат элементы, пропущенные защитой"),
 ];

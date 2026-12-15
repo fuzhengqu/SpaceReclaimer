@@ -1,4 +1,4 @@
-//! 规则加载 —— `src/Rules/RuleSetLoader.cs` 的 `LoadDirectory` 1:1 搬迁。
+//! 规则加载 —— 旧 C# 版 `RuleSetLoader.cs` 的 `LoadDirectory` 1:1 搬迁。
 //!
 //! 只扫描目录**顶层**的 `*.rules.xml`，按 `OrdinalIgnoreCase` 文件名排序后**合并**为
 //! 统一规则集。解析为手写 `quick-xml` reader（旧版用 `XmlSerializer`；XML 里属性与

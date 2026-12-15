@@ -10,7 +10,8 @@
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
 };
-use sr_mock::{AppState, Lang, Level, i18n::t};
+use crate::i18n::t;
+use crate::types::{AppState, Lang, Level};
 
 use crate::app_view::AppView;
 use crate::theme::{DETAIL_MIN_W, Theme};

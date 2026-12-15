@@ -8,9 +8,22 @@ license.workspace = true
 [dependencies]
 sr-ui = { workspace = true }
 gpui = { workspace = true }
-gpui_platform = { workspace = true }
+# 仅 Windows：项目只发 Windows，这里直接接 Windows 平台后端，绕开会强制
+# 打开 gpui 的 windows-manifest 特性的 gpui_platform（原因见根 Cargo.toml）。
+gpui_platform_windows = { workspace = true }
 
 # v0.03 起只交付一个 exe：SpaceReclaimer.exe。
+#
+# `test = false` 是刚需，不是洁癖：本 exe 的清单是 requireAdministrator，
+# 而 `rustc-link-arg-bins` 对「bin 的测试 harness」同样生效 —— 于是
+# `cargo test --workspace` 会去启动一个要求提权的可执行文件，在非交互的
+# 终端里直接失败：
+#   could not execute process `...SpaceReclaimer-<hash>.exe` (never executed)
+#   Caused by: 请求的操作需要提升。(os error 740)
+# main.rs 只有一行 `sr_app::run()`，本来也没有可测内容；
+# `clippy --all-targets` 仍然会检查这个 bin，不影响静态检查覆盖。
 [[bin]]
 name = "SpaceReclaimer"
 path = "src/main.rs"
+test = false
+bench = false

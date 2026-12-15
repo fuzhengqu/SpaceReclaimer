@@ -1,4 +1,4 @@
-//! 官方接口处理器 —— `src/Engine/OfficialHandlers.cs` 的 1:1 搬迁。
+//! 官方接口处理器 —— 旧 C# 版 `OfficialHandlers.cs` 的 1:1 搬迁。
 //!
 //! 每个处理器把一条规则的 `Action` 映射为对微软**官方** CLI 的安全调用
 //! （DISM / pnputil / wevtutil / vssadmin / msiexec / PowerShell 官方 cmdlet）。

@@ -16,16 +16,22 @@
 //! 语言切换等**设置项**不在主界面，而在独立的设置窗口（`settings.rs`）；
 //! 主窗口通过 `LangPort` 拉回设置结果，见 `sync_lang_from_port`。
 //!
-//! 所有数据来自 `sr_mock::demo_state()`，**不读磁盘、不删文件**。
+//! 所有数据来自 [`crate::data`]（真实规则 + 真实只读扫描 + 真实清理）；
+//! 本层从不自己拼删除调用 —— 删除一律经 [`crate::data::clean_ids_with_progress`]
+//! 转交 `sr_core::clean`，由 `DeletablePath::validate` 护栏闸门决定能不能删。
 
 use gpui::{
     App, Context, Hsla, IntoElement, ParentElement, Render, SharedString, Styled, Window, div,
     prelude::*, px,
 };
-use sr_mock::{
-    AppState, Category, TriState, demo_state, format_bytes,
-    i18n::{t, tf},
+
+use crate::data::{
+    apply_clean_outcome, apply_outcome, clean_ids_with_progress, initial_state, rule_count,
+    scan_now_with_progress, shell_recycler,
 };
+use crate::i18n::{t, tf};
+use crate::resolve_open_target;
+use crate::types::{AppState, Category, Lang, TriState, format_bytes};
 
 use crate::detail::detail_panel;
 use crate::nav::nav_tree;
@@ -69,11 +75,17 @@ pub struct AppView {
     /// 扫描进度（0.0–1.0，单调不减）。真实值由后台扫描逐条回报，
     /// 按 50ms 节流写入，供底部进度条使用。
     scan_progress: f32,
+    /// 待确认的 L3 项数量。`Some(n)` 表示清理被拦在二次确认上：
+    /// 界面上「清理」按钮变成「确认清理 / 取消」，`n` 只用于文案。
+    /// 未确认时**绝不**进入清理。
+    confirm_l3: Option<usize>,
+    /// 清理一行提示（「没有可清理的项」/「确认 L3」/「已清理 N 项」等）。
+    clean_note: Option<SharedString>,
 }
 
 impl AppView {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let mut state = demo_state();
+        let mut state = initial_state();
         state.recompute_selection();
         let lang_port = lang_port(state.lang);
         let _ = cx;
@@ -89,6 +101,8 @@ impl AppView {
             user_touched_bottom: false,
             path_hint: None,
             scan_progress: 0.0,
+            confirm_l3: None,
+            clean_note: None,
         }
     }
 
@@ -233,7 +247,7 @@ impl AppView {
     /// 界面线程全程不阻塞；完成后回填每条规则的 `size_bytes`/`item_count`，
     /// 重算结果面板并进入 `Done`。
     pub fn start_scan(&mut self, cx: &mut Context<Self>) {
-        use sr_mock::Phase;
+        use crate::types::Phase;
         use std::sync::Arc;
         use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
         use std::time::Duration;
@@ -247,6 +261,9 @@ impl AppView {
         self.state.phase = Phase::Scanning;
         self.scan_progress = 0.0;
         self.path_hint = None;
+        // 新一次扫描从干净状态开始：上一次的清理提示/待确认态不再成立。
+        self.confirm_l3 = None;
+        self.clean_note = None;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
         if !self.user_touched_bottom {
             self.bottom_collapsed = true;
@@ -254,7 +271,7 @@ impl AppView {
         cx.notify();
 
         // 进度分母：规则总数（为 0 时用 1 兜底，避免除零）。
-        let total = sr_mock::rule_count().max(1);
+        let total = rule_count().max(1);
         // 已完成条数：扫描线程写（`fetch_max` 吸收多线程乱序），UI 侧读。
         let done = Arc::new(AtomicUsize::new(0));
         // 扫描是否已结束：UI 侧据此退出节流轮询。
@@ -265,7 +282,7 @@ impl AppView {
         cx.spawn(async move |this, cx| {
             // 后台线程池上做真实只读扫描（不阻塞界面线程）。
             let scan = cx.background_executor().spawn(async move {
-                let outcome = sr_mock::scan_now_with_progress(|n| {
+                let outcome = scan_now_with_progress(|n| {
                     done_for_scan.fetch_max(n, Ordering::Relaxed);
                 });
                 finished_for_scan.store(true, Ordering::Release);
@@ -298,7 +315,7 @@ impl AppView {
 
             let outcome = scan.await;
             let _ = this.update(cx, |this, cx| {
-                sr_mock::apply_outcome(&mut this.state, &outcome);
+                apply_outcome(&mut this.state, &outcome);
                 this.finish_phase(cx);
             });
         })
@@ -318,15 +335,123 @@ impl AppView {
         self.scan_progress
     }
 
-    /// 开始清理：进入 `Cleaning`，若用户未手动动过面板则展开（让人盯着清理过程）。
+    /// 点「清理」：先做两道门，再进真实清理。
+    ///
+    /// 1. **没东西可清**：选中且 `size_bytes > 0` 为空 → 只提示，不动文件。
+    /// 2. **L3 二次确认**：勾选项里含 L3 风险规则且尚未确认 → 只把界面切到
+    ///    「确认清理 / 取消」，**不进清理**。旧版没有确认框，这里在 Rust 侧自建。
+    ///
+    /// 通过两道门后：进入 `Cleaning`，在 GPUI 后台执行器上按 `clean_ids_with_progress`
+    /// 并行清理（回收站删除，护栏逐条判定），每 50ms 汇总一次进度；完成后按
+    /// `rule_id` 回填剩余大小并重算结果面板。
     pub fn start_clean(&mut self, cx: &mut Context<Self>) {
-        use sr_mock::Phase;
+        self.begin_clean(false, cx);
+    }
+
+    /// 确认 L3：绕过二次确认门，直接进清理。
+    pub fn confirm_clean(&mut self, cx: &mut Context<Self>) {
+        self.begin_clean(true, cx);
+    }
+
+    /// 取消清理：清掉确认态与提示，阶段不变（仍是上一次扫描的结果）。
+    pub fn cancel_clean(&mut self, cx: &mut Context<Self>) {
+        self.confirm_l3 = None;
+        self.clean_note = None;
+        cx.notify();
+    }
+
+    fn begin_clean(&mut self, l3_confirmed: bool, cx: &mut Context<Self>) {
+        use crate::data::{CleanGate, clean_gate};
+        use crate::types::Phase;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+        use std::time::Duration;
+
+        if matches!(self.state.phase, Phase::Scanning | Phase::Cleaning) {
+            return;
+        }
+
+        // 两道门都在 [`clean_gate`] 里（纯函数，可由无头测试直接断言）。
+        let ids = match clean_gate(&self.state.rules, l3_confirmed) {
+            CleanGate::Nothing => {
+                self.confirm_l3 = None;
+                self.clean_note = Some(SharedString::from(t(self.state.lang, "clean.nothing")));
+                cx.notify();
+                return;
+            }
+            CleanGate::NeedsL3Confirm { count } => {
+                self.confirm_l3 = Some(count);
+                self.clean_note = Some(SharedString::from(tf(
+                    self.state.lang,
+                    "clean.confirm_l3",
+                    &[&count.to_string()],
+                )));
+                cx.notify();
+                return;
+            }
+            CleanGate::Proceed { ids } => ids,
+        };
+
+        self.confirm_l3 = None;
+        self.clean_note = None;
         self.state.phase = Phase::Cleaning;
+        self.scan_progress = 0.0;
         self.path_hint = None;
+        // 清理过程让人看得见：没手动收过就展开底部面板。
         if !self.user_touched_bottom {
             self.bottom_collapsed = false;
         }
         cx.notify();
+
+        let total = ids.len().max(1);
+        let done = Arc::new(AtomicUsize::new(0));
+        let finished = Arc::new(AtomicBool::new(false));
+        let done_for_clean = Arc::clone(&done);
+        let finished_for_clean = Arc::clone(&finished);
+
+        cx.spawn(async move |this, cx| {
+            let clean = cx.background_executor().spawn(async move {
+                let recycler = shell_recycler();
+                let summary = clean_ids_with_progress(&ids, &recycler, |n| {
+                    done_for_clean.fetch_max(n, Ordering::Relaxed);
+                });
+                finished_for_clean.store(true, Ordering::Release);
+                summary
+            });
+
+            // 与扫描同一套节流：读原子值 → 有变化才重绘。
+            let mut reported = 0usize;
+            loop {
+                if finished.load(Ordering::Acquire) {
+                    break;
+                }
+                let tick =
+                    cx.background_executor()
+                        .timer(Duration::from_millis(PROGRESS_THROTTLE_MS));
+                tick.await;
+                let n = done.load(Ordering::Relaxed);
+                if n <= reported {
+                    continue;
+                }
+                reported = n;
+                let frac = (n as f32 / total as f32).clamp(0.0, 1.0);
+                if this
+                    .update(cx, |this, cx| this.report_scan_progress(frac, cx))
+                    .is_err()
+                {
+                    break;
+                }
+            }
+
+            let summary = clean.await;
+            let _ = this.update(cx, |this, cx| {
+                let note = clean_note_text(this.state.lang, &summary);
+                apply_clean_outcome(&mut this.state, &summary);
+                this.clean_note = Some(SharedString::from(note));
+                this.finish_phase(cx);
+            });
+        })
+        .detach();
     }
 
     /// 阶段完成：置 `Done`；**无条件展开**亮结果。
@@ -334,7 +459,7 @@ impl AppView {
     /// 用户已确认：扫描完成后必须自动展开（即使之前手动收起过），
     /// 否则用户看不到扫描结果。手动收起只在「扫描进行中」不被强制。
     fn finish_phase(&mut self, cx: &mut Context<Self>) {
-        use sr_mock::Phase;
+        use crate::types::Phase;
         self.state.phase = Phase::Done;
         // 结束时无条件 Flush：进度收到 100%。
         self.scan_progress = 1.0;
@@ -354,7 +479,7 @@ impl AppView {
             Some(r) => r.path_pattern.clone(),
             None => return,
         };
-        match sr_mock::resolve_open_target(&pattern) {
+        match resolve_open_target(&pattern) {
             Some(dir) => {
                 // 脱离 spawn，不等待 explorer 退出。
                 let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
@@ -388,7 +513,13 @@ impl Render for AppView {
             .text_color(theme.text)
             .font_family("Microsoft YaHei UI")
             // ---------------------------- 顶部栏 ----------------------------
-            .child(top_bar(&self.state, &theme, cx))
+            .child(top_bar(
+                &self.state,
+                &theme,
+                self.confirm_l3,
+                self.clean_note.as_ref(),
+                cx,
+            ))
             // ---------------------------- 主体 ------------------------------
             .child(
                 div()
@@ -424,6 +555,7 @@ impl Render for AppView {
                         lang,
                         self.bottom_collapsed,
                         self.scan_progress,
+                        self.clean_note.as_ref(),
                         cx,
                     )),
             )
@@ -474,6 +606,8 @@ fn divider(theme: &Theme, collapsed: bool, cx: &mut Context<AppView>) -> impl In
 fn top_bar(
     state: &AppState,
     theme: &Theme,
+    confirm_l3: Option<usize>,
+    clean_note: Option<&SharedString>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -523,18 +657,60 @@ fn top_bar(
                 .text_size(px(theme.font_small))
                 .child(selected),
         )
+        .when_some(clean_note, |s, note| {
+            s.child(
+                div()
+                    .flex_none()
+                    .max_w(px(420.0))
+                    .text_size(px(theme.font_small))
+                    .text_color(if confirm_l3.is_some() {
+                        theme.warn
+                    } else {
+                        theme.text_muted
+                    })
+                    .child(note.clone()),
+            )
+        })
         .child(button(
             t(lang, "action.scan"),
             theme.accent,
             theme,
             cx.listener(|this, _, _, cx| this.start_scan(cx)),
         ))
-        .child(button(
-            t(lang, "action.clean"),
-            theme.warn,
-            theme,
-            cx.listener(|this, _, _, cx| this.start_clean(cx)),
-        ))
+        // L3 未确认：「清理」先让位给「确认清理 / 取消」，未确认绝不清理。
+        .when(confirm_l3.is_some(), |s| {
+            s.child(button(
+                t(lang, "action.confirm_clean"),
+                theme.warn,
+                theme,
+                cx.listener(|this, _, _, cx| this.confirm_clean(cx)),
+            ))
+            .child(
+                div()
+                    .id("cancel-clean")
+                    .px(px(12.0))
+                    .h(px(28.0))
+                    .flex()
+                    .items_center()
+                    .rounded(px(theme.radius))
+                    .bg(theme.row_bg)
+                    .border_1()
+                    .border_color(theme.border)
+                    .text_color(theme.text_muted)
+                    .hover(|s| s.bg(theme.row_hover))
+                    .cursor_pointer()
+                    .on_click(cx.listener(|this, _, _, cx| this.cancel_clean(cx)))
+                    .child(SharedString::from(t(lang, "action.cancel"))),
+            )
+        })
+        .when(confirm_l3.is_none(), |s| {
+            s.child(button(
+                t(lang, "action.clean"),
+                theme.warn,
+                theme,
+                cx.listener(|this, _, _, cx| this.start_clean(cx)),
+            ))
+        })
         // ⚙ 设置：打开独立设置窗口（语言等偏好在那里）。
         .child(
             div()
@@ -575,5 +751,36 @@ fn button(
         .cursor_pointer()
         .on_click(on_click)
         .child(label)
+}
+
+/// 清理完成后的一行提示：实际回收量 + 失败/跳过的如实说明。
+///
+/// 失败与护栏跳过**分开说**：跳过是红线生效（该保的保住了），失败是真没清掉，
+/// 两者混在一起会让用户误以为「都被保护了」。
+fn clean_note_text(lang: Lang, summary: &crate::data::CleanSummary) -> String {
+    let mut note = tf(
+        lang,
+        "clean.done",
+        &[
+            &format_bytes(summary.cleaned_bytes()),
+            &summary.cleaned_items().to_string(),
+        ],
+    );
+    let failed = summary.failed_rules();
+    if failed > 0 {
+        note.push_str(&tf(
+            lang,
+            "clean.failed",
+            &[
+                &failed.to_string(),
+                summary.first_error().unwrap_or("unknown"),
+            ],
+        ));
+    }
+    let skipped = summary.skipped_rules();
+    if skipped > 0 {
+        note.push_str(&tf(lang, "clean.skipped", &[&skipped.to_string()]));
+    }
+    note
 }
 

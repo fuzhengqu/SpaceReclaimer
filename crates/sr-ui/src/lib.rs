@@ -5,17 +5,30 @@
 //!   换主题只改 `theme.rs` 里的一处参数。
 //! - **自绘**：导航树与规则列表都是自己画的 div 树，不走系统控件，
 //!   因此原 C# 版本「TreeView 选中项不更新」一类问题从根上不存在。
-//! - **数据源可换**：所有数据来自 `sr_mock`（当前为假数据）。
-//!   P1 起把 `sr_mock` 换成 `sr_core`，本层一行不改。
+//! - **数据源直连**：所有数据来自本 crate 的 `data` 模块（`sr_core` 内嵌的
+//!   真实规则 + 真实只读扫描），UI 契约（`types`）形状始终未改。
 
 pub mod app_view;
+pub mod data;
 pub mod detail;
+pub mod i18n;
 pub mod nav;
+pub mod open_path;
 pub mod progress;
 pub mod rule_list;
 pub mod settings;
 pub mod theme;
+pub mod types;
 pub mod widgets;
 
 pub use app_view::AppView;
+pub use data::{
+    CleanGate, CleanSummary, ScanOutcome, apply_clean_outcome, apply_outcome, clean_gate,
+    clean_ids_with_progress, initial_state, rule_count, rules_available, scan_now,
+    scan_now_with_progress, shell_recycler,
+};
+pub use open_path::resolve_open_target;
 pub use theme::Theme;
+pub use types::{
+    AppState, Category, IconRef, Lang, Level, Phase, RuleRow, ScanResult, TriState, format_bytes,
+};

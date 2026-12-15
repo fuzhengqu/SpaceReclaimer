@@ -1,4 +1,4 @@
-//! 规则安全校验 —— `src/Rules/RuleSetLoader.cs` 的 `ValidateItems` 1:1 搬迁。
+//! 规则安全校验 —— 旧 C# 版 `RuleSetLoader.cs` 的 `ValidateItems` 1:1 搬迁。
 //!
 //! 对合并后的规则集执行安全与一致性校验。**红线**：校验不通过的规则不得进引擎。
 //! 每条断言都对应旧版一句校验，注释里标出对应关系。

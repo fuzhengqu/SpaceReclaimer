@@ -1,4 +1,4 @@
-//! 只读扫描 —— `src/Engine/FileEngine.Scan` 的 1:1 搬迁。
+//! 只读扫描 —— 旧 C# 版 `FileEngine.Scan` 的 1:1 搬迁。
 //!
 //! 本模块**只读**：`std::fs` 仅用 `read_dir` / `metadata` / `exists` 类调用，
 //! 不做任何创建/写入/删除。删除路径在 `guard.rs`（第 4 片）由其构造闸门把关。

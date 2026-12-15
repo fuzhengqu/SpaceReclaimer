@@ -1,8 +1,42 @@
 # SpaceReclaimer — 构建进度
 
 > 追踪实现进度。每完成一步在此打勾，避免上下文丢失后重复劳动。
+>
+> **当前主线是 Rust + GPUI 重写**（0.02 起），见下方「Rust 重写（0.02 → 0.06）」
+> 一节。其上的「阶段」等章节是 **0.01 版 C# 实现的历史记录**，该实现在 0.06
+> 已整体移除（`rules/*.rules.xml` 与 `Languages/*.xml` 保留继续用）。
 
-## 阶段
+## Rust 重写（0.02 → 0.06）
+
+分 6 片把 C# 版的能力逐条搬回 Rust，每片都要求
+`clippy -D warnings` + `cargo test --workspace` + release 构建 + PE 校验 + 真机实测。
+
+- [x] ① `sr-core` 骨架：规则模型映射、路径解析器、加载校验器（0.02）
+- [x] ② 护栏模块 1:1 迁移：保护区 / 排除项 / 用户目录边界 / `DeletablePath` 编译期红线（0.02）
+- [x] ③ 展开 / 枚举 / 测量 / 护栏判定：**只读扫描接进 UI**（0.03）
+- [x] ④ 清理：回收站删除 + 三态结果，`RecycleGuard` 预检/校验堵死「静默永久删除」（0.04）
+- [x] ⑤ 官方处理器 + `IsApplicable` + 残留判据 + DOP / 进度节流（0.05）
+- [x] ⑥ `sr-mock` 退役 · 清理接线 · 清单/图标/CVT1100 · 移除旧 C# · 发布 0.06
+
+### 0.06 具体做了什么
+
+- 规则数据源：`sr-mock`（假数据）→ `sr_core::rules::builtin`（`include_str!` 内嵌
+  6 个 `rules/*.rules.xml`，`OnceLock` 解析一次，171 条，级别 4/61/91/15）。
+  界面 crate 直接依赖 `sr-core`，冻结的界面契约 `types.rs` 形状未变。
+- 清理接线：`data::clean_gate` 两道门（勾选且非空 → L3 二次确认）→
+  `clean_ids_with_progress`（`std::thread::scope` + 原子取号，每线程独立 `Session`，
+  DOP 与扫描同源）→ `apply_clean_outcome` 只扣减真正回收掉的量。
+- L3 二次确认在 Rust 侧自建（旧 C# 无确认框）：顶栏「清理」→「确认清理 / 取消」。
+- 资源编译：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
+  `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
+  与 VERSIONINFO（0.6.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+- 修掉 CVT1100（RT_MANIFEST 重复）：不 fork gpui，改用 `gpui_platform_windows`
+  （`default-features = false, features = ["d3d11"]`）并自己 `Application::with_platform`，
+  清单只由本仓库提供一份。
+- 无头清理测试：`crates/sr-ui/tests/clean_wiring.rs` 用假 `Recycler` 覆盖
+  两道门 / 未知 id / 只扣真实回收量 5 个用例。
+
+## 阶段（0.01 版 C# 实现，0.06 已移除代码）
 
 - [x] ① 项目骨架 + 研究报告迁移
 - [x] ② 规则模型 / 护栏 / 加载校验器（src/Rules）

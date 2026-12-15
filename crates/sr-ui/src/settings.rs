@@ -16,7 +16,8 @@ use gpui::{
     App, AppContext as _, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div,
     prelude::*, px,
 };
-use sr_mock::{Lang, i18n::t};
+use crate::i18n::t;
+use crate::types::Lang;
 
 use crate::app_view::AppView;
 use crate::theme::Theme;

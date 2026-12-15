@@ -1,8 +1,8 @@
 //! 第 3 片接线验证 —— **真实规则 + 真实只读扫描**端到端。
 //!
-//! 这些测试不依赖图界面，直接驱动 `sr-mock` 的真实数据通路：
+//! 这些测试不依赖图界面，直接驱动 `sr_ui::data` 的真实数据通路：
 //!
-//! 1. `demo_state()` 必须返回**真实规则**（171 条），且启动时全为 0、`Ready`；
+//! 1. `initial_state()` 必须返回**真实规则**（171 条），且启动时全为 0、`Ready`；
 //! 2. `scan_now()` 必须能对真实规则做一次只读扫描并返回**逐条命中量**；
 //! 3. `apply_outcome()` 必须把这些命中量回填进规则列表，并重算结果面板；
 //! 4. 全程**零删除、零写入**（红线）——只允许只读枚举。
@@ -11,12 +11,12 @@
 //! 「不 panic + 结构自洽 + 命中量落在合理区间」，不对具体数字做硬断言
 //! （数字随机器状态变化）。这样测试**稳定**且仍能证明接线正确。
 
-use sr_mock::{Phase, apply_outcome, demo_state, rules_available, scan_now};
+use sr_ui::{Phase, apply_outcome, initial_state, rules_available, scan_now};
 
 #[test]
-fn demo_state_uses_real_rules() {
+fn initial_state_uses_real_rules() {
     assert!(rules_available(), "真实规则应已装载（171 条）");
-    let s = demo_state();
+    let s = initial_state();
     assert_eq!(s.rules.len(), 171, "初始列表应为 171 条真实规则");
     assert_eq!(s.phase, Phase::Ready, "启动阶段应为 Ready");
     // 启动不读盘：所有大小/条目数应为 0，结果面板为空。
@@ -55,7 +55,7 @@ fn scan_now_is_read_only_and_covers_all_rules() {
 
 #[test]
 fn apply_outcome_backfills_rows_and_recomputes_result() {
-    let mut state = demo_state();
+    let mut state = initial_state();
     let outcome = scan_now();
     apply_outcome(&mut state, &outcome);
 
@@ -80,7 +80,7 @@ fn apply_outcome_backfills_rows_and_recomputes_result() {
 #[test]
 fn scan_and_apply_never_panics_on_clean_machine() {
     // 即便某些路径不存在（干净机器），也必须 0 命中而非 panic。
-    let mut state = demo_state();
+    let mut state = initial_state();
     let outcome = scan_now();
     apply_outcome(&mut state, &outcome);
     // 到这里不 panic 即通过 —— release 下 panic 会直接闪退。

@@ -1,7 +1,8 @@
-//! 数据源类型 —— **这就是 `sr-core` 将来要产出的结构**。
+//! UI 契约类型 —— 界面与数据层之间的**冻结契约**。
 //!
-//! MVP 阶段由 `store.rs` 提供假数据；P1 引擎落地后把数据源换掉即可，
-//! `sr-ui` 一行不改。改动这些类型等于改动 UI 契约，需同步 UI。
+//! 形状一旦发布就不再改动：数据来源从 `sr-core` 内嵌规则集喂进来（见
+//! [`crate::data`]），替换数据源不动这里的任何字段。改动这些类型等于改动
+//! UI 契约，需同步全部使用方。
 
 use std::fmt;
 
@@ -119,7 +120,8 @@ pub enum IconRef {
 
 /// 一行规则 —— 列表与详情面板的数据单元。
 ///
-/// 字段与 `rules/*.xml` 的真实条目一一对应（MVP 用假值填充）。
+/// 字段与 `sr_core::rules` 的真实条目一一对应（由 [`crate::data`] 从
+/// `RuleView` 还原）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleRow {
     pub id: String,

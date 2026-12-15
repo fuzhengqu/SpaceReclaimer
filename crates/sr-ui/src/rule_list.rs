@@ -14,7 +14,8 @@
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
 };
-use sr_mock::{AppState, TriState, i18n::t};
+use crate::i18n::t;
+use crate::types::{AppState, TriState};
 
 use crate::app_view::AppView;
 use crate::theme::{LIST_MIN_W, Theme};

@@ -1,4 +1,4 @@
-//! 规则模型 —— `src/Rules/RuleModel.cs` 的 1:1 搬迁。
+//! 规则模型 —— 旧 C# 版 `RuleModel.cs` 的 1:1 搬迁。
 //!
 //! XML 结构：`<Rules>` 根 → 多个 `<Item>`；`Item` 的属性（Id/Name/Level/...）与
 //! 子元素（`<Description>`/`<Warning>`/`<Applicable>`/`<Paths>`/`<Actions>`）混合。

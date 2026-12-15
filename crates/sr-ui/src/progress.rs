@@ -9,17 +9,11 @@
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px, relative,
 };
-use sr_mock::{AppState, Category, Lang, Phase, i18n::{t, tf}};
+use crate::i18n::{t, tf};
+use crate::types::{AppState, Category, Lang, Phase, format_bytes, RuleRow};
 
 use crate::app_view::AppView;
 use crate::theme::Theme;
-
-/// 清理进度（MVP 演示用固定值）。
-///
-/// 扫描进度**已是真实值**（后台逐条回报，见 `AppView::start_scan`）；
-/// 清理侧尚未接真实引擎（`sr-core::clean` 已就绪，UI 接线未做），
-/// 暂保留固定值，接线后删除本常量。
-const CLEANING_PROGRESS: f32 = 0.34;
 
 /// 底部结果面板。
 ///
@@ -34,6 +28,7 @@ pub fn progress_panel(
     lang: Lang,
     collapsed: bool,
     scan_progress: f32,
+    clean_note: Option<&SharedString>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
@@ -47,7 +42,7 @@ pub fn progress_panel(
         ),
         Phase::Cleaning => (
             t(lang, "progress.cleaning"),
-            CLEANING_PROGRESS,
+            scan_progress.clamp(0.0, 1.0),
             theme.status_busy(),
         ),
         Phase::Done => (t(lang, "progress.done"), 1.0, theme.status_ok()),
@@ -57,7 +52,7 @@ pub fn progress_panel(
         lang,
         "summary.selected",
         &[
-            &sr_mock::format_bytes(state.selected_bytes),
+            &format_bytes(state.selected_bytes),
             &state.selected_items.to_string(),
         ],
     );
@@ -65,7 +60,7 @@ pub fn progress_panel(
         lang,
         "summary.total",
         &[
-            &sr_mock::format_bytes(state.result.total_bytes),
+            &format_bytes(state.result.total_bytes),
             &state.result.total_items.to_string(),
         ],
     );
@@ -118,6 +113,17 @@ pub fn progress_panel(
                         .text_color(theme.text_faint)
                         .child(SharedString::from(format!("{} / {}", selected, total))),
                 )
+                // 清理提示：没东西可清 / 等 L3 确认 / 清理结果汇总。
+                .when_some(clean_note, |s, note| {
+                    s.child(
+                        div()
+                            .flex_none()
+                            .max_w(px(360.0))
+                            .text_size(px(theme.font_small))
+                            .text_color(theme.text_muted)
+                            .child(note.clone()),
+                    )
+                })
                 // 收起 / 展开：把「结果明细」折叠掉，只留这条进度。
                 .child(
                     div()
@@ -242,7 +248,7 @@ fn category_row(
                 .w(px(72.0))
                 .text_right()
                 .text_color(theme.text)
-                .child(sr_mock::format_bytes(bytes)),
+                .child(format_bytes(bytes)),
         )
         .child(
             div()
@@ -254,7 +260,7 @@ fn category_row(
         )
 }
 
-fn top_row(r: &sr_mock::RuleRow, theme: &Theme) -> impl IntoElement {
+fn top_row(r: &RuleRow, theme: &Theme) -> impl IntoElement {
     div()
         .flex()
         .flex_row()

@@ -1,4 +1,4 @@
-//! 三方护栏判定 + `DeletablePath` 构造闸门 —— `src/Engine/FileEngine.IsGuarded` 的 1:1 搬迁。
+//! 三方护栏判定 + `DeletablePath` 构造闸门 —— 旧 C# 版 `FileEngine.IsGuarded` 的 1:1 搬迁。
 //!
 //! 这一层比旧 C# 更严：旧版靠**运行时** `IsGuarded` 兜底，任何调用方都能拿着裸路径去删；
 //! 新版把「已通过护栏判定」编码进类型 —— [`DeletablePath`] 只能由

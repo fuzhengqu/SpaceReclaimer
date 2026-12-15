@@ -20,7 +20,8 @@ use gpui::{
     Context, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, div,
     prelude::*, px,
 };
-use sr_mock::{AppState, Category, TriState, format_bytes, i18n::t};
+use crate::i18n::t;
+use crate::types::{AppState, Category, TriState, format_bytes};
 
 use crate::app_view::AppView;
 use crate::theme::{NAV_MIN_W, Theme};

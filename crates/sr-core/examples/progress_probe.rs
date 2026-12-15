@@ -2,7 +2,7 @@
 //!
 //! `sr-ui::AppView::start_scan` 的做法是：
 //!
-//! 1. 后台线程跑 `sr_mock::scan_now_with_progress`，回调里用 `fetch_max`
+//! 1. 后台线程跑 `sr_core::rules::builtin::items` + `sr_core::view::scan_all_with_progress`，回调里用 `fetch_max`
 //!    把「已完成条数」写进共享原子计数；
 //! 2. 前台每 50ms（旧版 `ProgressThrottle` 的间隔）读一次原子值，
 //!    数值变化才重绘，结束时无条件上报 100%。
@@ -14,7 +14,7 @@
 //! 运行：
 //!
 //! ```text
-//! cargo run -p sr-mock --example progress_probe --release
+//! cargo run -p sr-core --example progress_probe --release
 //! ```
 
 use std::sync::Arc;
@@ -25,7 +25,7 @@ use std::time::Duration;
 const THROTTLE_MS: u64 = 50;
 
 fn main() {
-    let total = sr_mock::rule_count();
+    let total = sr_core::rules::builtin::count();
     println!("规则总数（进度分母）: {total}");
     if total == 0 {
         println!("规则未装载，跳过。");
@@ -40,7 +40,8 @@ fn main() {
     let started = std::time::Instant::now();
 
     let scan = std::thread::spawn(move || {
-        let outcome = sr_mock::scan_now_with_progress(|n| {
+        let items = sr_core::rules::builtin::items();
+        let outcome = sr_core::view::scan_all_with_progress(items, sr_core::ScanScope::CurrentUser, |n| {
             // 多线程完成顺序不保证递增，取最大值即得单调进度。
             done_in_scan.fetch_max(n, Ordering::Relaxed);
         });
@@ -79,8 +80,8 @@ fn main() {
     println!("其中间态（0 < 已扫 < 总数）次数: {intermediate}");
     println!(
         "命中总计: {} 项 / {}",
-        outcome.summary.total_items,
-        sr_mock::format_bytes(outcome.summary.total_bytes)
+        outcome.total_items,
+        format_bytes(outcome.total_bytes)
     );
 
     // 断言：必须有中间态，且最终必须到达 100%。
@@ -93,4 +94,21 @@ fn main() {
         std::process::exit(1);
     }
     println!("通过：进度渐进上报，且最终到达 100%。");
+}
+
+/// 与 UI 相同的字节格式化（本示例不依赖 `sr-ui`）。
+fn format_bytes(b: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    let v = b as f64;
+    if v >= GB {
+        format!("{:.2} GB", v / GB)
+    } else if v >= MB {
+        format!("{:.1} MB", v / MB)
+    } else if v >= KB {
+        format!("{:.0} KB", v / KB)
+    } else {
+        format!("{b} B")
+    }
 }

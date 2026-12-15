@@ -1,11 +1,11 @@
 //! UI 投影 —— 把 `sr-core` 的规则与扫描结果，投影成 `sr-ui` 契约所需的**字符串形状**。
 //!
-//! `sr-mock::types` 是冻结的 UI 契约（`Category` / `Level` / `RuleRow` / `ScanResult` …）。
-//! `sr-core` **不**依赖 `sr-mock`（否则会形成反向依赖）；取而代之，本模块产出
+//! `sr-ui::types` 是冻结的 UI 契约（`Category` / `Level` / `RuleRow` / `ScanResult` …）。
+//! `sr-core` **不**依赖 `sr-ui`（否则会形成反向依赖）；取而代之，本模块产出
 //! 与契约同形、但用**字符串 key**（`"app_cache"` / `"l0"`）表达分类与级别的视图结构，
-//! 由 `sr-mock`（数据源适配层）转成它自己的枚举。
+//! 由 `sr-ui`（数据源适配层 `data.rs`）转成它自己的枚举。
 //!
-//! 这样 `sr-core` 保持不依赖 UI，`sr-mock` 做唯一的一层薄适配。
+//! 这样 `sr-core` 保持不依赖 UI，`sr-ui::data` 做唯一的一层薄适配。
 
 use crate::level::Level;
 use crate::rules::RuleItem;
@@ -99,7 +99,7 @@ pub struct ScanItemView {
     pub item_count: u32,
 }
 
-/// 一次完整扫描的汇总（与 `sr-mock::ScanResult` 同形，用 key 表达分类）。
+/// 一次完整扫描的汇总（与 `sr-ui::ScanResult` 同形，用 key 表达分类）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ScanSummary {
     pub total_bytes: u64,

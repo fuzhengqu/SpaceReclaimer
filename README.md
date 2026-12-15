@@ -66,33 +66,22 @@
 
 ## 快速开始
 
-### 0. 当前版本说明（0.05）
+### 0. 当前版本说明（0.06）
 
-从 0.02 起界面已用 **Rust + GPUI** 重写，当前发布的是**界面 MVP**：
-纯假数据、**不读磁盘、不删任何文件**。自 0.03 起只有一个 exe
-`SpaceReclaimer.exe`（上一轮 A/B/C 三个对比 exe 已删除）。
+0.06 起 **扫描与清理都接真实引擎**，单 exe 绿色版：
 
-0.05 修复（本轮）：
-
-- **修复三态勾选框「全选也显示横线」**：`Checked` 分支此前误用了
-  `Indeterminate` 的横杠几何，导致**全选态画成了一条横线**，与半选态无法区分。
-  现改为用 GPUI 路径自绘真正的白 ✓（短撇 + 长捺），
-  Unchecked=空心方框 / Indeterminate=横杠 / Checked=白 ✓ 三者一目了然。
-- **空分类隐藏勾选框**：某分类下没有任何规则时，导航行不再渲染灰掉的勾选框，
-  改用等宽占位保持图标列对齐（「全部」行原本就是这种处理）。
-
-0.04 修复：
-
-- **修复点击扫描项闪退**：详情面板在渲染期对同一实体重复读取（gpui 双重租借）导致 panic；
-  release 的 `panic = "abort"` 会立即杀进程。已改为由调用方传入语言，杜绝重复读取。
-- **消除黑色控制台窗口**：`main.rs` 加 `windows_subsystem = "windows"`，绿色单 exe 不再弹控制台。
-- **扫描完成无条件自动展开**底部结果面板（即使之前手动收起过）。
-- **放宽底部面板拖动上限**：不再有固定 420px 死上限，最大化窗口下可拖到「列表区只剩 200px」为止。
-- 详情面板「打开所在位置」只读打开目录的逻辑保持不变。
-
+- **扫描**（0.03 起）：`sr_core` 内嵌 171 条真实规则，点「扫描」按写入磁盘的
+  规则做只读枚举与测量，逐条回填大小/条目数。
+- **清理**（0.06 新增）：勾选后点「清理」，条目经护栏逐条判定后**移入回收站**
+  （`SHFileOperationW`），失败即上报、**绝不退化成永久删除**；含 L3 风险项时
+  必须先点「确认清理」。界面数字只扣减真正回收的量，失败项留在列表里可重试。
+- **规则数据**：6 个 `rules/*.rules.xml` 片段在编译期内嵌，启动零读盘。
+- **提权**：exe 内嵌 `app.manifest`，`requireAdministrator`（系统级目录与
+  注册表规则必须提权，与 0.01 的 C# 版一致），因此启动会弹一次 UAC。
+- 上一轮 A/B/C 三个对比 exe 已删除，只保留 `SpaceReclaimer.exe`。
 
 ```powershell
-# 构建（需要 Rust stable + Windows SDK）
+# 构建（需要 Rust stable + Windows SDK，构建脚本会调用 SDK 的 rc.exe 编资源）
 cargo build --release
 target\release\SpaceReclaimer.exe
 ```
@@ -281,9 +270,9 @@ srcli clean all  --apply --no-recycle=false
 SpaceReclaimer/
 ├─ Cargo.toml        Rust 工作区（0.04 起的新界面）
 ├─ crates/
-│  ├─ sr-mock/       假数据 + 界面数据契约（未来 sr-core 的接口原型）
-│  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）
-│  └─ sr-app/        单窗口入口，产出 SpaceReclaimer.exe
+│  ├─ sr-core/       引擎核心：规则内嵌/加载校验 · 护栏 · 只读扫描 · 清理 · 官方处理器
+│  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）+ 数据接线
+│  └─ sr-app/        单窗口入口 + 资源编译（清单 / 图标 / 版本信息），产出 SpaceReclaimer.exe
 ├─ src/              C# 旧实现（规则 / 引擎 / WinUI 界面），迁入 Rust 后移除
 │  ├─ Rules/         规则模型 · 护栏（Guardrails）· 加载校验器 · 多语言
 │  ├─ Engine/        3 层护栏文件引擎 · 回收站 · 官方处理器 · 编排 · 报告
@@ -312,12 +301,29 @@ SpaceReclaimer/
 
 ### Rust 界面（当前主线）
 
+前置条件：Rust stable（`x86_64-pc-windows-msvc`）+ **Windows SDK**（构建脚本要调用
+`rc.exe` 把 `app.manifest`、图标与版本信息编进 exe）。
+
 ```powershell
 # 检查 + 构建单 exe
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build --release
 # 产物：target\release\SpaceReclaimer.exe
 ```
+
+`crates/sr-app/build.rs` 会在构建期做三件事，任一步失败都会**明确报错而不是静默跳过**：
+
+1. 找 `rc.exe`：`RC` 环境变量 → `%ProgramFiles(x86)%\Windows Kits\10\bin\<ver>\x64\rc.exe`
+   （取最高版本）→ `PATH` → MSVC VC 工具目录；
+2. 生成临时 `.rc`（UTF-16LE + BOM，否则 `FileDescription` 等中文会乱码），
+   引用 `app.manifest` + `icon.ico` + VERSIONINFO（版本号取自 `Cargo.toml`）；
+3. 用 `rc.exe` 编出 `.res` 并交给链接器，同时传 `/MANIFEST:NO` 抑制 link.exe 的默认清单
+   ——否则两份 RT_MANIFEST 会让 `rc.exe` 报 **CVT1100（重复资源）**。
+
+> 关于 CVT1100：gpui 的 Windows 后端 crate 打开 `windows-manifest` feature 时会由
+> `embed-resource` 把一份清单塞进 `gpui.lib`。本项目因此改为直接依赖
+> `gpui_platform_windows`（`default-features = false, features = ["d3d11"]`），
+> 自己构造 `Application::with_platform(...)`，清单只由本仓库提供一份。
 
 ### C# 旧实现（历史，仅规则校验还在用）
 

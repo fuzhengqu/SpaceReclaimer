@@ -7,7 +7,7 @@ use gpui::{
     IntoElement, LineCap, LineJoin, ParentElement, PathBuilder, PathStyle, Pixels, Point,
     SharedString, StrokeOptions, Styled, div, point, px,
 };
-use sr_mock::{Category, IconRef, TriState};
+use crate::types::{Category, IconRef, TriState};
 
 use crate::theme::Theme;
 

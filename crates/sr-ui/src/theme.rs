@@ -4,7 +4,7 @@
 //! 分类色、风险色、状态色是「语义色」，不允许在组件里写死颜色值。
 
 use gpui::{Hsla, rgb};
-use sr_mock::{Category, Level};
+use crate::types::{Category, Level};
 
 // ─────────────────────────── 布局常量 ───────────────────────────
 
