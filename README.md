@@ -31,9 +31,9 @@
 
 | | |
 |---|---|
-| **界面** | Rust + **GPUI**（`crates/`，当前为界面 MVP） |
-| **规则与引擎** | 沿用既有资产：171 条规则 XML + C# 引擎（逐步迁入 `sr-core`） |
-| **形态** | 免安装**便携版**（单 exe，免安装），全量版默认以管理员运行 |
+| **界面** | Rust + **GPUI** 自绘（`crates/sr-ui`），单窗口三栏 |
+| **规则与引擎** | 纯 Rust（`crates/sr-core`）：171 条规则编译期内嵌，扫描 / 清理 / 官方处理器全在引擎内 |
+| **形态** | 免安装**便携版**：单个 `SpaceReclaimer.exe`，规则 / 清单 / 图标全部内嵌 |
 | **规则** | **171 条** = Dism++ 基线 **70** 条 + 净新增 **101** 条 |
 | **覆盖** | 上游 73 条清理项**全部覆盖（0 缺失）**，且严格**只多不少** |
 | **语言** | 简体中文 / 繁體中文 / English / 日本語 / Русский / Français |
@@ -52,7 +52,6 @@
 - [功能详解（9 大能力）](#功能详解9-大能力)
 - [规则集](#规则集)
 - [界面](#界面)
-- [命令行工具 srcli](#命令行工具-srcli)
 - [项目结构](#项目结构)
 - [构建](#构建)
 - [测试与验证](#测试与验证)
@@ -91,10 +90,10 @@ target\release\SpaceReclaimer.exe
 ### 1. 下载并运行（便携版）
 
 ```
-SpaceReclaimer.exe        # 免安装；全量版首次启动请求管理员权限（UAC）
+SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC）
 ```
 
-全量版解压后的目录含 `rules/` 与 `Languages/`，**双击即用**，无需安装、不写注册表。
+只有一个 exe：规则已编译进程序，**双击即用**，无需安装、不写注册表、不读旁挂文件。
 
 ### 2. 三步上手
 
@@ -227,71 +226,25 @@ SpaceReclaimer.exe        # 免安装；全量版首次启动请求管理员权�
 
 ---
 
-## 命令行工具 srcli
-
-无界面驱动引擎，用于脚本化扫描 / 清理与自动化测试。
-
-```
-srcli <command> [target] [options]
-
-命令:
-  list                     列出全部规则（Id / 级别 / 类别 / 默认勾选）
-  plan   <id|all>          显示规则的清理计划（路径 / 官方动作 / 风险），不执行
-  scan   <id|all>          只读扫描，统计可清理体积
-  clean  <id|all>          执行清理（默认进回收站）
-
-选项:
-  --apply                   clean 时真正执行（缺省为演练 dry-run）
-  --no-recycle              永久删除（默认禁用，慎用）
-  --official-only           只跑官方动作，跳过文件引擎
-  --scope machine|user      整机 / 仅当前用户（默认 machine）
-  --rules <dir>             规则目录（默认 rules）
-  --report <path.json>      输出 JSON 报告
-```
-
-示例：
-
-```powershell
-[Console]::OutputEncoding = [Text.Encoding]::UTF8     # 正确显示中文
-
-srcli list
-srcli plan  baseline-01-winsxs-superseded
-srcli scan  all  --report scan.json
-srcli clean all  --apply --no-recycle=false
-```
-
-退出码：`0` 成功 / `1` 运行期错误 / `2` 参数错误。
-
----
-
 ## 项目结构
 
 ```
 SpaceReclaimer/
-├─ Cargo.toml        Rust 工作区（0.04 起的新界面）
+├─ Cargo.toml        Rust 工作区（三个 crate，版本号统一在 workspace 里）
+├─ clippy.toml       编译期红线：禁用 std::fs 删除 API（删除只能走 DeletablePath）
 ├─ crates/
-│  ├─ sr-core/       引擎核心：规则内嵌/加载校验 · 护栏 · 只读扫描 · 清理 · 官方处理器
+│  ├─ sr-core/       引擎核心：规则内嵌/校验 · 三层护栏 · 只读扫描 · 回收站清理 · 官方处理器
 │  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）+ 数据接线
 │  └─ sr-app/        单窗口入口 + 资源编译（清单 / 图标 / 版本信息），产出 SpaceReclaimer.exe
-├─ src/              C# 旧实现（规则 / 引擎 / WinUI 界面），迁入 Rust 后移除
-│  ├─ Rules/         规则模型 · 护栏（Guardrails）· 加载校验器 · 多语言
-│  ├─ Engine/        3 层护栏文件引擎 · 回收站 · 官方处理器 · 编排 · 报告
-│  └─ App/           WinUI 3 单页三栏界面（0.01 版本，历史）
-├─ rules/            6 个规则片段（171 条）
+├─ rules/            6 个规则片段（171 条），构建期内嵌进 exe
 │  ├─ frag-01-baseline.rules.xml     Dism++ 基线（70）
 │  ├─ frag-02-win11.rules.xml        Win11 系统深度清理（25）
 │  ├─ frag-03-thirdparty.rules.xml   第三方软件（35）
 │  ├─ frag-04-chat-office.rules.xml  聊天/办公缓存（10）
 │  ├─ frag-05-ai.rules.xml           AI Agent（14）
 │  └─ frag-06-residue.rules.xml      卸载残留（17）
-├─ Languages/        6 语种 UI + 171 条规则翻译（*.xml）+ 生成源（*_src_*.tsv）
-├─ build/
-│  ├─ cli/           命令行工具 srcli（list/plan/scan/clean）
-│  ├─ verify/        规则校验报告器
-│  ├─ tests/         规则校验测试（158 断言）
-│  ├─ vmtest/        虚拟机破坏性实测脚本生成器
-│  ├─ gen-languages.ps1   多语言生成
-│  └─ build-all.ps1       C# 旧版一键构建（历史）
+├─ Languages/        6 语种规则译文资产（*.xml）+ 翻译源（*_src_*.tsv）
+├─ assets/           README 插图
 └─ docs/             研究报告与交付文档（见下方索引）
 ```
 
@@ -299,7 +252,7 @@ SpaceReclaimer/
 
 ## 构建
 
-### Rust 界面（当前主线）
+### 构建单 exe
 
 前置条件：Rust stable（`x86_64-pc-windows-msvc`）+ **Windows SDK**（构建脚本要调用
 `rc.exe` 把 `app.manifest`、图标与版本信息编进 exe）。
@@ -325,60 +278,23 @@ cargo build --release
 > `gpui_platform_windows`（`default-features = false, features = ["d3d11"]`），
 > 自己构造 `Application::with_platform(...)`，清单只由本仓库提供一份。
 
-### C# 旧实现（历史，仅规则校验还在用）
-
-- **Windows 11**（开发机 build 10.0.26300+）或 Windows 10 1809+
-- **Visual Studio 2022 / 18**，含「.NET 桌面开发」+「Windows 应用 SDK」
-- **.NET 8 SDK**
-- ⚠ WinUI 3 应用**必须**用 **VS MSBuild** 构建（`dotnet build` 缺少
-  `Microsoft.Build.Packaging.Pri.Tasks.dll`，会在 MrtCore.PriGen 报 MSB4062）；
-  但 `Rules` / `Engine` / `cli` / `verify` / `tests` 可用 `dotnet build`。
-
-```powershell
-# 生成规则校验报告 + 跑测试 + 构建 CLI（规则资产仍由这套工具校验）
-powershell -ExecutionPolicy Bypass -File build\build-all.ps1
-```
-
-### 分步构建
-
-```powershell
-# 1) 规则校验报告
-dotnet run --project build\verify\VerifyRules.csproj -- --all "rules" --report "docs\rule-validation.md"
-
-# 2) 规则校验测试（应为 158 通过 / 0 失败）
-dotnet run --project build\tests\RuleValidationTests.csproj -- "rules"
-
-# 3) 命令行工具
-dotnet build build\cli\SpaceReclaimer.Cli.csproj
-
-# 4) WinUI 3 应用（必须用 VS MSBuild）
-& "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" `
-  src\App\SpaceReclaimer.App.csproj /p:Configuration=Release /p:Platform=x64 /restore /v:minimal /nologo
-```
-
 ---
 
 ## 测试与验证
 
 | 层级 | 内容 | 结果 / 命令 |
 |---|---|---|
-| 规则校验 | 171 条 · **0 错误 / 0 警告** | `build\verify` `--report` |
-| 校验测试 | **158 断言**通过 / 0 失败（含护栏白名单回归） | `build\tests` |
-| CLI 冒烟 | `list` / `plan` / 只读 `scan` | `build\cli` |
-| **VM 破坏性实测** | **9 项** `RequireBreakTest=true` 规则 | `build\vmtest\generated\run-all.ps1` |
+| 静态检查 | 全工作区 `-D warnings`，含「禁用 `std::fs` 删除 API」的编译期红线 | `cargo clippy --workspace --all-targets -- -D warnings` |
+| 单元 / 接线测试 | **110 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
+| 真实扫描实测 | 171 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
+| 回收站端到端 | 顶层目录 → 回收站 `$I`/`$R` 成对产生；失败如实报 `Failed` | 真实回收站实测样例 |
+| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.6.0`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
 
-### 虚拟机破坏性实测（发布前必做）
-
-对会触发不可逆 / 系统级变更的 **9 条**规则（WinSxS、系统 Appx、Installer、Package Cache、
-VS 安装源、过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）：
-
-```powershell
-# 在【快照干净】的 VM 上、以管理员运行
-powershell -ExecutionPolicy Bypass -File build\vmtest\generated\run-all.ps1
-```
-
-每项自动执行「前置检查 → 快照基线 → 清理 → 健康校验（DISM / SFC / Appx / 驱动 …）→ 判定」，
-产出 `PASS` / `REGRESSION` / `CLEAN-ERROR` 与工件目录；**任一项非 `PASS` 即需回滚快照并降级该规则**。
+> 0.01 的 C# 版曾附带 `srcli` 与 VM 破坏性实测脚本（`build/`），已随旧代码一并移除。
+> **9 条** `RequireBreakTest` 规则（WinSxS、系统 Appx、Installer、Package Cache、VS 安装源、
+> 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准保留在
+> [docs/rule-validation.md](docs/rule-validation.md)；这些规则在 Rust 引擎里一律路由到
+> 官方接口，重跑 VM 破坏性实测需在虚拟机中重建调用入口。
 
 ---
 
@@ -403,20 +319,18 @@ powershell -ExecutionPolicy Bypass -File build\vmtest\generated\run-all.ps1
 </Rules>
 ```
 
-校验器（`RuleSetLoader.ValidateItems`）在**编译期**强制：Id 唯一、L3 必须带 `Warning`、
-聊天 / 办公路径必须 `CacheOnly=true`、受保护系统路径不得普通删除等。
+校验器（`sr_core::rules::validate`）强制：Id 唯一、L3 必须带 `Warning`、聊天 / 办公路径必须
+`CacheOnly=true`、受保护系统路径不得普通删除等。规则在 `builtin` 里用 `include_str!` 内嵌，
+解析或校验不通过即启动失败；另有一组单测锁住这些约束，防止改规则时悄悄放宽。
 
 ---
 
 ## 多语言
 
-- **6 语种**：`zh-Hans` / `zh-Hant` / `en` / `ja` / `ru` / `fr`，UI（18 项）+ 171 条规则**全量**。
-- 翻译源为 `Languages/_src_<lang>.tsv`（UTF-8），由 `build/gen-languages.ps1` 生成
-  `Languages/<lang>.xml`。校验器会确认 6 语种条目数与主规则集**一致**。
-
-```powershell
-powershell -ExecutionPolicy Bypass -File build\gen-languages.ps1
-```
+- **6 语种**：`zh-Hans` / `zh-Hant` / `en` / `ja` / `ru` / `fr`，界面文案 6 种齐备。
+- 171 条规则的译文资产在 `Languages/*.xml`，翻译源为 `Languages/_src_<lang>.tsv`（UTF-8）。
+  0.06 的 Rust 界面暂以中文原文显示规则名称与说明，接入计划见
+  [docs/PROGRESS.md](docs/PROGRESS.md)。
 
 ---
 
@@ -427,7 +341,8 @@ powershell -ExecutionPolicy Bypass -File build\gen-languages.ps1
 （命中 `FileStorage` / `Msg` / `.db` 等即拒绝）。宁可漏清，绝不错清。
 
 **Q：删错了能恢复吗？**
-默认**进回收站**，可随时还原。只有显式开启 `--no-recycle` / 永久删除开关才会绕过回收站，且会二次确认。
+默认**进回收站**，可随时还原。0.06 的界面不提供永久删除：回收站调用失败会如实上报为失败，
+**绝不静默退化成永久删除**。
 
 **Q：为什么要管理员权限？**
 清理 WinSxS、Update 缓存、事件日志等系统级位置需要提权，并强制走 DISM / wevtutil 等**微软官方接口**，
