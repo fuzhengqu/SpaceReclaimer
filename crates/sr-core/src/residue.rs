@@ -1,4 +1,4 @@
-//! 卸载残留「已知应用」登记表 —— 旧 C# 版 `ResidueRegistry.cs` 的 1:1 搬迁。
+//! 卸载残留「已知应用」登记表 —— 判定某应用是否已卸载所需的应用清单。
 //!
 //! 仅登记「厂商 + 产品」的稳定安装检测关键字（注册表 `DisplayName` / 目录名 / Appx Name
 //! 包含其一即视为已安装）。**绝不包含任何凭据 / 路径隐私。**
@@ -12,7 +12,7 @@ pub struct ResidueEntry {
     pub install_keys: &'static [&'static str],
 }
 
-/// 全部登记项（顺序与旧版一致）。
+/// 全部登记项。
 pub const KNOWN: &[ResidueEntry] = &[
     ResidueEntry {
         app: "Adobe Creative Cloud",

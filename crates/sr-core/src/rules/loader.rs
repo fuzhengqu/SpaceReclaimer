@@ -1,8 +1,8 @@
-//! 规则加载 —— 旧 C# 版 `RuleSetLoader.cs` 的 `LoadDirectory` 1:1 搬迁。
+//! 规则加载 —— 读取并合并 `*.rules.xml` 片段。
 //!
 //! 只扫描目录**顶层**的 `*.rules.xml`，按 `OrdinalIgnoreCase` 文件名排序后**合并**为
-//! 统一规则集。解析为手写 `quick-xml` reader（旧版用 `XmlSerializer`；XML 里属性与
-//! 子元素混用，且元素名与展示文本都存在，故手写更可控）。
+//! 统一规则集。解析为手写 `quick-xml` reader（XML 里属性与子元素混用，且元素名与
+//! 展示文本都存在，故手写更可控）。
 //!
 //! 一个 `RuleDocument` 对应一个片段文件；合并时把 `source_file` 填成文件名。
 
@@ -18,8 +18,8 @@ use crate::rules::model::{PathKind, RuleAction, RuleApplicable, RuleDocument, Ru
 
 /// 从一个目录加载全部顶层 `*.rules.xml` 片段并合并为一个规则文档。
 ///
-/// 返回 `(文档, 解析错误列表)`。解析错误以 `Err(消息)` 形式返回（对应旧版把异常
-/// 收集进 `ValidationResult.Issues` 的行为）。
+/// 返回 `(文档, 解析错误列表)`。解析错误以 `Err(消息)` 形式返回并收集进
+/// `ValidationResult.Issues`。
 pub fn load_directory(dir: &Path) -> (RuleDocument, Vec<String>) {
     let mut merged = RuleDocument::default();
     let mut errors = Vec::new();
@@ -96,7 +96,7 @@ fn file_name_of(path: &Path) -> String {
 pub fn parse_str(xml: &str) -> Result<RuleDocument, String> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(true);
-    // 旧版 `XmlReaderSettings { IgnoreComments = true }`：忽略注释。
+    // 忽略注释。
     let mut doc = RuleDocument::default();
 
     let mut buf = Vec::new();
@@ -409,7 +409,7 @@ fn attrs_of(e: &quick_xml::events::BytesStart<'_>) -> Vec<(String, String)> {
     out
 }
 
-/// 与 `XmlSerializer` 的 bool 解析一致：接受 `true/false/1/0`（大小写不敏感）。
+/// bool 解析：接受 `true/false/1/0`（大小写不敏感）。
 fn parse_bool(s: &str) -> bool {
     matches!(s.trim().to_ascii_lowercase().as_str(), "true" | "1")
 }

@@ -1,7 +1,7 @@
 # SpaceReclaimer — 受保护路径白名单（三层护栏）
 
 > 本文档是 SpaceReclaimer 的**安全底座**。所有安全判定都**编译内置、只读**，写在
-> `src/Rules/Guardrails.cs` 中；**XML 规则无法声明、无法绕过、无法关闭**。任何越界行为都会
+> `sr-core::guardrails` 中；**XML 规则无法声明、无法绕过、无法关闭**。任何越界行为都会
 > 被引擎在枚举阶段直接拦截。
 >
 > 红线（贯穿全项目）：**只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。**
@@ -172,5 +172,5 @@ Chromium / CEF / Electron 通用
 - 官方动作**只调用系统自带工具**（dism / pnputil / msiexec / vssadmin / wevtutil …），
   绝不手删 WinSxS / Installer / Package Cache / Delivery Optimization。
 
-> **变更纪律**：任何对 `Guardrails.cs` 的改动都属于「收紧安全边界」或「经实测证实的必要放行」，
-> 必须同步更新本文档、`docs/rule-validation.md`，并重跑 `build/tests`（158 断言全绿）。
+> **变更纪律**：任何对 `sr-core::guardrails` 的改动都属于「收紧安全边界」或「经实测证实的必要放行」，
+> 必须同步更新本文档、`docs/rule-validation.md`，并重跑 `cargo test --workspace` 全绿。

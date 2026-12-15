@@ -1,4 +1,4 @@
-//! 清理级别 —— 旧 C# 版 `RuleModel.cs` 的 `CleanLevel` 1:1 搬迁。
+//! 清理级别 —— `L0–L3` 四级安全分级的取值。
 //!
 //! 语义映射：`Safe→L0, Recommended→L1, Careful→L2, Risky→L3`。
 //! 只有 `L0/L1` 默认勾选（另见 `RuleItem::default_checked`）。

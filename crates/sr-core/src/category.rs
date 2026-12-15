@@ -1,11 +1,11 @@
-//! 规则分类 —— 从旧 C# `RuleCategory` 12 值词汇搬到 `sr-core`。
+//! 规则分类 —— 12 个用途分类词汇与顶层分类聚合。
 //!
-//! 关键决策（本轮）：`rules/*.xml` 实际使用 **12 个** `Category` 值，而 UI 契约
+//! `rules/*.xml` 实际使用 **12 个** `Category` 值，而 UI 契约
 //! （`sr-ui::types::Category`）只有 5 个粗桶。`sr-core` 保留 **12 值原貌**，
-//! 通过 [`RuleCategory::ui_bucket`] 映射到 UI 的 5 桶 —— 这样引擎忠实于规则，
-//! 而 `sr-ui` 一行不改。未来若要放大分类粒度，只需改 `ui_bucket`，不必动解析。
+//! 通过 [`RuleCategory::ui_bucket`] 映射到 UI 的 5 桶 —— 引擎忠实于规则，
+//! `sr-ui` 只认粗桶。未来若要放大分类粒度，只需改 `ui_bucket`，不必动解析。
 
-/// 顶层分类：系统 / 应用（对应 C# `RuleTopCategory`）。
+/// 顶层分类：系统 / 应用。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TopCategory {
     System,
@@ -79,7 +79,7 @@ impl RuleCategory {
 
     /// 映射到 UI 契约（`sr-ui::types::Category`）的 5 个粗桶。
     ///
-    /// 映射规则（本轮采用，保持 UI 契约不动）：
+    /// 映射规则（保持 UI 契约稳定）：
     /// - `SystemJunk`  ← Obsolete / System / Win11 / DriverCache / Security
     /// - `AppCache`    ← Browser / ChatOffice / OfficeCollab / AiAgent / DevTools / Media
     /// - `Logs`        ← 无直接对应（日志类条目由具体分组体现，这里不占用）
@@ -105,7 +105,7 @@ impl RuleCategory {
         }
     }
 
-    /// 中文显示名（对应 C# `CategoryInfo.Name`）。
+    /// 中文显示名。
     pub fn display_zh(self) -> &'static str {
         match self {
             RuleCategory::Obsolete => "过期文件",

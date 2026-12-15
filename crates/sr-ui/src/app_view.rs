@@ -49,7 +49,7 @@ const VIEWPORT_ROWS: usize = 22;
 const TOP_BAR_H: f32 = 48.0;
 /// 底部拖动分隔条高度。
 const DIVIDER_H: f32 = 6.0;
-/// 扫描进度上报间隔（毫秒）—— 对齐旧版 `CleanOrchestrator.ProgressThrottle` 的 50ms。
+/// 扫描进度上报间隔（毫秒）。
 const PROGRESS_THROTTLE_MS: u64 = 50;
 
 pub struct AppView {
@@ -241,9 +241,9 @@ impl AppView {
     /// 开始扫描：进入 `Scanning`，**保持收起**（用户不必盯扫描过程）。
     ///
     /// 真实扫描在 GPUI 后台执行器上跑（只读枚举磁盘，可能耗时数十秒），
-    /// 并行度与旧版一致（`sr_core::scan::degree_of_parallelism`，环境变量
+    /// 并行度取自 `sr_core::scan::degree_of_parallelism`（环境变量
     /// `SPACERECLAIMER_DOP` 可覆盖）。扫描期间**每 50ms** 把已完成条数汇总成
-    /// 进度（与旧版 `ProgressThrottle` 对齐：读原子值 → 去重 → 上报），
+    /// 进度（读原子值 → 去重 → 上报），
     /// 界面线程全程不阻塞；完成后回填每条规则的 `size_bytes`/`item_count`，
     /// 重算结果面板并进入 `Done`。
     pub fn start_scan(&mut self, cx: &mut Context<Self>) {
@@ -289,7 +289,7 @@ impl AppView {
                 outcome
             });
 
-            // 50ms 节流上报：值没变就跳过重绘（旧版 `CompareExchange` 去重等价物）。
+            // 50ms 节流上报：值没变就跳过重绘。
             let mut reported = 0usize;
             loop {
                 if finished.load(Ordering::Acquire) {
@@ -339,7 +339,7 @@ impl AppView {
     ///
     /// 1. **没东西可清**：选中且 `size_bytes > 0` 为空 → 只提示，不动文件。
     /// 2. **L3 二次确认**：勾选项里含 L3 风险规则且尚未确认 → 只把界面切到
-    ///    「确认清理 / 取消」，**不进清理**。旧版没有确认框，这里在 Rust 侧自建。
+    ///    「确认清理 / 取消」，**不进清理**。
     ///
     /// 通过两道门后：进入 `Cleaning`，在 GPUI 后台执行器上按 `clean_ids_with_progress`
     /// 并行清理（回收站删除，护栏逐条判定），每 50ms 汇总一次进度；完成后按

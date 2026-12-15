@@ -19,8 +19,8 @@ Local checkout: `D:\SoftwareCache\Rust\.cargo\git\checkouts\gpui-1c75a3804e14d2c
 ## 1. The requirement we cannot meet via Cargo features
 
 The finished product must ship a manifest declaring **`requireAdministrator`** (a cleaner
-needs elevation for system/temp paths) plus **`perMonitorV2`** DPI awareness. The C#
-`src/App/app.manifest` already carries exactly this.
+needs elevation for system/temp paths) plus **`perMonitorV2`** DPI awareness. Our
+`crates/sr-app/app.manifest` carries exactly this.
 
 GPUI ships **its own** `RT_MANIFEST`, embedded by its build script when the
 `windows-manifest` feature is on:
@@ -90,7 +90,7 @@ Two equivalent routes; (b) is preferred because it is a smaller diff to track up
 - **(a) Drop the embed and own the manifest.** In a local fork (or `[patch]`), remove
   `windows-manifest` from `gpui_platform_windows`' default and from
   `gpui_platform`'s Windows `gpui` dependency; then add our own `build.rs` using
-  `embed-resource` to embed `src/App/app.manifest`.
+  `embed-resource` (or `rc.exe`) to embed `crates/sr-app/app.manifest`.
 - **(b) Keep GPUI's DPI/Heap/Common-Controls settings, add elevation.** Replace the
   contents of the embedded `gpui.manifest.xml` with our merged manifest that keeps
   `PerMonitorV2`, `SegmentHeap`, Common-Controls v6 **and** sets
@@ -105,7 +105,7 @@ code. It is deferred until the engine (which actually needs elevation) lands.
 - Manifest embedding is static; it adds ~1 KB, no external files. Compatible with the
   single-exe green build.
 - A `requireAdministrator` manifest means the OS shows a UAC prompt at launch. That is the
-  intended behavior for a system cleaner and matches the existing C# product.
+  intended behavior for a system cleaner.
 - Packaging is unaffected by the change above: the deliverable remains one `cargo build
   --release` exe with no runtime dependencies beyond the OS.
 
@@ -127,7 +127,7 @@ code. It is deferred until the engine (which actually needs elevation) lands.
 - Confirm the merged manifest is accepted by the linker with no duplicate-resource warning
   (`LNK` / `mt.exe`). *(To be checked once the patch exists — not yet observed.)*
 - Confirm elevation still happens with `PerMonitorV2` DPI scaling intact under the RDP /
-  software-rendered configuration already tracked in `docs/mvp-ui-spec.md` §7, item 1.
+  software-rendered configuration.
 
 ---
 

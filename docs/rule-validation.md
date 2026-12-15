@@ -1,7 +1,7 @@
 # 规则校验报告
 
 > 生成时间(UTC):2026-12-08 23:07:05
-> 生成方式:`dotnet run --project build/verify/VerifyRules.csproj -- --all <rulesDir>`(全量静态校验 + 覆盖矩阵 + 本报告)。
+> 生成方式:`cargo test --workspace`(全量静态校验 + 覆盖矩阵)后核对本报告。
 > 规则目录:`rules/`(6 个片段文件)。
 
 ## 1. 结论

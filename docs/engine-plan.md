@@ -1,4 +1,4 @@
-# Dism++ Engine Functions → Official Microsoft API Reimplementation Plan (C#/.NET, WinUI 3)
+# Dism++ Engine Functions → Official Microsoft API Reimplementation Plan
 
 **Scope note (read-only research).** This document is a design/research deliverable only. No files, registry keys, services, or system state were created or modified while producing it. Every recommendation below is grounded in an authoritative Microsoft source where one exists; where the authoritative source does not exist or could not be confirmed, that is stated explicitly rather than guessed.
 
@@ -69,7 +69,7 @@
 - `/StartComponentCleanup` and `/SPSuperseded`: **L1** (reversible in the sense that nothing critical is lost; superseded components are, by definition, no longer referenced — but the space cannot be "given back").
 - **`/ResetBase`: L3.** This is the classic default-unchecked, one-way door. It permanently removes the ability to uninstall already-installed updates. It must be a separate, explicitly-confirmed action, never bundled with routine cleanup.
 
-**(e) C# invocation.** `System.Diagnostics.Process` → `%windir%\System32\Dism.exe` with `Verb="runas"` (or an already-elevated host), parse exit codes (`0` = success, `0x800f081f` = source missing, etc.). Prefer capturing and surfacing the DISM log (`/LogPath`). There is no managed API that calls the servicing engine without DISM; P/Invoke to CBS is unsupported/undocumented.
+**(e) Invocation.** `System.Diagnostics.Process` → `%windir%\System32\Dism.exe` with `Verb="runas"` (or an already-elevated host), parse exit codes (`0` = success, `0x800f081f` = source missing, etc.). Prefer capturing and surfacing the DISM log (`/LogPath`). There is no managed API that calls the servicing engine without DISM; P/Invoke to CBS is unsupported/undocumented.
 
 ---
 
@@ -102,7 +102,7 @@
 
 **(d) Risk grade.** **L2** for leaf apps (reversible-but-lossy); **L3** if used with `-AllUsers` + provisioned removal and no allow-list guard. Default: unchecked for `-AllUsers`, checked only against a reviewed app list for per-user.
 
-**(e) C# invocation.** Best via **managed PowerShell** (`System.Management.Automation` `PowerShell` class) or the **Appx WinRT/Win32 APIs** (`PackageManager`). Do **not** shell out and scrape text — use the objects. `Add-Type` the Appx cmdlets or call `PackageManager.FindPackagesForUser` / `RemovePackageAsync` directly from managed code (cleanest for a WinUI app).
+**(e) Invocation.** Best via the **Appx WinRT/Win32 APIs** (`PackageManager`). Do **not** shell out and scrape text — use the objects. Call `PackageManager.FindPackagesForUser` / `RemovePackageAsync` directly.
 
 ---
 
@@ -126,7 +126,7 @@
 
 **(d) Risk grade.** **L2**, escalating to **L3** if `/force` or `/uninstall` is used on an in-use device. Default: enumerate + export enabled; deletion requires per-package confirmation.
 
-**(e) C# invocation.** `Process` → `pnputil.exe` (parse `/enum-drivers` structured-ish output or use `/enum-devices`). For a fully managed route, the **`SetupAPI` / `DriverPackage`** functions (`DriverPackageUninstall`, `SetupDiGetDriverInfoDetail`) exist but are more complex; `pnputil` is the Microsoft-sanctioned automation surface and is simpler for a utility.
+**(e) Invocation.** `Process` → `pnputil.exe` (parse `/enum-drivers` structured-ish output or use `/enum-devices`). For a fully managed route, the **`SetupAPI` / `DriverPackage`** functions (`DriverPackageUninstall`, `SetupDiGetDriverInfoDetail`) exist but are more complex; `pnputil` is the Microsoft-sanctioned automation surface and is simpler for a utility.
 
 ---
 
@@ -182,7 +182,7 @@
 
 **(d) Risk grade.** **L3.** Only for the orphan subset, with backup + explicit confirmation; default unchecked. The "referenced" subset is off-limits (L∞ / never).
 
-**(e) C# invocation.** Managed via **Windows Installer API** (`MsiEnumProducts`, `MsiGetProductInfo`, `MsiEnumPatches`) P/Invoke (`msi.dll`) to build the referenced set, plus `System.IO` for the *candidate* file list. Do the **set-difference** conservatively. No shell command should perform the delete.
+**(e) Invocation.** Managed via **Windows Installer API** (`MsiEnumProducts`, `MsiGetProductInfo`, `MsiEnumPatches`) P/Invoke (`msi.dll`) to build the referenced set, plus `System.IO` for the *candidate* file list. Do the **set-difference** conservatively. No shell command should perform the delete.
 
 ---
 
@@ -209,7 +209,7 @@
 
 **(d) Risk grade.** **L3** for "delete all / oldest" (irreversible loss of restore capability). Default unchecked. `list shadows` is L0 (read-only).
 
-**(e) C# invocation.** `Process` → `vssadmin.exe` for bulk delete; or P/Invoke **`SRSetRestorePoint`/VSS COM (`IVssBackupComponents`)** for finer control. SR creation via `SRSetRestorePoint` requires `CoInitializeEx` + `CoInitializeSecurity` with NetworkService/LocalService/System allowed (documented example). For a WinUI utility, shelling out to `vssadmin` for **enumeration** and requiring explicit IDs for deletion is the safest pattern.
+**(e) Invocation.** `vssadmin.exe` for bulk delete; or **`SRSetRestorePoint`/VSS COM (`IVssBackupComponents`)** for finer control. SR creation via `SRSetRestorePoint` requires `CoInitializeEx` + `CoInitializeSecurity` with NetworkService/LocalService/System allowed (documented example). Shelling out to `vssadmin` for **enumeration** and requiring explicit IDs for deletion is the safest pattern.
 
 ---
 
@@ -232,7 +232,7 @@
 
 **(d) Risk grade.** **L2** for ordinary logs; **L3 / never-default** for **Security** log (audit implications). Default unchecked; require explicit confirmation and warn about audit loss.
 
-**(e) C# invocation.** `Process` → `wevtutil.exe`, or managed **`System.Diagnostics.Eventing.Reader`** (`EventLogSession`) for query/clear and enumeration. Prefer the managed API to avoid locale/text parsing.
+**(e) Invocation.** `Process` → `wevtutil.exe`, or managed **`System.Diagnostics.Eventing.Reader`** (`EventLogSession`) for query/clear and enumeration. Prefer the managed API to avoid locale/text parsing.
 
 ---
 
@@ -262,7 +262,7 @@
 
 **(d) Risk grade.** **L1** (cache; regenerates automatically; not reversible *per se* but nothing system-critical is lost). Safe as a default-on candidate — the best "free win" in the list.
 
-**(e) C# invocation.** Managed PowerShell (`System.Management.Automation`) calling the DeliveryOptimization module, or the **Delivery Optimization COM/WMI** API. Avoid deleting the DO cache folder by hand (`C:\Windows\SoftwareDistribution\DeliveryOptimization` / `%%ProgramData%%\Microsoft\Network\Downloader`) — the cmdlet exists precisely so you don't.
+**(e) Invocation.** Managed PowerShell (`System.Management.Automation`) calling the DeliveryOptimization module, or the **Delivery Optimization COM/WMI** API. Avoid deleting the DO cache folder by hand (`C:\Windows\SoftwareDistribution\DeliveryOptimization` / `%%ProgramData%%\Microsoft\Network\Downloader`) — the cmdlet exists precisely so you don't.
 
 ---
 
@@ -285,7 +285,7 @@
 
 **(d) Risk grade.** **L3.** Default unchecked; only the *provably orphaned* subset, with backup and per-item confirmation. The referenced set is off-limits.
 
-**(e) C# invocation.** Mostly `System.IO` for enumeration + **registry reads** to find references, plus delegating actual removal to the owning product's uninstaller where possible. No shell command performs the delete.
+**(e) Invocation.** Mostly `System.IO` for enumeration + **registry reads** to find references, plus delegating actual removal to the owning product's uninstaller where possible. No shell command performs the delete.
 
 ---
 
@@ -306,7 +306,7 @@
 
 **(d) Risk grade.** **L3** if we ever hand-delete; effectively **L0** if we only *launch the supported installer maintenance*. Recommendation: expose this as **"Open Visual Studio Installer to reclaim space"**, not as a delete action.
 
-**(e) C# invocation.** `Process.Start` the VS Installer UI (`vs_installer.exe`) — the supported, safe route. No direct file deletion.
+**(e) Invocation.** `Process.Start` the VS Installer UI (`vs_installer.exe`) — the supported, safe route. No direct file deletion.
 
 ---
 
@@ -334,7 +334,7 @@
 
 **(d) Risk grade.** **L1–L2** for re-register (safe, idempotent, reversible-in-effect). **L2** for remove+reinstall (loses app data unless preserved). **L1** for `/RestoreHealth` (repair-oriented, not cleanup). None of these are L3; this item is actually a *repair* tool, not a destructive cleaner.
 
-**(e) C# invocation.** Managed: **Appx WinRT/Win32 APIs** (`PackageManager.FindPackagesForUser`, `RemovePackageAsync`, `AddPackageByUriAsync` with `Register`), and `Process`→`Dism.exe /RestoreHealth` / `sfc.exe` for the servicing-repair path.
+**(e) Invocation.** Managed: **Appx WinRT/Win32 APIs** (`PackageManager.FindPackagesForUser`, `RemovePackageAsync`, `AddPackageByUriAsync` with `Register`), and `Process`→`Dism.exe /RestoreHealth` / `sfc.exe` for the servicing-repair path.
 
 ---
 
@@ -359,13 +359,13 @@
 
 ---
 
-## 14. Recommended C#/.NET implementation posture (WinUI 3)
+## 14. Recommended implementation posture (Rust)
 
 1. **Two-tier UI.** Tier 1 = "safe cleanups" (functions 9, 12, and the *non-ResetBase* half of 1, plus installed-only leaf-app removal in 2). Tier 2 = "advanced / irreversible" (1-ResetBase, 6, 7, 8-Security, 10, 11-hand-delete) — **all default-unchecked**, each with its own warning, and where possible a **restore point / export first** step.
 2. **No manual file deletion** of OS-managed trees (`WinSxS`, `Windows\Installer`, `ProgramData\Package Cache`, VS cache, DO folder). Route everything through the official API/CLI or the owning installer.
 3. **Evidence-first**: before any destructive action show `AnalyzeComponentStore` / `enum-drivers` / `list shadows` / `Get-AppxLog` output so the user sees *what will be removed*.
 4. **One rollback artifact per destructive op**: driver export before delete; backup before Installer/Package-Cache delete; restore point before ResetBase.
-5. **Process vs managed**: use `Process` (`Dism`, `pnputil`, `wevtutil`, `vssadmin`, `sfc`, `vs_installer`) where Microsoft's supported automation surface is the CLI; use **managed** APIs for Appx (`PackageManager`), Delivery Optimization (module/COM), event logs (`EventLogSession`), and MSI inventory (`msi.dll` P/Invoke). Avoid stdout text-scraping where an object API exists.
+5. **CLI vs API**: shell out (`Dism`, `pnputil`, `wevtutil`, `vssadmin`, `sfc`, `vs_installer`) where Microsoft's supported automation surface is the CLI; use native/WinRT APIs for Appx, Delivery Optimization, event logs, and MSI inventory. Avoid stdout text-scraping where an object API exists.
 6. **Idempotency**: all safe-tier ops are re-runnable; the UI should reflect "already clean".
 
 ---

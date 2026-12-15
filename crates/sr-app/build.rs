@@ -1,7 +1,7 @@
 //! 把 `app.manifest`、应用图标与版本信息嵌入可执行文件。
 //!
-//! 旧 C# 版通过 `<ApplicationManifest>` / `<ApplicationIcon>` 声明这两件事；Rust 侧
-//! 的等价做法是把资源编成 `.res` 再交给链接器，因此本脚本负责：
+//! 等价于传统 MSBuild 的 `<ApplicationManifest>` / `<ApplicationIcon>`：把资源编成
+//! `.res` 再交给链接器，因此本脚本负责：
 //!
 //! 1. 找 `rc.exe`（Windows SDK 里，MSVC 14.5x 起已不再随 VC 工具目录分发）；
 //! 2. 生成一个临时 `.rc`，引入 `app.manifest`（RT_MANIFEST id=1）、图标与 VERSIONINFO；

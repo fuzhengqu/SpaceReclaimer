@@ -1,21 +1,15 @@
-//! 只读扫描 —— 旧 C# 版 `FileEngine.Scan` 的 1:1 搬迁。
+//! 只读扫描引擎 —— 把一条规则展开、枚举、测量为可清理条目。
 //!
 //! 本模块**只读**：`std::fs` 仅用 `read_dir` / `metadata` / `exists` 类调用，
-//! 不做任何创建/写入/删除。删除路径在 `guard.rs`（第 4 片）由其构造闸门把关。
+//! 不做任何创建/写入/删除。删除路径在 `guard.rs` 由其构造闸门把关。
 //!
-//! 对应关系（旧 C# → 本模块）：
+//! 主要职责：
 //!
-//! | C#                     | Rust                          |
-//! |------------------------|-------------------------------|
-//! | `Scan(item, session)`  | [`scan_rule`]                 |
-//! | `ExpandRootPath`       | [`expand_root_path`]          |
-//! | `ContainsUserToken`    | [`contains_user_token`]       |
-//! | `SubstituteUserTokens` | [`substitute_user_tokens`]    |
-//! | `EnumerateUserProfiles`| [`enumerate_user_profiles`]   |
-//! | `ExpandWildcards`      | [`expand_wildcards`]          |
-//! | `EnumerateMatches`     | [`enumerate_matches`]         |
-//! | `Measure`              | [`Session::measure`]          |
-//! | `SafeMatcher`          | [`SafeMatcher`]               |
+//! - 路径展开：[`expand_root_path`] / [`expand_wildcards`] / [`substitute_user_tokens`] /
+//!   [`enumerate_user_profiles`]（`%USERPROFILE%` 等多用户令牌）。
+//! - 命中枚举：[`enumerate_matches`]（`SafeMatcher` 做通配 / 前后缀匹配）。
+//! - 体积测量：[`Session::measure`]（会话级缓存，重叠目录只递归统计一次）。
+//! - 单条规则入口：[`scan_rule`]。
 //!
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
@@ -27,7 +21,7 @@ use std::path::{Path, PathBuf};
 /// 目录体积测量缓存上限（会话级）。超过则不再写入，避免内存膨胀。
 pub const MEASURE_CACHE_LIMIT: usize = 8192;
 
-/// 扫描范围 —— 与旧版 `ScanScope` 对齐。
+/// 扫描范围。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ScanScope {
     /// 只扫当前用户。
@@ -37,7 +31,7 @@ pub enum ScanScope {
     Machine,
 }
 
-/// 一条被枚举命中的条目（对应旧版 `Entry`）。
+/// 一条被枚举命中的条目。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub full_path: String,
@@ -45,7 +39,7 @@ pub struct Entry {
     pub size: u64,
 }
 
-/// 单条规则的扫描结果（对应旧版 `RuleResult` 的只读投影）。
+/// 单条规则的扫描结果（只读投影）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RuleScanResult {
     pub rule_id: String,
@@ -58,14 +52,14 @@ pub struct RuleScanResult {
     pub entries: Vec<Entry>,
 }
 
-/// 默认并发度上限（对应旧版 `clamp(cores, 2, 16)`）。
+/// 默认并发度下限。
 pub const DOP_MIN: usize = 2;
-/// 默认并发度上限（对应旧版 `clamp(cores, 2, 16)`）。
+/// 默认并发度上限（核数 `clamp(2, 16)`）。
 pub const DOP_MAX: usize = 16;
 /// 并发度环境变量覆盖上限（防误配过高）。
 pub const DOP_HARD_CAP: usize = 64;
 
-/// 计算扫描并发度（对应旧版 `GetDegreeOfParallelism`）。
+/// 计算扫描并发度。
 ///
 /// 优先读环境变量 `SPACERECLAIMER_DOP`（显式正数且 ≤ [`DOP_HARD_CAP`] 才生效），
 /// 否则取可用并行度 `clamp(cores, 2, 16)`。
@@ -94,14 +88,14 @@ impl Session {
         Self::default()
     }
 
-    /// 清空会话级测量缓存（对应旧版 `BeginSession`）。
+    /// 清空会话级测量缓存。
     pub fn begin(&mut self) {
         self.measure_cache.clear();
     }
 
     /// 递归测量目录体积（字节）；结果在会话内缓存，同一目录只算一次。
     ///
-    /// 任何 IO 失败都吞掉（视为 0），与旧版一致——扫描必须健壮、不因个别
+    /// 任何 IO 失败都吞掉（视为 0）——扫描必须健壮、不因个别
     /// 无权限目录中断整条规则。
     pub fn measure(&mut self, dir: &str) -> u64 {
         if let Some(&cached) = self.measure_cache.get(dir) {
@@ -131,7 +125,7 @@ impl Session {
     }
 }
 
-/// 对单条规则执行扫描（只读）。等价于旧版 `FileEngine.Scan`。
+/// 对单条规则执行扫描（只读）。
 pub fn scan_rule(item: &RuleItem, session: &mut Session, scope: ScanScope) -> RuleScanResult {
     let mut result = RuleScanResult {
         rule_id: item.id.clone(),
@@ -427,8 +421,8 @@ pub struct SafeMatcher {
 impl SafeMatcher {
     /// 由排除 glob 列表构造。
     ///
-    /// 语义与旧版一致：`"^" + Regex.Escape(glob) 里 \* → .* 、\? → . + "$"`，
-    /// 大小写不敏感；对 `Path.GetFileName(fullPath)` 与
+    /// 每个 glob 编译为 `^…$` 正则：`*` → `.*`、`?` → `.`，大小写不敏感；
+    /// 对 `Path.GetFileName(fullPath)` 与
     /// `Path.GetRelativePath(root, fullPath)` **任一命中即排除**。
     pub fn new(excluded: &[String]) -> Self {
         let regexes = excluded
@@ -484,14 +478,12 @@ fn scan_one(item: &RuleItem, session: &mut Session, scope: ScanScope) -> RuleSca
 
 /// 对一批规则**并发**执行只读扫描，返回与输入**同序**的结果。
 ///
-/// 对应旧版 `FileEngine.Scan` 的并行批处理：用 `dop` 个线程共同消费共享的
-/// 规则索引（原子取号），每条规则用**独立的 `Session`**（线程私有测量缓存，
-/// 避免跨线程共享可变状态）。任何单条规则内的 IO 失败都被吞掉，不影响其他
-/// 规则，也不 panic。
+/// 用 `dop` 个线程共同消费共享的规则索引（原子取号），每条规则用**独立的
+/// `Session`**（线程私有测量缓存，避免跨线程共享可变状态）。任何单条规则内的
+/// IO 失败都被吞掉，不影响其他规则，也不 panic。
 ///
-/// **适用性过滤**：与旧版 `CleanOrchestrator.Scan` 一致，扫描前先过
-/// [`crate::applicable::is_applicable`]，不适用的规则返回零命中占位结果
-/// （保留 `rule_id` / `rule_name`），从而保持输入顺序不被破坏。
+/// **适用性过滤**：扫描前先过 [`crate::applicable::is_applicable`]，不适用的规则
+/// 返回零命中占位结果（保留 `rule_id` / `rule_name`），从而保持输入顺序不被破坏。
 ///
 /// 红线：只读枚举，无删除、无写入。
 pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> Vec<RuleScanResult> {
@@ -505,8 +497,8 @@ pub fn scan_batch_parallel(items: &[RuleItem], scope: ScanScope, dop: usize) -> 
 /// 加锁或阻塞 —— 它处在扫描热路径上。
 ///
 /// 多线程下送达顺序**不保证**严格递增（先取到号未必先调用），接收方若要单调
-/// 进度应自行取最大值（如 `AtomicUsize::fetch_max`）。旧版 `ProgressThrottle`
-/// 的 50ms 节流由调用方（UI）负责，本函数不做节流。
+/// 进度应自行取最大值（如 `AtomicUsize::fetch_max`）。50ms 节流由调用方
+/// （UI）负责，本函数不做节流。
 pub fn scan_batch_parallel_with_progress<F>(
     items: &[RuleItem],
     scope: ScanScope,

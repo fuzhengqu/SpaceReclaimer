@@ -1,24 +1,18 @@
-//! 官方接口处理器 —— 旧 C# 版 `OfficialHandlers.cs` 的 1:1 搬迁。
-//!
-//! 每个处理器把一条规则的 `Action` 映射为对微软**官方** CLI 的安全调用
+//! 官方接口处理器 —— 把规则的 `Action` 映射为对微软**官方** CLI 的安全调用
 //! （DISM / pnputil / wevtutil / vssadmin / msiexec / PowerShell 官方 cmdlet）。
 //!
 //! 红线：受保护系统根（WinSxS / Installer / Package Cache 等）一律经此层，
 //! 绝不直接手删。处理器名单与 [`crate::rules::validate::is_known_handler`] 共用
 //! 同一份 [`NAMES`]，避免两份名单漂移。
 //!
-//! | C#                  | Rust              |
-//! |---------------------|-------------------|
-//! | `Names` / `IsKnown` | [`NAMES`] / [`is_known`] |
-//! | `Execute`           | [`execute`]       |
-//! | `BuildCommand`      | [`build_command`] |
-//! | `RunProcess`        | [`run_process`]   |
+//! 对外入口：[`NAMES`] / [`is_known`] 公布名单，[`build_command`] 组命令行，
+//! [`execute`] 执行，[`run_process`] 负责限时运行子进程。
 
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// 已知处理器名（Ordinal 精确比较，与旧版 `StringComparer.Ordinal` 一致）。
+/// 已知处理器名（Ordinal 精确比较）。
 pub const NAMES: &[&str] = &[
     "DismComponentCleanup",
     "DismAppxsCleanup",
@@ -44,7 +38,7 @@ pub const NAMES: &[&str] = &[
     "ExternalTool",
 ];
 
-/// 单次外部命令调用的结果（对应 C# `ProcessOutcome`）。
+/// 单次外部命令调用的结果。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProcessOutcome {
     pub exit_code: i32,
@@ -67,7 +61,7 @@ impl ProcessOutcome {
             .join("\n")
     }
 
-    /// 进程启动/读取失败时的统一结果（对应 C# catch 分支）。
+    /// 进程启动/读取失败时的统一结果。
     pub fn failed(message: impl Into<String>) -> Self {
         Self {
             exit_code: -1,
@@ -77,7 +71,7 @@ impl ProcessOutcome {
     }
 }
 
-/// 处理器名是否已登记（大小写敏感，与旧版一致）。
+/// 处理器名是否已登记（大小写敏感）。
 pub fn is_known(handler: &str) -> bool {
     NAMES.contains(&handler)
 }
@@ -100,8 +94,7 @@ pub fn execute(handler: &str, arguments: Option<&str>, dry_run: bool) -> Process
 
 /// 把处理器映射为命令行（仅使用公开、受支持的官方接口）。
 ///
-/// 逐条对齐 `OfficialHandlers.BuildCommand`（`OfficialHandlers.cs` 46–99），
-/// 包括 `DismComponentCleanup` 的 `ResetBase` 分支与 `NCCorruptedAppXOnlineCleanup`
+/// 覆盖 `DismComponentCleanup` 的 `ResetBase` 分支与 `NCCorruptedAppXOnlineCleanup`
 /// 的多行 PowerShell 脚本。
 pub fn build_command(handler: &str, arguments: Option<&str>) -> (String, String) {
     let extra = arguments.unwrap_or("");
@@ -182,13 +175,13 @@ const CORRUPT_APPX_PS: &str = concat!(
     "Write-Output ('CorruptAppxRemoved=' + $corrupt.Count)\""
 );
 
-/// 外部进程等待上限（毫秒），对应旧版 `WaitForExit(600_000)`。
+/// 外部进程等待上限（毫秒）。
 pub const PROCESS_TIMEOUT_MS: u64 = 600_000;
 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-/// 启动外部进程并读取输出（对应 C# `RunProcess`）。
+/// 启动外部进程并读取输出。
 ///
 /// - 标准输出/错误并发读取，避免任一管道写满导致死锁；
 /// - 启动失败或超时统一返回 `exit_code = -1` 并写明原因（绝不吞掉）。

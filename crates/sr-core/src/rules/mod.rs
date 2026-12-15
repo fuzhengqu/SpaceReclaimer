@@ -1,9 +1,9 @@
-//! 规则层 —— 旧 C# `Rules/` 的 Rust 搬迁。
+//! 规则层 —— 规则 XML 的模型、加载、校验与内嵌数据源。
 //!
-//! - [`model`]：规则 XML 模型（`RuleModel.cs`）
-//! - [`loader`]：`*.rules.xml` 片段加载与合并（`RuleSetLoader.LoadDirectory`）
+//! - [`model`]：规则 XML 模型
+//! - [`loader`]：`*.rules.xml` 片段加载与合并
 //! - [`builtin`]：把 6 个片段编译期内嵌（单 exe 绿色版的运行时规则源）
-//! - [`validate`]：安全校验 + 处理器白名单（`RuleSetLoader.ValidateItems` + `EngineHandlers`）
+//! - [`validate`]：安全校验 + 处理器白名单
 
 pub mod builtin;
 pub mod loader;

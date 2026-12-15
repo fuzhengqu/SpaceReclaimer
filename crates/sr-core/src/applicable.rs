@@ -1,7 +1,6 @@
-//! 规则适用性判据 —— `CleanOrchestrator.IsApplicable` 的 1:1 搬迁。
+//! 规则适用性判据 —— 扫描与清理两个入口都先过这里，不适用就整条跳过。
 //!
-//! 旧版（`CleanOrchestrator.cs` 103–131）在扫描与清理两个入口都先调 `IsApplicable`，
-//! 不适用就整条跳过并记为 0 命中。本模块复刻同一套判据：
+//! 判据表：
 //!
 //! | 条件 | 语义 |
 //! |------|------|
@@ -11,8 +10,8 @@
 //! | `FileExist` | 展开 `%VAR%` 后**文件与目录都不存在** → 不适用 |
 //! | `ResidueFor` | 对应应用**仍已安装** → 整条不适用（在用，别清） |
 //!
-//! **刻意不判定**的字段（与旧版一致，避免自行加严或放宽语义）：
-//! `RegExist`、`PerUserOnly`、`MachineOnly` —— 旧版 `IsApplicable` 不消费它们。
+//! **刻意不判定**的字段（避免自行加严或放宽语义）：
+//! `RegExist`、`PerUserOnly`、`MachineOnly` —— 本层不消费它们。
 //!
 //! 红线：本模块只做**只读**探测（注册表 / `fs::metadata`），不写、不删。
 
@@ -77,8 +76,8 @@ impl OsVersion {
 
 /// 比较当前系统版本与规则要求的版本（`-1 / 0 / 1`）。
 ///
-/// **解析失败返回 0**（视为相等），与旧版 `Version.TryParse` 失败即 `return 0` 一致
-/// ——即「看不懂的要求不拦路」，宁可漏判也不误封规则。
+/// **解析失败返回 0**（视为相等）——即「看不懂的要求不拦路」，
+/// 宁可漏判也不误封规则。
 pub fn compare_os(current: OsVersion, required: &str) -> i32 {
     match parse_version(required) {
         Some(req) => match current.cmp(&req) {
@@ -274,7 +273,7 @@ mod tests {
 
     #[test]
     fn reg_exist_and_scope_flags_are_not_judged() {
-        // 与旧版一致：`RegExist` / `PerUserOnly` / `MachineOnly` 不参与适用性判定。
+        // `RegExist` / `PerUserOnly` / `MachineOnly` 不参与适用性判定。
         let it = item(Some(RuleApplicable {
             reg_exist: vec![r"HKLM\SOFTWARE\Definitely\NoSuchKey".into()],
             per_user_only: Some(true),

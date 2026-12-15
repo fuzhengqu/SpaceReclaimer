@@ -1,21 +1,11 @@
-//! 清理 —— 旧 C# 版 `FileEngine.Clean` 的 1:1 搬迁（含两处**有意收紧**）。
+//! 清理引擎 —— 把经护栏判定的条目移入回收站，返回三态结果。
 //!
-//! 对应关系（旧 C# → 本模块）：
+//! 两条硬约束：
 //!
-//! | C#                          | Rust                          |
-//! |-----------------------------|-------------------------------|
-//! | `FileEngine.Clean`          | [`clean_rule`]                |
-//! | `IRecycler.Delete`          | [`Recycler::delete`]          |
-//! | `IRecycler.EmptyDirectory`  | [`Recycler::empty_directory`] |
-//! | `FileEngine.TryTruncate`    | [`Recycler::truncate`]        |
-//! | `RecycleBinRecycler`        | [`ShellRecycler`]             |
-//!
-//! 与旧版的两处差异（均为**收紧**，方向都是「宁可漏清，绝不错清」）：
-//!
-//! 1. 旧版 `RecycleBinRecycler.FallbackToPermanent = true`：回收站失败时**静默永久删除**。
-//!    本版不照搬 —— 回收站失败即 [`CleanOutcome::Failed`] 并上报，绝不做永久删除兜底。
-//! 2. 旧版 `TryTruncate` 吞掉全部异常，截断失败也记为已清理。本版返回 `Err`，
-//!    字节不计入「已清理」。
+//! 1. **回收站失败绝不放宽**：回收站调用失败即 [`CleanOutcome::Failed`] 并上报，
+//!    不做永久删除兜底。这是「宁可漏清，绝不错清」在清理通道上的直接体现。
+//! 2. **截断失败如实上报**：`Recycler::truncate` 失败返回 `Err`，字节不计入「已清理」，
+//!    不静默吞掉。
 //!
 //! 安全类型闸门：[`Recycler`] 的全部方法只接收 [`DeletablePath`]，而它只能由
 //! [`DeletablePath::validate`] 构造 —— 「未经护栏校验的裸路径直接删除」在编译期写不出来。
@@ -81,8 +71,7 @@ pub struct CleanReport {
     pub failed_bytes: u64,
     /// 是否全部成功：护栏跳过不算失败；任一失败条目即 `false`。
     ///
-    /// 注意：本字段比旧版更严 —— 旧版只在**外层枚举**抛异常时才置 `false`，
-    /// 单条删除异常只记日志。本版把单条失败也计入，避免「显示成功但没清掉」。
+    /// 单条删除失败也计入 `false`，避免「显示成功但没清掉」。
     pub succeeded: bool,
     /// 第一条失败的原因（便于 UI 一行提示）。
     pub error: Option<String>,
@@ -97,9 +86,9 @@ impl CleanReport {
     }
 }
 
-/// 对单条规则执行清理。等价于旧版 `FileEngine.Clean`。
+/// 对单条规则执行清理。
 ///
-/// 与扫描一样**重新枚举**（旧版亦如此）：`Session` 的测量缓存在扫描/清理之间共享，
+/// 与扫描一样**重新枚举**：`Session` 的测量缓存在扫描/清理之间共享，
 /// 重叠目录不会重复递归统计。
 pub fn clean_rule(
     item: &RuleItem,
@@ -135,7 +124,7 @@ pub fn clean_rule(
                 report.found_bytes += size;
                 report.found_items += 1;
 
-                // 唯一构造闸门：命中任一护栏即跳过（旧版 IsGuarded）。
+                // 唯一构造闸门：命中任一护栏即跳过。
                 let target = match DeletablePath::validate(
                     entry.full_path.clone(),
                     entry.is_directory,
@@ -163,7 +152,7 @@ pub fn clean_rule(
                         report.cleaned_bytes += *bytes;
                         report.cleaned_items += *items;
                     }
-                    // 回收站实现当前不会返回 Skipped，但保留分支以防未来实现需要。
+                    // 非零丢弃计数：即使当前实现很少走到这里，也必须如实累加。
                     CleanOutcome::Skipped { bytes, .. } => {
                         report.skipped_bytes += *bytes;
                         report.skipped_items += 1;
@@ -188,14 +177,14 @@ pub fn clean_rule(
     report
 }
 
-/// 按 `PathKind` 分派实际动作（与旧版 Clean 内的三分支一致）。
+/// 按 `PathKind` 分派实际动作。
 fn perform(target: &DeletablePath, size: u64, recycler: &dyn Recycler) -> CleanOutcome {
     let result: Result<CleanOutcome, String> = match target.kind() {
         // 清空目录内容，保留目录本身。
         PathKind::EmptyDirectory if target.is_directory() => recycler
             .empty_directory(target)
             .map(|items| CleanOutcome::Cleaned { bytes: size, items }),
-        // 日志截断（仅对文件；命中目录时退化为普通删除，与旧版一致）。
+        // 日志截断（仅对文件；命中目录时退化为普通删除）。
         PathKind::TruncateFile if !target.is_directory() => recycler
             .truncate(target)
             .map(|()| CleanOutcome::Cleaned { bytes: size, items: 1 }),
@@ -1206,7 +1195,7 @@ mod tests {
         )
         .expect("不存在的文件也应按文件名护栏通过");
 
-        // 目标已不存在 → 视为成功（与旧版 TryRecycle 一致），不会触碰任何真实数据。
+        // 目标已不存在 → 视为成功，不会触碰任何真实数据。
         ShellRecycler.delete(&target).expect("不存在应视为成功");
 
         cleanup(&root);

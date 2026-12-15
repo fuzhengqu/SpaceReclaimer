@@ -113,7 +113,7 @@ pub struct ScanSummary {
 /// 对一批规则执行只读扫描，汇总为 `ScanSummary`。
 ///
 /// 只用 `std::fs` 只读枚举；无删除、无写入。内部按 [`crate::scan::degree_of_parallelism`]
-/// 并发执行（对应旧版并行扫描）。
+/// 并发执行。
 pub fn scan_all(items: &[RuleItem], scope: ScanScope) -> ScanSummary {
     scan_all_with_progress(items, scope, |_| {})
 }

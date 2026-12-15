@@ -3,8 +3,7 @@
 //! 编译内置、只读，规则无法绕过。
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 //!
-//! 本模块是 旧 C# 版 `Guardrails.cs` 的 1:1 搬迁，语义（含大小写不敏感、路径前缀判定）
-//! 必须与旧版逐条对齐。
+//! 判定语义：大小写不敏感、按路径前缀匹配。
 
 use regex::Regex;
 use std::sync::OnceLock;
@@ -41,7 +40,7 @@ pub fn expand_env(path: &str) -> String {
     out
 }
 
-/// 去掉结尾的 `\` 或 `/`（对应 C# 的 `TrimEnd('\\','/')`）。
+/// 去掉结尾的 `\` 或 `/`。
 fn trim_end_sep(s: &str) -> &str {
     s.trim_end_matches(['\\', '/'])
 }

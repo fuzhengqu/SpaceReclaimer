@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="0.6.0.0" name="SpaceReclaimer.app"/>
+  <assemblyIdentity version="0.1.0.0" name="SpaceReclaimer.app"/>
 
-  <!-- 与旧 C# 版一致：默认以管理员身份运行。系统级规则（Windows.old、
+  <!-- 默认以管理员身份运行。系统级规则（Windows.old、
        系统日志、更新缓存等）必须提权才能枚举与清理。 -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>

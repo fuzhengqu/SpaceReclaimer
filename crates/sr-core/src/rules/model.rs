@@ -1,10 +1,10 @@
-//! 规则模型 —— 旧 C# 版 `RuleModel.cs` 的 1:1 搬迁。
+//! 规则模型 —— `*.rules.xml` 的结构映射。
 //!
 //! XML 结构：`<Rules>` 根 → 多个 `<Item>`；`Item` 的属性（Id/Name/Level/...）与
 //! 子元素（`<Description>`/`<Warning>`/`<Applicable>`/`<Paths>`/`<Actions>`）混合。
 //!
-//! 展示级的 `Name`/`Warning`/`Description` 是**元素**，其余是**属性** —— 与 C# 的
-//! `XmlSerializer` 行为一致，故这里不能简单地用 serde derive。
+//! 展示级的 `Name`/`Warning`/`Description` 是**元素**，其余是**属性** —— 这一区分
+//! 不可省略，故这里不能简单地用 serde derive。
 
 use crate::category::RuleCategory;
 use crate::level::Level;
@@ -123,8 +123,7 @@ impl RuleItem {
     /// 是否开放「回收站失败时回退永久删除」。
     ///
     /// 红线：**只有显式临时/日志语义**（`ThirdParty` → UI `temp` 桶）且不是 L3 谨慎级的
-    /// 规则才允许绕过回收站。旧版 `RecycleBinRecycler.FallbackToPermanent` 对
-    /// 所有规则一视同仁，本版收紧为按规则判定 —— 宁可漏清，绝不错清。
+    /// 规则才允许绕过回收站 —— 宁可漏清，绝不错清。
     pub fn allows_permanent_delete(&self) -> bool {
         matches!(self.category, RuleCategory::ThirdParty) && self.level != Level::L3
     }
