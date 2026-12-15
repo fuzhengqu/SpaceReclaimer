@@ -37,7 +37,7 @@
 | **规则** | **171 条** = Dism++ 基线 **70** 条 + 净新增 **101** 条 |
 | **覆盖** | 上游 73 条清理项**全部覆盖（0 缺失）**，且严格**只多不少** |
 | **语言** | 简体中文 / 繁體中文 / English / 日本語 / Русский / Français |
-| **删除** | 默认**进回收站**（可恢复）；永久删除需显式二次确认 |
+| **删除** | **只进回收站**（可恢复）；界面不提供永久删除，回收站失败如实上报 |
 
 一句话：**它只清三类东西 —— 缓存、临时文件、可自动重建的无用产物；除此之外一律不碰。**
 
@@ -269,7 +269,7 @@ cargo build --release
 1. 找 `rc.exe`：`RC` 环境变量 → `%ProgramFiles(x86)%\Windows Kits\10\bin\<ver>\x64\rc.exe`
    （取最高版本）→ `PATH` → MSVC VC 工具目录；
 2. 生成临时 `.rc`（UTF-16LE + BOM，否则 `FileDescription` 等中文会乱码），
-   引用 `app.manifest` + `icon.ico` + VERSIONINFO（版本号取自 `Cargo.toml`）；
+   引用 `app.manifest` + `assets/app.ico` + VERSIONINFO（版本号取自 `Cargo.toml`）；
 3. 用 `rc.exe` 编出 `.res` 并交给链接器，同时传 `/MANIFEST:NO` 抑制 link.exe 的默认清单
    ——否则两份 RT_MANIFEST 会让 `rc.exe` 报 **CVT1100（重复资源）**。
 
