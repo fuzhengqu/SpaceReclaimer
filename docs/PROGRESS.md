@@ -35,6 +35,9 @@
   清单只由本仓库提供一份。
 - 无头清理测试：`crates/sr-ui/tests/clean_wiring.rs` 用假 `Recycler` 覆盖
   两道门 / 未知 id / 只扣真实回收量 5 个用例。
+- 发布：tag `0.06` → https://github.com/fuzhengqu/SpaceReclaimer/releases/tag/0.06
+  （无附件，与前几版一致：单请求体受限，`cargo build --release` 产物即 exe）。
+  旧 C# 代码在独立提交 `9c5ae83`（「移除历史 C# 代码」）里删除，可整提交回滚。
 
 ## 阶段（0.01 版 C# 实现，0.06 已移除代码）
 
