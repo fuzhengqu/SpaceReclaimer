@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme/hero.svg" width="1200" alt="SpaceReclaimer — Windows 空间回收大师：171 条规则、L0–L3 四级安全分级、三层安全护栏" />
+<img src="assets/readme/hero.svg" width="1200" alt="SpaceReclaimer — Windows 空间回收工具：171 条规则、L0–L3 四级安全分级、三层安全护栏" />
 
 **清垃圾、腾空间 —— 只做这一件事。**
 
@@ -65,29 +65,7 @@
 
 ## 快速开始
 
-### 0. 当前版本说明（0.06）
-
-0.06 起 **扫描与清理都接真实引擎**，单 exe 绿色版：
-
-- **扫描**（0.03 起）：`sr_core` 内嵌 171 条真实规则，点「扫描」按写入磁盘的
-  规则做只读枚举与测量，逐条回填大小/条目数。
-- **清理**（0.06 新增）：勾选后点「清理」，条目经护栏逐条判定后**移入回收站**
-  （`SHFileOperationW`），失败即上报、**绝不退化成永久删除**；含 L3 风险项时
-  必须先点「确认清理」。界面数字只扣减真正回收的量，失败项留在列表里可重试。
-- **规则数据**：6 个 `rules/*.rules.xml` 片段在编译期内嵌，启动零读盘。
-- **提权**：exe 内嵌 `app.manifest`，`requireAdministrator`（系统级目录与
-  注册表规则必须提权，与 0.01 的 C# 版一致），因此启动会弹一次 UAC。
-- 上一轮 A/B/C 三个对比 exe 已删除，只保留 `SpaceReclaimer.exe`。
-
-```powershell
-# 构建（需要 Rust stable + Windows SDK，构建脚本会调用 SDK 的 rc.exe 编资源）
-cargo build --release
-target\release\SpaceReclaimer.exe
-```
-
-详细试用说明见 [docs/mvp-trial-guide.md](docs/mvp-trial-guide.md)。
-
-### 1. 下载并运行（便携版）
+### 0. 下载并运行（便携版）
 
 ```
 SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC）
@@ -95,13 +73,26 @@ SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC�
 
 只有一个 exe：规则已编译进程序，**双击即用**，无需安装、不写注册表、不读旁挂文件。
 
-### 2. 三步上手
+exe 内嵌 `app.manifest`，以 `requireAdministrator` 运行 —— 系统级目录与注册表规则必须提权，因此每次启动会弹一次 UAC。
+
+### 1. 三步上手
 
 1. 以**管理员**运行 `SpaceReclaimer.exe`；
 2. 点击 **扫描** —— 引擎**只读枚举**，不删任何文件，逐类显示可清理体积；
 3. 按需勾选（L0 / L1 默认已勾），点击 **清理** —— 默认**进回收站**，随时可恢复。
 
 > **强烈建议**：先跑一次「扫描」，确认体积符合预期，再执行清理。
+
+### 2. 自行构建
+
+需要 Rust stable（`x86_64-pc-windows-msvc`）+ **Windows SDK**（构建脚本调用 SDK 的 `rc.exe` 编资源）：
+
+```powershell
+cargo build --release
+target\release\SpaceReclaimer.exe
+```
+
+详细试用说明见 [docs/mvp-trial-guide.md](docs/mvp-trial-guide.md)。
 
 ---
 
@@ -196,7 +187,7 @@ SpaceReclaimer.exe        # 免安装；首次启动请求管理员权限（UAC�
 | `frag-06-residue` | 卸载残留 | 17 |
 | | **合计** | **171** |
 
-**对上上游（Dism++）的覆盖**：上游 73 条清理项**全部覆盖、0 缺失** —— 其中 70 条由 `baseline-*` 直接对应，3 条以等价能力承担（系统自带 Appx 由 `win11-appx-cleanup` 承担等）；仅 **2 条**经论证**主动裁撤**（CompactOs #57、硬链接合并 #58 —— 均不减少任何「用户可清理垃圾」的能力）。此外**净新增 101 条**上游不具备的规则，严格满足「**只能更多，不能变少**」。
+**对上游（Dism++）的覆盖**：上游 73 条清理项**全部覆盖、0 缺失** —— 其中 70 条由 `baseline-*` 直接对应，3 条以等价能力承担（系统自带 Appx 由 `win11-appx-cleanup` 承担等）；仅 **2 条**经论证**主动裁撤**（CompactOs #57、硬链接合并 #58 —— 均不减少任何「用户可清理垃圾」的能力）。此外**净新增 101 条**上游不具备的规则，严格满足「**只能更多，不能变少**」。
 
 逐条对照见 [docs/coverage-matrix.md](docs/coverage-matrix.md)。
 
@@ -288,13 +279,12 @@ cargo build --release
 | 单元 / 接线测试 | **110 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
 | 真实扫描实测 | 171 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
 | 回收站端到端 | 顶层目录 → 回收站 `$I`/`$R` 成对产生；失败如实报 `Failed` | 真实回收站实测样例 |
-| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.6.0`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
+| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.01`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
 
-> 0.01 的 C# 版曾附带 `srcli` 与 VM 破坏性实测脚本（`build/`），已随旧代码一并移除。
 > **9 条** `RequireBreakTest` 规则（WinSxS、系统 Appx、Installer、Package Cache、VS 安装源、
-> 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准保留在
-> [docs/rule-validation.md](docs/rule-validation.md)；这些规则在 Rust 引擎里一律路由到
-> 官方接口，重跑 VM 破坏性实测需在虚拟机中重建调用入口。
+> 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准见
+> [docs/rule-validation.md](docs/rule-validation.md)；这些规则一律路由到官方接口，
+> 重跑 VM 破坏性实测需在虚拟机中重建调用入口。
 
 ---
 
@@ -328,8 +318,8 @@ cargo build --release
 ## 多语言
 
 - **6 语种**：`zh-Hans` / `zh-Hant` / `en` / `ja` / `ru` / `fr`，界面文案 6 种齐备。
-- 171 条规则的译文资产在 `Languages/*.xml`，翻译源为 `Languages/_src_<lang>.tsv`（UTF-8）。
-  0.06 的 Rust 界面暂以中文原文显示规则名称与说明，接入计划见
+- 171 条规则的译文资产在 `Languages/*.xml`，翻译源为 `Languages/_src_<lang>.tsv`（UTF-8）；
+  当前界面以中文原文显示规则名称与说明，接入计划见
   [docs/PROGRESS.md](docs/PROGRESS.md)。
 
 ---
@@ -341,7 +331,7 @@ cargo build --release
 （命中 `FileStorage` / `Msg` / `.db` 等即拒绝）。宁可漏清，绝不错清。
 
 **Q：删错了能恢复吗？**
-默认**进回收站**，可随时还原。0.06 的界面不提供永久删除：回收站调用失败会如实上报为失败，
+默认**进回收站**，可随时还原。界面不提供永久删除：回收站调用失败会如实上报为失败，
 **绝不静默退化成永久删除**。
 
 **Q：为什么要管理员权限？**
@@ -362,12 +352,13 @@ cargo build --release
 
 | 文档 | 内容 |
 |---|---|
-| [docs/PROGRESS.md](docs/PROGRESS.md) | 构建进度与关键决策备忘 |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | 项目现状、规则集与关键决策备忘 |
 | [docs/coverage-matrix.md](docs/coverage-matrix.md) | 73 条 Dism++ 基线**逐行覆盖矩阵**（0 缺失） |
 | [docs/rule-validation.md](docs/rule-validation.md) | 规则校验报告（171 条、分级统计、破坏性实测清单） |
 | [docs/protected-paths.md](docs/protected-paths.md) | **受保护路径白名单**（三层护栏完整清单） |
 | [docs/app-cache-boundaries.md](docs/app-cache-boundaries.md) | 22 款聊天 / 办公 / AI 应用的「缓存 vs 用户数据」边界核实 |
 | [docs/engine-plan.md](docs/engine-plan.md) | 引擎设计（官方处理器映射等） |
+| [docs/manifest-and-packaging.md](docs/manifest-and-packaging.md) | 清单与打包（资源编译 / PE 资源校验） |
 
 ---
 
