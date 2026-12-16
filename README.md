@@ -279,7 +279,7 @@ cargo build --release
 | 单元 / 接线测试 | **123 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
 | 真实扫描实测 | 170 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
 | 回收站端到端 | 顶层目录 → 回收站 `$I`/`$R` 成对产生；失败如实报 `Failed` | 真实回收站实测样例 |
-| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.02`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
+| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.03`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
 
 > **9 条** `RequireBreakTest` 规则（WinSxS、系统 Appx、Installer、Package Cache、VS 安装源、
 > 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准见

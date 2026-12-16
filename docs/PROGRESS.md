@@ -25,7 +25,7 @@
 - **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.2.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.3.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **清单唯一来源**：使用 `gpui_platform_windows`
   （`default-features = false, features = ["d3d11"]`）并自己 `Application::with_platform`，
   清单只由本仓库提供一份（避免 RT_MANIFEST 重复）。

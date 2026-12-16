@@ -80,6 +80,13 @@ pub fn nav_tree(
             .map(|r| r.size_bytes)
             .sum();
         let empty = state.rules.iter().all(|r| r.category != cat);
+        // 「日志文件」是 5 桶 UI 契约里恒空的遗留假桶（`sr_core` 的
+        // `ui_bucket()` 没有任何规则大类映射到 `logs`），永远不会有内容。
+        // 与其让用户看到恒为 `0 B` 的一行，不如在它为空时直接不渲染。
+        // 其余分类即使本次为 0 B 也照常显示，保持导航结构稳定、位置不跳动。
+        if cat == Category::Logs && empty {
+            continue;
+        }
         let tri = state.category_tri_state(cat);
         col = col.child(nav_row(
             Some(cat),

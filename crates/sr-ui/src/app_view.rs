@@ -38,10 +38,7 @@ use crate::nav::nav_tree;
 use crate::progress::progress_panel;
 use crate::rule_list::rule_list;
 use crate::settings::{LangPort, lang_port, open_settings_window};
-use crate::theme::{
-    BOTTOM_COLLAPSED_H, BOTTOM_MAX_RATIO, BOTTOM_MIN_H, BOTTOM_RATIO, BOTTOM_ROW_H, BOTTOM_BAR_H,
-    LIST_MIN_H, Theme,
-};
+use crate::theme::{BOTTOM_COLLAPSED_H, BOTTOM_MAX_RATIO, BOTTOM_MIN_H, LIST_MIN_H, Theme};
 
 /// 顶部栏高度。
 const TOP_BAR_H: f32 = 48.0;
@@ -164,28 +161,17 @@ impl AppView {
     /// 底部面板高度（px，已考虑折叠态与窗口比例）。
     ///
     /// - 折叠：只有一条进度条。
-    /// - 展开：先按「结果条数自适应」估算内容所需高度，再夹在
-    ///   `[BOTTOM_MIN_H, 硬上限]`。硬上限 = `min(整窗 1/3, 列表区留 LIST_MIN_H)`，
-    ///   即**永远不超过整窗 1/3**。用户拖过则以拖动值为准（同样受硬上限约束）。
-    ///
-    /// 自适应：结果条数越多，默认展开越高（`BOTTOM_BAR_H + max(分类数, Top数) × BOTTOM_ROW_H`），
-    /// 但封顶整窗 1/3，避免一上来就吃掉大半个窗口。
+    /// - 展开：**固定整窗 `BOTTOM_MAX_RATIO`（1/3）**，只做下限保护
+    ///   （窗口极小时不矮于 `BOTTOM_MIN_H`），不再按结果条数自适应撑高。
+    ///   硬上限 = `min(整窗 1/3, 列表区留 LIST_MIN_H)`，即**永远不超过整窗 1/3**。
+    ///   用户拖过则以拖动值为准（同样受硬上限约束）。
     pub fn bottom_height(&self) -> f32 {
         if self.bottom_collapsed {
             return BOTTOM_COLLAPSED_H;
         }
         let max_h = self.bottom_max_h();
-        // 内容自适应高度（结果越多越高）。
-        let content_rows = self
-            .state
-            .result
-            .by_category
-            .len()
-            .max(self.state.result.top_items.len());
-        let content_h = BOTTOM_BAR_H + BOTTOM_ROW_H * (content_rows as f32 + 1.5);
-        // 默认取「比例高度」与「内容高度」的较大者，且不小于下限。
-        let ratio_h = self.viewport_h * BOTTOM_RATIO;
-        let default_h = ratio_h.max(content_h).max(BOTTOM_MIN_H);
+        // 展开默认 = 整窗 1/3（与硬上限同源），仅做下限保护。
+        let default_h = (self.viewport_h * BOTTOM_MAX_RATIO).max(BOTTOM_MIN_H);
         let wanted = self.bottom_h.unwrap_or(default_h);
         wanted.clamp(BOTTOM_MIN_H.min(max_h), max_h)
     }
@@ -520,12 +506,6 @@ impl Render for AppView {
         let lang = self.state.lang;
         let bottom_h = self.bottom_height();
 
-        // 列表区实际可用高度 → 可见行数（虚拟化窗口跟随窗口大小，
-        // 不再固定 22 行；底部面板变高时列表自动减少可见行、内部滚动）。
-        let main_h = (self.viewport_h - TOP_BAR_H - DIVIDER_H - bottom_h).max(LIST_MIN_H);
-        let row_h = theme.line_height + theme.row_pad_y * 2.0 + theme.row_gap;
-        let list_rows = (((main_h - 30.0) / row_h.max(1.0)).floor() as usize).max(1);
-
         div()
             .flex()
             .flex_col()
@@ -553,7 +533,7 @@ impl Render for AppView {
                     // 左：导航树
                     .child(nav_tree(&self.state, &theme, cx))
                     // 中：规则列表
-                    .child(rule_list(&self.state, &theme, list_rows, cx))
+                    .child(rule_list(&self.state, &theme, cx))
                     // 右：详情面板
                     .child(detail_panel(
                         &self.state,

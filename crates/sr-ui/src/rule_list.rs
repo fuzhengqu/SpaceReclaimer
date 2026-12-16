@@ -7,8 +7,10 @@
 //! - **逐项说明**：每行都有勾选框、风险标记、大小、文件数，
 //!   点击行在右侧详情面板显示「产生原因 / 清理影响」。
 //!
-//! 虚拟化：只渲染 `viewport_rows` 行（MVP 数据量小，但接口按虚拟化写，
-//! P1 接真实扫描结果时直接传大数即可）。
+//! **滚动**：`body` 是 `overflow_y_scroll` 容器，渲染**当前筛选下的全部行**。
+//! 列表内容总高超过可见区时自动出现滚动条，鼠标滚轮 / 键盘上下可驱动。
+//! 规则量级（百级）很小，全量渲染无性能顾虑 —— 不做「只渲染可见行」的
+//! 虚拟化截断，否则内容永远塞得进可见区、滚动条永不出现。
 
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
@@ -25,15 +27,10 @@ const SIZE_COL_W: f32 = 78.0;
 /// 文件数列宽（右对齐）。
 const COUNT_COL_W: f32 = 68.0;
 
-pub fn rule_list(
-    state: &AppState,
-    theme: &Theme,
-    viewport_rows: usize,
-    cx: &mut Context<AppView>,
-) -> impl IntoElement {
+pub fn rule_list(state: &AppState, theme: &Theme, cx: &mut Context<AppView>) -> impl IntoElement {
     let lang = state.lang;
     let visible = state.visible_indices();
-    let rows = visible.len().min(viewport_rows);
+    let rows = visible.len();
 
     let header = div()
         .flex()
@@ -73,7 +70,7 @@ pub fn rule_list(
                 .child(t(lang, "list.empty")),
         );
     } else {
-        for &idx in visible.iter().take(rows) {
+        for &idx in visible.iter() {
             body = body.child(row(state, theme, idx, cx));
         }
     }
