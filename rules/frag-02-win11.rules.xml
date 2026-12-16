@@ -109,19 +109,18 @@
 
   <Item Id="win11-inetcache" Name="Internet 临时文件（INetCache）" Level="Recommended" Category="Win11"
         Source="NewRule" Group="Windows 11 深度清理">
-    <Description>IE / 系统组件共用的 Internet 临时文件缓存（INetCache），删除后自动重建。</Description>
+    <Description>IE / 系统组件共用的 Internet 临时文件缓存（INetCache），删除后自动重建；不含 WebCache 数据库（WebCacheV01.dat，保存历史/收藏等记录）。</Description>
     <Warning>删除后部分网页/组件首次加载会稍慢，随后自动重建。默认勾选。</Warning>
     <Applicable PerUserOnly="true" />
     <Paths>
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\INetCache\" />
-      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\WebCache\" />
     </Paths>
   </Item>
 
-  <Item Id="win11-inetcookies" Name="Internet Cookies（INetCookies）" Level="Careful" Category="Win11"
+  <Item Id="win11-inetcookies" Name="Internet Cookies（INetCookies）" Level="Risky" Category="Win11"
         Source="NewRule" Group="Windows 11 深度清理">
     <Description>系统组件共用的 Internet Cookies（INetCookies），删除后部分站点/组件登录态丢失。</Description>
-    <Warning>删除后部分站点与 UWP 组件的登录态会丢失，需重新登录。默认不勾选。</Warning>
+    <Warning>删除后部分站点与 UWP 组件的登录态会丢失，需重新登录；不可撤销。默认不勾选。</Warning>
     <Applicable PerUserOnly="true" />
     <Paths>
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Microsoft\Windows\INetCookies\" />
@@ -170,14 +169,17 @@
     </Actions>
   </Item>
 
-  <Item Id="win11-windowscache-downloads" Name="Windows Store 下载缓存" Level="Recommended" Category="Win11"
+  <Item Id="win11-windowscache-downloads" Name="CBS 组件服务日志（Logs\CBS 的 *.log）" Level="Recommended" Category="Win11"
         Source="NewRule" Group="Windows 11 深度清理">
-    <Description>Microsoft Store 应用下载的本地缓存。</Description>
-    <Warning>删除后再次安装/更新应用会重新下载；不影响已安装应用。默认勾选。</Warning>
+    <Description>Windows 组件服务（CBS）与更新排错产生的历史日志（%SystemRoot%\Logs\CBS\*.log），删除后系统会继续写入新日志。</Description>
+    <Warning>删除后将失去更新/组件安装排错的历史日志线索，不影响系统运行与新日志记录。默认勾选。</Warning>
     <Applicable MachineOnly="true" />
     <Paths>
-      <!-- SoftwareDistribution\Download 属受保护系统根，须走官方路由；此处仅清其下的临时日志 -->
-      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\CBS\" Query="*.log" />
+      <!-- 原规则误用 Query 属性（被解析器忽略）且名实不符，会整目录删除 CBS 日志目录；
+           现改为显式子元素 *.log，名称/描述与路径一致。SoftwareDistribution\Download 属受保护系统根，不走本规则。 -->
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\CBS\">
+        <Query>*.log</Query>
+      </RulePath>
     </Paths>
   </Item>
 
@@ -258,9 +260,15 @@
     <Warning>删除后进入对应文件夹缩略图会稍慢重建。默认勾选。</Warning>
     <Applicable PerUserOnly="true" />
     <Paths>
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Pictures\" Query="thumbs.db" Recursive="true" />
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Videos\" Query="thumbs.db" Recursive="true" />
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\" Query="thumbs.db" Recursive="true" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Pictures\" Recursive="true">
+        <Query>thumbs.db</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Videos\" Recursive="true">
+        <Query>thumbs.db</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\" Recursive="true">
+        <Query>thumbs.db</Query>
+      </RulePath>
     </Paths>
   </Item>
 
@@ -278,12 +286,16 @@
 
   <Item Id="win11-teams-new-cache" Name="新版 Teams 缓存与日志" Level="Recommended" Category="Win11"
         Source="NewRule" Group="Windows 11 深度清理">
-    <Description>新版 Teams（MSIX 打包）在包容器内的缓存与日志（不含登录态与消息本体）。</Description>
+    <Description>新版 Teams（MSIX 打包）在包容器内的明确缓存子目录（Cache、Code Cache、GPUCache、DawnGraphiteCache、DawnWebGPUCache）与 logs；不含登录态与消息本体。</Description>
     <Warning>删除后 Teams 会重建缓存；不影响登录与消息记录（云端）。默认勾选。</Warning>
     <Applicable PerUserOnly="true" />
     <Paths>
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\">
-        <Query>*Cache*</Query>
+        <Query>Cache</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
         <Query>logs</Query>
       </RulePath>
     </Paths>

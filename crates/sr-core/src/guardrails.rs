@@ -112,6 +112,80 @@ pub fn is_cache_directory_name(name: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// 版本号目录识别与比较（KeepNewest：只清旧版本，绝不删当前在用版本）
+// ---------------------------------------------------------------------------
+
+/// 严格的版本号目录名：`数字(.数字)+`，至少两段（如 `159.0.8154.59`、`1.2.3`）。
+///
+/// 仅 ASCII 数字，不接受前后缀/空白/字母；`SetupMetrics`、`chrome.exe` 等一律不识别。
+pub fn is_version_dir_name(name: &str) -> bool {
+    version_key(name).is_some()
+}
+
+/// 版本号目录名 → 可比较的数值键（`Vec<u64>` 逐段比较）。
+///
+/// 非版本号目录名、空段、溢出或含非数字字符一律返回 `None`。
+pub fn version_key(name: &str) -> Option<Vec<u64>> {
+    let trimmed = trim_end_sep(name);
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut parts: Vec<u64> = Vec::new();
+    for seg in trimmed.split('.') {
+        if seg.is_empty() || !seg.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        parts.push(seg.parse::<u64>().ok()?);
+    }
+    if parts.len() < 2 {
+        return None;
+    }
+    Some(parts)
+}
+
+/// 取路径末段名（去结尾分隔符）。
+fn version_leaf(path: &str) -> &str {
+    let trimmed = path.trim_end_matches(['\\', '/']);
+    match trimmed.rfind(['\\', '/']) {
+        Some(i) => &trimmed[i + 1..],
+        None => trimmed,
+    }
+}
+
+/// `full_path` 是否为版本号目录，且其父目录下存在**版本号更严格更大**的兄弟版本目录。
+///
+/// 用于 KeepNewest 护栏：返回 `false` 表示它是当前版本（最高版本）或无法确认
+/// 存在更新版本 —— 一律不允许删除（宁可漏清，绝不错清）。
+pub fn has_newer_sibling_version_dir(full_path: &str) -> bool {
+    let Some(key) = version_key(version_leaf(full_path)) else {
+        return false;
+    };
+    let trimmed = full_path.trim_end_matches(['\\', '/']);
+    let Some(parent) = trimmed.rfind(['\\', '/']).map(|i| &trimmed[..i]) else {
+        return false;
+    };
+    if parent.is_empty() {
+        return false;
+    }
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        if !is_dir {
+            continue;
+        }
+        let name = entry.file_name();
+        if let Some(sibling) = version_key(&name.to_string_lossy())
+            && sibling > key
+        {
+            return true;
+        }
+    }
+    false
+}
+
+// ---------------------------------------------------------------------------
 // 禁清文件 / 目录模式
 // ---------------------------------------------------------------------------
 
@@ -377,6 +451,20 @@ mod tests {
         let ok = format!(r"{sysroot}\WinSxS\ManifestCache\deeper");
         assert!(is_protected_system_allowed_subpath(&ok));
         assert!(!is_protected_system_allowed_subpath(&p));
+    }
+
+    #[test]
+    fn version_dir_name_is_strict() {
+        assert!(is_version_dir_name("159.0.8154.59"));
+        assert!(is_version_dir_name("1.2"));
+        assert!(!is_version_dir_name("159"));
+        assert!(!is_version_dir_name("1.2.3-beta"));
+        assert!(!is_version_dir_name("v1.2"));
+        assert!(!is_version_dir_name("SetupMetrics"));
+        assert!(!is_version_dir_name("1..2"));
+        assert!(!is_version_dir_name(""));
+        assert_eq!(version_key("159.0.8154.59"), Some(vec![159, 0, 8154, 59]));
+        assert!(version_key("10.0.0") > version_key("9.0.0"));
     }
 
     #[test]

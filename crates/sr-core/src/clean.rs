@@ -13,6 +13,7 @@
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
 use crate::guard::DeletablePath;
+use crate::guardrails;
 use crate::rules::{PathKind, RuleItem};
 use crate::scan::{
     ScanScope, Session, enumerate_matches, expand_root_path, safe_dir_exists, SafeMatcher,
@@ -116,6 +117,31 @@ pub fn clean_rule(
             }
 
             enumerate_matches(&root, path, &matcher, &mut |entry| {
+                // KeepNewest 第二重独立过滤：删除前实时核对磁盘上的兄弟版本目录，
+                // 若自身就是最新版本目录（或无法确认存在更新版本）一律跳过。
+                if path.keep_newest
+                    && entry.is_directory
+                    && std::path::Path::new(&entry.full_path)
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(guardrails::is_version_dir_name)
+                    && !guardrails::has_newer_sibling_version_dir(&entry.full_path)
+                {
+                    let size = session.measure(&entry.full_path);
+                    report.found_bytes += size;
+                    report.found_items += 1;
+                    report.skipped_bytes += size;
+                    report.skipped_items += 1;
+                    report.outcomes.push((
+                        entry.full_path,
+                        CleanOutcome::Skipped {
+                            reason: "KeepNewest 保护:当前在用版本目录,拒绝删除".to_string(),
+                            bytes: size,
+                        },
+                    ));
+                    return;
+                }
+
                 let size = if entry.is_directory {
                     session.measure(&entry.full_path)
                 } else {
@@ -932,6 +958,7 @@ mod tests {
             excluded: Vec::new(),
             recursive: true,
             cache_only: false,
+            keep_newest: false,
         }
     }
 
@@ -952,6 +979,7 @@ mod tests {
             excluded: Vec::new(),
             recursive: true,
             cache_only: false,
+            keep_newest: false,
         }
     }
 
@@ -1141,6 +1169,56 @@ mod tests {
         assert!(report.succeeded);
         assert_eq!(report.found_items, 0);
         assert!(fake.deleted.borrow().is_empty());
+    }
+
+    #[test]
+    fn keep_newest_single_version_is_not_cleaned() {
+        let root = unique_root("keepnewest-single");
+        let ver = root.join("159.0.8154.59");
+        std::fs::create_dir_all(&ver).unwrap();
+        std::fs::write(ver.join("chrome.exe"), b"binary").unwrap();
+
+        let mut p = rule_path(PathKind::Delete, &root);
+        p.query = vec!["*.*.*.*".into()];
+        p.recursive = false;
+        p.keep_newest = true;
+        let item = item_with(p);
+        let fake = FakeRecycler::default();
+        let mut session = Session::new();
+        let report = clean_rule(&item, &mut session, ScanScope::CurrentUser, &fake);
+
+        assert!(report.succeeded, "应成功: {:?}", report.error);
+        assert_eq!(report.found_items, 0, "仅一个版本目录时不得命中");
+        assert_eq!(report.cleaned_items, 0);
+        assert!(fake.deleted.borrow().is_empty(), "绝不能把当前版本交给回收站");
+        assert!(ver.exists());
+        cleanup(&root);
+    }
+
+    #[test]
+    fn keep_newest_only_cleans_old_version() {
+        let root = unique_root("keepnewest-two");
+        let old = root.join("158.0.8000.10");
+        let new = root.join("159.0.8154.59");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+
+        let mut p = rule_path(PathKind::Delete, &root);
+        p.query = vec!["*.*.*.*".into()];
+        p.recursive = false;
+        p.keep_newest = true;
+        let item = item_with(p);
+        let fake = FakeRecycler::default();
+        let mut session = Session::new();
+        let report = clean_rule(&item, &mut session, ScanScope::CurrentUser, &fake);
+
+        assert!(report.succeeded, "应成功: {:?}", report.error);
+        assert_eq!(report.found_items, 1);
+        assert_eq!(report.cleaned_items, 1);
+        let deleted = fake.deleted.borrow().clone();
+        assert_eq!(deleted, vec![old.to_string_lossy().to_string()]);
+        assert!(!deleted.iter().any(|d| d.ends_with("159.0.8154.59")));
+        cleanup(&root);
     }
 
     #[test]

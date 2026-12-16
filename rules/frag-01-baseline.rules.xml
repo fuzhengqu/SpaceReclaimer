@@ -48,94 +48,103 @@
   <Item Id="baseline-04-360se-oldver" Name="#360浏览器老版本备份" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="4" Group="#过期文件">
     <Description>360 浏览器升级到新版本后留下的备份文件（版本号形式目录），用于故障回滚。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable><FileExist>%APPDATA%\360se6\Application</FileExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%APPDATA%\360se6\Application\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\360se6\Application\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-05-aliwangwang-oldver" Name="#阿里旺旺老版本备份" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="5" Group="#过期文件">
     <Description>阿里旺旺升级后在安装目录留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliWangWang\"><Query>*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliWangWang\"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliWangWang\" KeepNewest="true"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliWangWang\" KeepNewest="true"><Query>*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-06-aliqintao-oldver" Name="#阿里亲淘老版本备份" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="6" Group="#过期文件">
     <Description>阿里亲淘升级后在安装目录留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliQinTao\"><Query>*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliQinTao\"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\AliQinTao\" KeepNewest="true"><Query>*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\AliQinTao\" KeepNewest="true"><Query>*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-07-chrome-oldver" Name="#Chrome浏览器老版本备份（by Honry）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="7" Group="#过期文件">
     <Description>Chrome 升级到新版本后留在安装目录的旧版本备份（版本号目录），用于故障回滚。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable>
       <RegExist>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe</RegExist>
       <RegExist>HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe</RegExist>
     </Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\Application\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Google\Chrome\Application\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Google\Chrome\Application\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Google\Chrome\Application\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-08-opera-oldver" Name="#Opera浏览器老版本备份（by MS-PC2）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="8" Group="#过期文件">
     <Description>Opera 升级到新版本后留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable>
       <RegExist>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\App Paths\opera.exe</RegExist>
       <RegExist>HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\App Paths\opera.exe</RegExist>
     </Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Programs\Opera\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Programs\Opera\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-09-pplive-oldver" Name="#PPLive老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="9" Group="#过期文件">
     <Description>PPLive 升级后留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PPLive.exe</RegExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\PPLive\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\PPLive\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\PPLive\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\PPLive\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-10-kugou-oldver" Name="#酷狗音乐老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="10" Group="#过期文件">
     <Description>酷狗音乐升级后留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable><RegExist>HKEY_CURRENT_USER\Software\kugou</RegExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\KuGou\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\KuGou\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\KuGou\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\KuGou\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-11-2345pinyin-oldver" Name="#2345拼音输入法老版本备份（by 何超）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="11" Group="#过期文件">
     <Description>2345 拼音输入法升级后留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\2345Pinyin</RegExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\2345Soft\2345Pinyin\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\2345Soft\2345Pinyin\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\2345Soft\2345Pinyin\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\2345Soft\2345Pinyin\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
   <Item Id="baseline-12-wps-oldver" Name="#WPS老版本备份（by Rambin）" Level="Careful" Category="OldVersionBackup"
         Source="DismppBaseline" BaselineNo="12" Group="#过期文件">
     <Description>WPS Office 升级后留下的旧版本备份（版本号目录）。</Description>
+    <Warning>自动保留版本号最大的版本目录（当前在用版本），仅清理版本号更小的旧版本备份；仅存在一个版本目录时不做任何清理。</Warning>
     <Applicable><RegExist>HKEY_CURRENT_USER\SOFTWARE\kingsoft\office\6.0\Common</RegExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Kingsoft\WPS Office\"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Kingsoft\WPS Office\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Kingsoft\WPS Office\" KeepNewest="true"><Query>*.*.*.*</Query></RulePath>
     </Paths>
   </Item>
 
@@ -148,11 +157,15 @@
 
   <Item Id="baseline-14-windows-report" Name="#Windows报告" Level="Risky" Category="System"
         Source="DismppBaseline" BaselineNo="14" Group="#系统相关">
-    <Description>程序异常时系统留下的稳定性报告（WER 上报目录）。</Description>
-    <Warning>删除后无法再向微软反馈这些崩溃报告；可能与崩溃转储规则重叠。</Warning>
+    <Description>程序异常时系统留下的稳定性报告（仅 WER 的报告队列/归档/临时目录）。</Description>
+    <Warning>删除后无法再向微软反馈这些崩溃报告；可能与崩溃转储规则重叠。默认不勾选。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\WER\" />
-      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\WER\ReportQueue\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\WER\ReportArchive\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\WER\Temp\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\ReportQueue\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\ReportArchive\" />
+      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\Windows\WER\Temp\" />
       <RulePath Kind="Delete" RootPath="%SystemRoot%\LiveKernelReports\" />
     </Paths>
   </Item>
@@ -247,12 +260,14 @@
     </Actions>
   </Item>
 
+  <!-- 安全修订：上游整删 Terminal Server Client\（含用户「远程桌面连接历史 + 收藏的服务器」用户数据）。
+       本片段收窄为仅缓存子目录 Cache\，用户历史与收藏（Default.rdp、Servers\、UsrClass.dat 等）一律不动。 -->
   <Item Id="baseline-24-tsclient-cache" Name="#Terminal Server Client缓存" Level="Risky" Category="System"
         Source="DismppBaseline" BaselineNo="24" Group="#缓存文件">
-    <Description>Terminal Server Client 运行时产生的缓存文件（含远程桌面连接历史与收藏的快捷方式）。</Description>
-    <Warning>清理后远程桌面连接历史与已保存的服务器记录会被清除，需重新建立，默认不勾选。</Warning>
+    <Description>远程桌面客户端（Terminal Server Client）运行时产生的缩略图/缓存文件（仅 Cache 子目录，不触碰连接历史与收藏）。</Description>
+    <Warning>默认不勾选。仅清理缓存子目录，不会删除远程桌面连接历史与已保存的服务器。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Terminal Server Client\" />
+      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Terminal Server Client\"><Query>Cache</Query></RulePath>
     </Paths>
   </Item>
 
@@ -313,6 +328,9 @@
     </Paths>
   </Item>
 
+  <!-- 安全修订：上游第 4 条路径写作 %System% \config\systemprofile\...（%System% 非法且含空格笔误，
+       实际永不展开命中）；修正为真实路径后落入「受保护系统路径」护栏（System32\config），
+       按红线「宁可漏清」直接移除该条，不再清理系统 profile 的 WinINet 缓存。 -->
   <Item Id="baseline-31-wininet-webcache" Name="#WinINet网页缓存" Level="Risky" Category="System"
         Source="DismppBaseline" BaselineNo="31" Group="#缓存文件">
     <Description>清理各用户与应用容器下 WinINet 组件的网页缓存（仅默认目录）。</Description>
@@ -321,7 +339,6 @@
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\INetCache\" />
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Windows\Temporary Internet Files\" />
       <RulePath Kind="Delete" RootPath="%SystemRoot%\ServiceProfiles\*\AppData\Local\Microsoft\Windows\INetCache\" />
-      <RulePath Kind="Delete" RootPath="%System% \config\systemprofile\AppData\Local\Microsoft\Windows\INetCache\" />
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Packages\*\AC\INetCache\" />
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Packages\*\AC\MicrosoftEdge\Cache\" />
     </Paths>
@@ -434,18 +451,20 @@
     </Paths>
   </Item>
 
+  <!-- 安全修订：上游包含整删 %SystemRoot%\Logs\、%SystemDrive%\Logs\、%SystemRoot%\debug\ 三个过宽目录。
+       本片段移除整目录删除，改为精确到已知日志/调试子路径与 *.log 通配，避免误删非日志内容。 -->
   <Item Id="baseline-42-windows-logs" Name="#Windows日志（by chenyu、YukiSakura）" Level="Risky" Category="System"
         Source="DismppBaseline" BaselineNo="42" Group="#临时文件">
-    <Description>Windows 运行时产生的日志、备份与调试残留。</Description>
+    <Description>Windows 运行时产生的日志、备份与调试残留（精确到已知日志子路径）。</Description>
     <Warning>清理后相关日志无法用于故障取证。默认不勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%SystemRoot%\"><Query>*.log</Query><Query>*.bak</Query><Query>*log.txt</Query><Query>SchedLgU.txt</Query><Query>Performance\WinSAT\*.log</Query><Query>Panther\*.log</Query></RulePath>
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\"><Query>Local\Microsoft\Windows\*.log</Query><Query>Local\MigWiz\*.log</Query><Query>Local\Microsoft\CLR_*\*.log</Query><Query>Local\Microsoft\CLR_*\*\*.log</Query><Query>Roaming\Microsoft\Windows\*.log</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Logs\" />
-      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\DISM\"><Query>*.log</Query><Query>*.txt</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\Logs\WindowsUpdate\"><Query>*.etl</Query></RulePath>
       <RulePath Kind="Delete" RootPath="%SystemRoot%\Performance\WinSAT\DataStore\" />
       <RulePath Kind="Delete" RootPath="%ProgramData%\USOShared\Logs\" />
-      <RulePath Kind="Delete" RootPath="%SystemRoot%\debug\" />
+      <RulePath Kind="Delete" RootPath="%SystemRoot%\debug\"><Query>*.log</Query><Query>*.txt</Query></RulePath>
     </Paths>
   </Item>
 
@@ -491,10 +510,10 @@
 
   <Item Id="baseline-47-yy-temp" Name="#YY临时文件" Level="Careful" Category="ThirdParty"
         Source="DismppBaseline" BaselineNo="47" Group="#临时文件">
-    <Description>YY 运行时产生的临时文件以及日志。</Description>
+    <Description>YY 运行时产生的日志与缓存（仅 %APPDATA%\duowan\yy 下的 log\ 与 Cache\ 子目录）。</Description>
     <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Classes\yy</RegExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%APPDATA%\duowan\yy\"><Query>log</Query><Query>Cache</Query></RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\duowan\yy\" CacheOnly="true"><Query>log</Query><Query>Cache</Query></RulePath>
     </Paths>
   </Item>
 
@@ -520,10 +539,10 @@
 
   <Item Id="baseline-50-baidu-netdisk-log" Name="#百度网盘日志" Level="Risky" Category="ThirdParty"
         Source="DismppBaseline" BaselineNo="50" Group="#临时文件">
-    <Description>百度网盘运行时产生的日志文件。</Description>
+    <Description>百度网盘运行时产生的日志文件（BaiduYunKernel\Data 下仅 *.log）。</Description>
     <Warning>清理后不影响网盘文件，仅移除日志。默认不勾选。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\"><Query>*.log</Query></RulePath>
       <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunGuanjia\logs\" />
     </Paths>
   </Item>
@@ -643,24 +662,17 @@
     </Paths>
   </Item>
 
-  <!-- 安全修订：上游 L0 → 本片段 Careful（含通讯录/照片等用户数据，默认不勾） -->
-  <Item Id="baseline-64-itunes-backup" Name="#苹果iTunes备份" Level="Careful" Category="ThirdParty"
-        Source="DismppBaseline" BaselineNo="64" Group="#应用程序">
-    <Description>苹果设备备份文件（如通讯录、照片、视频等）。默认不勾选。</Description>
-    <Warning>如果你现在需要恢复苹果设备，请勿勾选此项目！备份一旦删除不可恢复。</Warning>
-    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Apple Computer, Inc.\iTunes</RegExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Roaming\Apple Computer\MobileSync\Backup\" />
-    </Paths>
-  </Item>
+  <!-- 红线删除：上游 baseline-64「苹果 iTunes 备份」路径为 MobileSync\Backup\（iPhone 备份，
+       含通讯录/照片/短信等真实用户数据）。上游无对应缓存路径可收窄，按红线「绝不删除用户数据」
+       整条移除，不再提供该清理项（宁可漏清，绝不错清）。 -->
 
   <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱声卡驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
         Source="DismppBaseline" BaselineNo="65" Group="#缓存文件">
-    <Description>瑞昱声卡安装后留下的安装源缓存。</Description>
+    <Description>瑞昱声卡安装后残留的安装源缓存（仅 Setup/RtlUpd 等安装器缓存子目录）。</Description>
     <Warning>此条目可能影响瑞昱声卡驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
     <Applicable><FileExist>%ProgramFiles%\Realtek\Audio</FileExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Realtek\Audio\"><Query>*</Query><Excluded>HDA</Excluded><Excluded>ASIO</Excluded></RulePath>
+      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Realtek\Audio\"><Query>Setup</Query><Query>RtlUpd</Query><Query>SetupCache</Query></RulePath>
     </Paths>
   </Item>
 
@@ -695,10 +707,12 @@
     </Paths>
   </Item>
 
-  <Item Id="baseline-69-nvidia-downloader" Name="#英伟达驱动安装包（by Ailick）" Level="Recommended" Category="DriverCache"
+  <!-- 安全修订：上游标为 L1 推荐（默认勾选），但 Warning 明确「可能影响英伟达驱动的卸载」，
+       名实不符。降级为 L2 谨慎（默认不勾），避免被默认清理而破坏驱动卸载能力。 -->
+  <Item Id="baseline-69-nvidia-downloader" Name="#英伟达驱动安装包（by Ailick）" Level="Careful" Category="DriverCache"
         Source="DismppBaseline" BaselineNo="69" Group="#临时文件">
     <Description>NVIDIA GeForce Experience 更新程序时产生的安装包。</Description>
-    <Warning>此条目可能影响英伟达驱动的卸载。</Warning>
+    <Warning>此条目可能影响英伟达驱动的卸载。默认不勾选。</Warning>
     <Applicable><FileExist>%ProgramData%\NVIDIA Corporation\Downloader</FileExist></Applicable>
     <Paths>
       <RulePath Kind="Delete" RootPath="%ProgramData%\NVIDIA Corporation\Downloader\" />
@@ -718,10 +732,12 @@
     </Paths>
   </Item>
 
-  <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat安装源缓存（by Honry）" Level="Safe" Category="ThirdParty"
+  <!-- 安全修订：上游标为 L0 安全，但 Warning 明确「可能导致 Adobe Acrobat 无法正常卸载」，名实不符。
+       本片段降级为 L2 谨慎（默认不勾），避免被当作安全项默认清理而破坏卸载能力。 -->
+  <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat安装源缓存（by Honry）" Level="Careful" Category="ThirdParty"
         Source="DismppBaseline" BaselineNo="71" Group="#缓存文件">
     <Description>安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。</Description>
-    <Warning>删除此条目可能导致 Adobe Acrobat 无法正常卸载！</Warning>
+    <Warning>删除此条目可能导致 Adobe Acrobat 无法正常卸载！默认不勾选。</Warning>
     <Applicable><FileExist>%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files</FileExist></Applicable>
     <Paths>
       <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files\" />

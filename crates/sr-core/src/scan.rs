@@ -13,6 +13,7 @@
 //!
 //! 红线：只清垃圾文件与无用缓存；绝不动用户数据 —— 宁可漏清，绝不错清。
 
+use crate::guardrails;
 use crate::rules::{RuleItem, RulePath};
 use regex::Regex;
 use std::collections::HashMap;
@@ -306,6 +307,10 @@ pub fn safe_dir_exists(path: &str) -> bool {
 /// - `Query` 为空 → 等价 `["*"]`，且命中项为 `root` 本身；
 /// - 含 `*`/`?` → 按 `Recursive` 递归或仅顶层枚举；
 /// - 否则 → `root \ query` 存在才算命中。
+///
+/// **KeepNewest**：`path.keep_newest == true` 时，在命中条目中识别严格版本号目录
+/// （`is_version_dir_name`），丢弃版本号最大的版本目录（当前在用版本）——
+/// 仅当存在至少 2 个版本目录时才会真的有旧版本可清；只有一个版本目录时命中归零。
 pub fn enumerate_matches(
     root: &str,
     path: &RulePath,
@@ -318,6 +323,7 @@ pub fn enumerate_matches(
         path.query.clone()
     };
 
+    let mut entries: Vec<Entry> = Vec::new();
     for query in &queries {
         let has_wildcard = query.contains('*') || query.contains('?');
 
@@ -325,7 +331,7 @@ pub fn enumerate_matches(
             // 处理 root 自身。
             if !matcher.is_excluded(root, root) {
                 let is_dir = safe_dir_exists(root);
-                on_match(Entry {
+                entries.push(Entry {
                     full_path: root.to_string(),
                     is_directory: is_dir,
                     size: if is_dir { 0 } else { file_size(root) },
@@ -337,7 +343,7 @@ pub fn enumerate_matches(
         if has_wildcard {
             walk(root, path.recursive, &mut |full, is_dir| {
                 if wildcard_match(query, &leaf(full)) && !matcher.is_excluded(full, root) {
-                    on_match(Entry {
+                    entries.push(Entry {
                         full_path: full.to_string(),
                         is_directory: is_dir,
                         size: if is_dir { 0 } else { file_size(full) },
@@ -351,7 +357,7 @@ pub fn enumerate_matches(
                 if !matcher.is_excluded(&full, root) {
                     let is_dir = candidate.is_dir();
                     let size = if is_dir { 0 } else { file_size(&full) };
-                    on_match(Entry {
+                    entries.push(Entry {
                         full_path: full,
                         is_directory: is_dir,
                         size,
@@ -360,6 +366,38 @@ pub fn enumerate_matches(
             }
         }
     }
+
+    for entry in drop_newest_version_dirs(entries, path.keep_newest) {
+        on_match(entry);
+    }
+}
+
+/// KeepNewest 过滤（扫描与清理共用同一语义）：
+/// `keep_newest == true` 时丢掉版本号最大的版本目录（当前在用版本），保留其余条目。
+pub fn drop_newest_version_dirs(entries: Vec<Entry>, keep_newest: bool) -> Vec<Entry> {
+    if !keep_newest {
+        return entries;
+    }
+    let max_key = entries
+        .iter()
+        .filter(|e| e.is_directory)
+        .filter_map(|e| guardrails::version_key(&leaf(&e.full_path)))
+        .max();
+    let Some(max_key) = max_key else {
+        return entries;
+    };
+    entries
+        .into_iter()
+        .filter(|e| {
+            if !e.is_directory {
+                return true;
+            }
+            match guardrails::version_key(&leaf(&e.full_path)) {
+                Some(k) => k < max_key,
+                None => true,
+            }
+        })
+        .collect()
 }
 
 /// 递归/顶层遍历目录，回调每个子项（不含根自身）。
@@ -743,5 +781,107 @@ mod tests {
             assert_eq!(out[1].found_items, 0, "dop={dop}: 不适用规则应 0 命中");
             assert_eq!(out[1].found_bytes, 0);
         }
+    }
+
+    // ---- KeepNewest：绝不误删当前在用版本目录 ----
+
+    fn keep_sandbox(tag: &str) -> std::path::PathBuf {
+        static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("target")
+            .join("sr-scan-tests")
+            .join(format!("sr-scan-{tag}-{}-{seq}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("创建测试目录");
+        dir
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "测试收尾：清理测试自己创建的临时目录，不涉及生产清理路径"
+    )]
+    fn keep_cleanup(dir: &std::path::Path) {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn keep_newest_path(root: &std::path::Path, query: &str) -> RulePath {
+        RulePath {
+            kind: crate::rules::model::PathKind::Delete,
+            root_path: root.to_string_lossy().to_string(),
+            query: vec![query.to_string()],
+            recursive: false,
+            cache_only: false,
+            keep_newest: true,
+            excluded: vec![],
+        }
+    }
+
+    fn collect_matches(root: &std::path::Path, path: &RulePath) -> Vec<String> {
+        let matcher = SafeMatcher::new(&path.excluded);
+        let mut out = Vec::new();
+        let root_str = root.to_string_lossy().to_string();
+        enumerate_matches(&root_str, path, &matcher, &mut |e| {
+            out.push(e.full_path);
+        });
+        out
+    }
+
+    #[test]
+    fn keep_newest_single_version_dir_hits_nothing() {
+        let root = keep_sandbox("single");
+        std::fs::create_dir_all(root.join("159.0.8154.59")).unwrap();
+        std::fs::create_dir_all(root.join("SetupMetrics")).unwrap();
+        let hits = collect_matches(&root, &keep_newest_path(&root, "*.*.*.*"));
+        assert!(
+            hits.is_empty(),
+            "仅存在一个版本目录时不得命中任何条目: {hits:?}"
+        );
+        keep_cleanup(&root);
+    }
+
+    #[test]
+    fn keep_newest_two_versions_only_old_one_hits() {
+        let root = keep_sandbox("two");
+        std::fs::create_dir_all(root.join("158.0.8000.10")).unwrap();
+        std::fs::create_dir_all(root.join("159.0.8154.59")).unwrap();
+        let hits = collect_matches(&root, &keep_newest_path(&root, "*.*.*.*"));
+        assert_eq!(hits.len(), 1, "只应命中旧版本目录: {hits:?}");
+        assert!(hits[0].ends_with("158.0.8000.10"));
+        keep_cleanup(&root);
+    }
+
+    #[test]
+    fn keep_newest_compares_numerically_not_lexically() {
+        let root = keep_sandbox("numeric");
+        std::fs::create_dir_all(root.join("9.0.0.0")).unwrap();
+        std::fs::create_dir_all(root.join("10.0.0.0")).unwrap();
+        let hits = collect_matches(&root, &keep_newest_path(&root, "*.*.*.*"));
+        assert_eq!(hits.len(), 1, "应保留 10.x 而非 9.x: {hits:?}");
+        assert!(hits[0].ends_with("9.0.0.0"));
+        keep_cleanup(&root);
+    }
+
+    #[test]
+    fn keep_newest_leaves_non_version_entries_untouched() {
+        let root = keep_sandbox("nonver");
+        std::fs::create_dir_all(root.join("159.0.8154.59")).unwrap();
+        std::fs::create_dir_all(root.join("158.0.8000.10")).unwrap();
+        std::fs::create_dir_all(root.join("SetupMetrics")).unwrap();
+        std::fs::write(root.join("chrome.exe"), b"x").unwrap();
+
+        // 版本通配只命中版本号目录，且只命中旧的。
+        let strict = collect_matches(&root, &keep_newest_path(&root, "*.*.*.*"));
+        assert_eq!(strict.len(), 1);
+        assert!(strict[0].ends_with("158.0.8000.10"));
+
+        // 全量通配时，非版本号条目不受 KeepNewest 影响，最新版本仍被保留。
+        let all = collect_matches(&root, &keep_newest_path(&root, "*"));
+        assert!(all.iter().any(|h| h.ends_with("SetupMetrics")));
+        assert!(all.iter().any(|h| h.ends_with("chrome.exe")));
+        assert!(all.iter().any(|h| h.ends_with("158.0.8000.10")));
+        assert!(!all.iter().any(|h| h.ends_with("159.0.8154.59")));
+        keep_cleanup(&root);
     }
 }

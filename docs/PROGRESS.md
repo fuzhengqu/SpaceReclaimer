@@ -17,7 +17,7 @@
 ### 当前实现要点
 
 - **规则数据源**：`sr_core::rules::builtin`（`include_str!` 内嵌 6 个
-  `rules/*.rules.xml`，`OnceLock` 解析一次，171 条，级别 4/61/91/15）。
+  `rules/*.rules.xml`，`OnceLock` 解析一次，170 条，级别 3/60/91/16）。
   界面 crate 直接依赖 `sr-core`，冻结的界面契约 `types.rs` 形状稳定。
 - **清理接线**：`data::clean_gate` 两道门（勾选且非空 → L3 二次确认）→
   `clean_ids_with_progress`（`std::thread::scope` + 原子取号，每线程独立 `Session`，
@@ -25,7 +25,7 @@
 - **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.1.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.2.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **清单唯一来源**：使用 `gpui_platform_windows`
   （`default-features = false, features = ["d3d11"]`）并自己 `Application::with_platform`，
   清单只由本仓库提供一份（避免 RT_MANIFEST 重复）。
@@ -34,8 +34,8 @@
 
 ## 规则集
 
-- 171 条（覆盖 Dism++ 基线 73/73）：L0=4 / L1=61 / L2=91 / L3=15。
-- 多语言：zh-Hans/zh-Hant/en/ja/ru/fr 各 171 条规则 + 18 项 UI，校验器逐语种确认
+- 170 条（覆盖 Dism++ 基线 72/73）：L0=3 / L1=60 / L2=91 / L3=16。
+- 多语言：zh-Hans/zh-Hant/en/ja/ru/fr 各 170 条规则 + 18 项 UI，校验器逐语种确认
   条目数一致（孤儿/空名/重复均为 0）。
 - 聊天/办公类规则必须 `CacheOnly=true`（白名单式）。
 - 重复规则治理：`chat-*`（Careful，默认不勾）为唯一权威条目。
@@ -43,6 +43,8 @@
 ## 关键决策备忘
 
 - 引擎裁撤 2 个 Dism++ 函数：DismCompactOs、DismHardLinkMerge（功能由「被取代组件/过期驱动」覆盖）。
+- **红线裁撤 1 条上游规则**：`#64 苹果 iTunes 备份`（路径 `%AppData%\Apple Computer\MobileSync\Backup\` 属 iPhone 备份，含通讯录/照片/短信等**真实用户数据**）——按「绝不删除用户数据」红线整条移除，宁可漏清绝不错清。Dism++ 覆盖口径由 73/73 变为 **72/73**。
+- **逐条安全审计**：170 条规则全部逐条审计，产出 `docs/rule-safety-audit.md`（判定：安全 / 需加固 / 已加固 + 三层护栏依据）。
 - 删除默认进回收站，可恢复。
 - L0/L1 默认勾选；L2/L3 默认不勾；L3 必须带 Warning。
 - 受保护系统根（WinSxS / Installer / Package Cache / SoftwareDistribution 等）不得普通文件删除，必须走官方 API。

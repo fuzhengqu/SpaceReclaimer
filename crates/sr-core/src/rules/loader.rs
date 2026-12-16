@@ -276,7 +276,12 @@ fn handle_start(
                     "RootPath" => p.root_path = v,
                     "Recursive" => p.recursive = parse_bool(&v),
                     "CacheOnly" => p.cache_only = parse_bool(&v),
-                    _ => {}
+                    "KeepNewest" => p.keep_newest = parse_bool(&v),
+                    other => {
+                        return Err(format!(
+                            "RulePath 含未知属性 {other}（Query/Excluded 必须写成子元素，避免被静默忽略）"
+                        ));
+                    }
                 }
             }
             *cur_path = Some(p);
@@ -461,9 +466,27 @@ mod tests {
         assert!(p.recursive);
         assert_eq!(p.query, vec!["*"]);
         assert_eq!(p.excluded, vec!["*.db"]);
+        assert!(!p.keep_newest, "未声明 KeepNewest 时默认 false");
         assert_eq!(it.actions.len(), 1);
         assert_eq!(it.actions[0].handler, "FileEngine");
         assert!(it.actions[0].require_elevation);
+    }
+
+    #[test]
+    fn parses_keep_newest_attribute() {
+        let xml = r#"<Rules><Item Id="a" Name="A" Level="Careful" Category="System"><Description>d</Description><Paths><RulePath Kind="Delete" RootPath="%ProgramFiles%\X" KeepNewest="true"><Query>*.*.*.*</Query></RulePath></Paths></Item></Rules>"#;
+        let doc = parse_str(xml).expect("应能解析");
+        assert!(doc.items[0].paths[0].keep_newest);
+        assert!(!doc.items[0].paths[0].cache_only);
+    }
+
+    #[test]
+    fn rejects_unknown_rulepath_attribute() {
+        // Query 写成属性会被旧解析器静默忽略 → query 退化为空 → 整目录被删。
+        // 现在必须解析失败，从结构上杜绝此类误删。
+        let xml = r#"<Rules><Item Id="a" Name="A" Level="Safe" Category="System"><Description>d</Description><Paths><RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\" Query="thumbs.db" /></Paths></Item></Rules>"#;
+        let err = parse_str(xml).expect_err("Query 属性必须被拒绝");
+        assert!(err.contains("未知属性"), "err={err}");
     }
 
     #[test]

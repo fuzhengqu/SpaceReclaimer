@@ -108,11 +108,13 @@
 
   <Item Id="tp-baidu-netdisk-cache" Name="百度网盘缓存与日志" Level="Recommended" Category="ThirdParty"
         Source="NewRule" Group="第三方软件">
-    <Description>百度网盘内核历史日志、传输缓存与浏览器内核缓存（不含用户数据与下载文件）。</Description>
+    <Description>百度网盘内核历史日志（仅 Data\*.log）、传输缓存与浏览器内核缓存（不含用户数据与下载文件）。</Description>
     <Warning>删除后将丢失历史日志；不影响已下载文件与账号。默认勾选。</Warning>
     <Applicable><FileExist>%APPDATA%\BaiduYunKernel</FileExist></Applicable>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Data\">
+        <Query>*.log</Query>
+      </RulePath>
       <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunKernel\Cache\" />
       <RulePath Kind="Delete" RootPath="%APPDATA%\BaiduYunGuanjia\logs\" />
     </Paths>
@@ -156,11 +158,12 @@
 
   <Item Id="tp-potplayer-cache" Name="PotPlayer 缓存与字幕临时" Level="Recommended" Category="Media"
         Source="NewRule" Group="第三方软件">
-    <Description>PotPlayer 的缩略图缓存与临时字幕文件（不含播放历史设置）。</Description>
-    <Warning>删除后首次播放会重建缩略图缓存。默认勾选。</Warning>
+    <Description>PotPlayer 的播放缓存、缩略图缓存与日志（不含截图、录屏与播放历史设置）。</Description>
+    <Warning>删除后首次播放会重建缓存；不含 Capture 截图/录屏目录。默认勾选。</Warning>
     <Paths>
-      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Capture\" />
-      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Screenshot\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Cache\" />
+      <RulePath Kind="Delete" RootPath="%APPDATA%\PotPlayerMini64\Log\" />
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\PotPlayerMini64\Cache\" />
     </Paths>
   </Item>
 
@@ -175,22 +178,20 @@
 
   <Item Id="tp-qqmusic-cache" Name="QQ 音乐缓存" Level="Recommended" Category="Media"
         Source="NewRule" Group="第三方软件">
-    <Description>QQ 音乐的各配置文件的歌曲缓存与临时下载（不含已下载到本地的歌曲与歌单）。</Description>
+    <Description>QQ 音乐的各配置文件的歌曲缓存（不含已下载到本地的歌曲与歌单）。</Description>
     <Warning>删除后再次播放需重新缓存（需联网）。默认勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%APPDATA%\Tencent\QQMusic\Cache\" />
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Tencent\QQMusic\Cache\" />
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\Music\VipSongsDownload\" Query="*.tmp" />
     </Paths>
   </Item>
 
   <Item Id="tp-neteasemusic-cache" Name="网易云音乐缓存" Level="Recommended" Category="Media"
         Source="NewRule" Group="第三方软件">
-    <Description>网易云音乐各配置文件的播放缓存与图片缓存（不含已下载音乐与歌单）。</Description>
+    <Description>网易云音乐各配置文件的播放缓存与图片缓存（不含已下载音乐、歌单与 WebData 用户数据）。</Description>
     <Warning>删除后再次播放需重新缓存（需联网）。默认勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Netease\CloudMusic\Cache\" />
-      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Netease\CloudMusic\WebData\" />
     </Paths>
   </Item>
 
@@ -272,11 +273,10 @@
 
   <Item Id="tp-wps-cache" Name="WPS Office 缓存与日志" Level="Recommended" Category="OfficeCollab"
         Source="NewRule" Group="第三方软件">
-    <Description>WPS Office 的云同步缓存、临时文件与日志（不含本地文档与账号）。</Description>
-    <Warning>删除后不影响本地文档与账号，云文档首次打开会重新同步。默认勾选。</Warning>
+    <Description>WPS Office 的云同步缓存与日志（不含本地文档、backup 文档备份与账号）。</Description>
+    <Warning>删除后不影响本地文档与账号，云文档首次打开会重新同步；不含文档备份目录。默认勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%APPDATA%\Kingsoft\office6\cache\" />
-      <RulePath Kind="Delete" RootPath="%APPDATA%\Kingsoft\office6\backup\" />
       <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Kingsoft\WPS Office\Cache\" />
       <RulePath Kind="Delete" RootPath="%APPDATA%\kingsoft\office6\logs\" />
     </Paths>
@@ -368,25 +368,23 @@
 
   <Item Id="tp-driver-tool-log" Name="驱动管理工具日志（驱动精灵/驱动人生/鲁大师）" Level="Recommended" Category="ThirdParty"
         Source="NewRule" Group="第三方软件">
-    <Description>主流驱动/硬件工具产生的历史日志与下载缓存（不含已安装驱动）。</Description>
+    <Description>主流驱动/硬件工具产生的历史日志与运行缓存（不含已安装驱动与 DriverGenius\Download 下载目录）。</Description>
     <Warning>删除后不影响已安装驱动与硬件状态。默认勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%APPDATA%\DrvLife\Log\" />
       <RulePath Kind="Delete" RootPath="%APPDATA%\DriveTheLife\Cache\" />
       <RulePath Kind="Delete" RootPath="%APPDATA%\LuDaShi\Cache\" />
       <RulePath Kind="Delete" RootPath="%ProgramData%\LuDaShi\logs\" />
-      <RulePath Kind="Delete" RootPath="%APPDATA%\DriverGenius\Download\" />
     </Paths>
   </Item>
 
   <Item Id="tp-ccleaner-log" Name="系统清理工具日志（CCleaner 等）" Level="Recommended" Category="ThirdParty"
         Source="NewRule" Group="第三方软件">
-    <Description>CCleaner / Wise Care 等清理工具自身产生的日志与备份（不含其创建的还原点）。</Description>
-    <Warning>删除后不影响系统状态。默认勾选。</Warning>
+    <Description>CCleaner / Wise Care 等清理工具自身产生的日志（不含其创建的还原点与 Wise 备份目录）。</Description>
+    <Warning>删除后不影响系统状态；不含清理工具生成的备份/还原点。默认勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%APPDATA%\CCleaner\Logs\" />
       <RulePath Kind="Delete" RootPath="%ProgramData%\CCleaner\Logs\" />
-      <RulePath Kind="Delete" RootPath="%APPDATA%\Wise\Wise Care 365\Backup\" />
     </Paths>
   </Item>
 

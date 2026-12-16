@@ -100,6 +100,18 @@ pub fn validate_items(items: &[RuleItem]) -> ValidationResult {
                 ));
             }
 
+            // KeepNewest 硬校验：老版本备份类规则 + 版本号通配查询，必须声明 KeepNewest=true，
+            // 防止裸版本号通配把当前在用版本目录一并纳入删除。
+            if item.category == RuleCategory::OldVersionBackup
+                && p.query.iter().any(|q| q.contains("*.*"))
+                && !p.keep_newest
+            {
+                errors.push(format!(
+                    "老版本备份规则的版本通配路径必须 KeepNewest=true: {}",
+                    p.root_path
+                ));
+            }
+
             // 显式路径不得整体指向用户数据根（粗判：最后一个目录段命中禁清目录）。
             let tail = p.root_path.trim_end_matches(['\\', '/']);
             let last_seg = tail.rsplit(['\\', '/']).next().unwrap_or(tail);
@@ -256,6 +268,7 @@ mod tests {
                 recursive: true,
                 cache_only: false,
                 excluded: vec![],
+                ..Default::default()
             }],
             ..Default::default()
         }
@@ -314,6 +327,27 @@ mod tests {
         it.paths[0].root_path = r"%APPDATA%\Vendor\sessions".into();
         let r = validate_items(&[it]);
         assert!(r.issues.iter().any(|i| i.message.contains("路径末段命中禁清目录")));
+    }
+
+    #[test]
+    fn oldver_version_wildcard_requires_keep_newest() {
+        let mut it = base_item();
+        it.category = RuleCategory::OldVersionBackup;
+        it.paths[0].root_path = r"%ProgramFiles%\Google\Chrome\Application".into();
+        it.paths[0].query = vec!["*.*.*.*".into()];
+        it.paths[0].keep_newest = false;
+        let r = validate_items(&[it.clone()]);
+        assert!(
+            r.issues
+                .iter()
+                .any(|i| i.message.contains("KeepNewest=true")),
+            "issues: {:?}",
+            r.issues
+        );
+
+        it.paths[0].keep_newest = true;
+        let r = validate_items(&[it]);
+        assert!(!r.has_errors(), "issues: {:?}", r.issues);
     }
 
     #[test]

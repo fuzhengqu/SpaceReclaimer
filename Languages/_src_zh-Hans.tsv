@@ -59,12 +59,11 @@ baseline-60-obsolete-appx	#过期Appx应用	Appx 应用升级时留下的、不�
 baseline-61-installer-patch-cache	#Installer基线缓存	使用 Installer 技术安装的程序产生的基线缓存（$PatchCache$）。	可能导致卸载 Office、VM 等应用需要安装包；走官方路由处理。
 baseline-62-office-install-source	#Office安装源	安装 Office 后产生的安装源（MSOCache），删除后能正常安装 Office 更新。	清理后将无法卸载（只能升级安装或强行删除）；Office 2007 及以下删除后还影响安装更新。
 baseline-63-office-c2r-source	#Office 365/2016安装源	安装 Office 365/2016 后产生的安装源（ClickToRun）。	清理可能导致无法正常卸载 Office。
-baseline-64-itunes-backup	#苹果iTunes备份	苹果设备备份文件（如通讯录、照片、视频等）。默认不勾选。	如果你现在需要恢复苹果设备，请勿勾选此项目！备份一旦删除不可恢复。
-baseline-65-realtek-audio-cache	#瑞昱声卡驱动安装源缓存（by YukiSakura）	瑞昱声卡安装后留下的安装源缓存。	此条目可能影响瑞昱声卡驱动的卸载。
+baseline-65-realtek-audio-cache	#瑞昱声卡驱动安装源缓存（by YukiSakura）	瑞昱声卡安装后残留的安装源缓存（仅 Setup/RtlUpd 等安装器缓存子目录）。	此条目可能影响瑞昱声卡驱动的卸载。
 baseline-66-java-install-cache	#Java安装源缓存（by YukiSakura）	Java 安装后留下的安装源缓存（jre 版本号目录、installcache、tmpinstall）。	此条目可能影响 Java 的卸载。
 baseline-67-intel-driver-cache	#Intel驱动安装源缓存（by YukiSakura）	Intel 驱动安装后留下的安装源缓存。	此条目可能影响 Intel 驱动的卸载。
 baseline-68-nvidia-driver-cache	#英伟达驱动安装源缓存（by YukiSakura）	英伟达驱动安装后留下的安装源缓存（Installer2、nvbackend\packages）。	此条目可能影响英伟达驱动的卸载。
-baseline-69-nvidia-downloader	#英伟达驱动安装包（by Ailick）	NVIDIA GeForce Experience 更新程序时产生的安装包。	此条目可能影响英伟达驱动的卸载。
+baseline-69-nvidia-downloader	#英伟达驱动安装包（by Ailick）	NVIDIA GeForce Experience 更新程序时产生的安装包。	此条目可能影响英伟达驱动的卸载 默认不勾选。
 baseline-70-sqlserver-update-cache	#Microsoft SQL Server更新缓存（by Honry、撕裂五维空间）	安装 Microsoft SQL Server 补丁残留的安装缓存与日志。	此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。
 baseline-71-adobe-acrobat-cache	#Adobe Acrobat安装源缓存（by Honry）	安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。	删除此条目可能导致 Adobe Acrobat 无法正常卸载！
 baseline-72-avira-temp	#小红伞临时文件	小红伞（Avira）在自动升级过程中残留的临时文件与备份。	

@@ -70,7 +70,7 @@ fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, items: u32, level: L
 #[test]
 fn gate_nothing_when_nothing_checked() {
     let state = initial_state();
-    // 刚启动：171 条规则、全 0、全未勾选。
+    // 刚启动：170 条规则、全 0、全未勾选。
     assert_eq!(clean_gate(&state.rules, false), CleanGate::Nothing);
     assert_eq!(clean_gate(&state.rules, true), CleanGate::Nothing);
 }

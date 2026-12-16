@@ -14,13 +14,12 @@
 
   <Item Id="chat-wechat3-cache" Name="微信 3.x 缓存（不含聊天记录与接收文件）" Level="Careful" Category="ChatOffice"
         Source="NewRule" Group="聊天办公软件" CacheOnly="true">
-    <Description>微信 3.x 的各类缓存子目录：FileStorage\Cache、FileStorage\Temp、FileStorage\CustomEmotions、FileStorage\cache 按月子目录。</Description>
-    <Warning>仅清缓存；聊天记录(Msg)、接收文件(File)、图片/视频可重新下载。删后重新打开聊天需重新加载媒体。默认不勾选。</Warning>
+    <Description>微信 3.x 的各类缓存子目录：FileStorage\Cache、FileStorage\Temp（仅缓存与临时文件；不含 FileStorage\CustomEmotions 自定义收藏表情）。</Description>
+    <Warning>仅清缓存；聊天记录(Msg)、接收文件(File)、收藏表情(CustomEmotions)、图片/视频可重新下载。删后重新打开聊天需重新加载媒体。默认不勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\WeChat Files\" CacheOnly="true">
         <Query>FileStorage\Cache</Query>
         <Query>FileStorage\Temp</Query>
-        <Query>FileStorage\CustomEmotions</Query>
       </RulePath>
     </Paths>
   </Item>
@@ -46,15 +45,12 @@
 
   <Item Id="chat-wxwork-cache" Name="企业微信缓存（不含核心数据库与微盘文件）" Level="Careful" Category="ChatOffice"
         Source="NewRule" Group="聊天办公软件" CacheOnly="true">
-    <Description>企业微信的 Cache\File、Cache\Image 文件/图片缓存、WxWorkCefCache 内嵌浏览器缓存、Avator 头像缓存、Emotion 表情缓存、Index 索引缓存。</Description>
-    <Warning>官方口径：文件/图片/语音按月存于 Cache；不纳入 Data（核心数据库）与 WeDrive（微盘文件）。默认不勾选。</Warning>
+    <Description>企业微信的 Cache（文件/图片按月缓存）与 WxWorkCefCache 内嵌浏览器缓存；不纳入 Avator/Emotion/Index（用户头像、表情与索引）以及 Data（核心数据库）、WeDrive（微盘文件）。</Description>
+    <Warning>官方口径：文件/图片/语音按月存于 Cache，删后需重新下载；不纳入 Data（核心数据库）与 WeDrive（微盘文件）。默认不勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\WXWork\" CacheOnly="true">
         <Query>Cache</Query>
         <Query>WxWorkCefCache</Query>
-        <Query>Avator</Query>
-        <Query>Emotion</Query>
-        <Query>Index</Query>
       </RulePath>
     </Paths>
   </Item>
@@ -102,8 +98,8 @@
 
   <Item Id="chat-qq-cache" Name="QQ 缓存（不含聊天记录数据库与接收文件）" Level="Careful" Category="ChatOffice"
         Source="NewRule" Group="聊天办公软件" CacheOnly="true">
-    <Description>QQ NT 的 nt_qq\nt_temp 临时目录、nt_data 下 Pic/Video/File 媒体缓存、Image/Video 缓存、%LOCALAPPDATA%\Tencent\QQ 下 logs/temp；不纳入 nt_db、Msg3.0.db、FileRecv。</Description>
-    <Warning>仅清媒体缓存与日志；聊天记录库(nt_db/Msg3.0.db)与接收文件(FileRecv)绝对不动。默认不勾选。</Warning>
+    <Description>QQ NT 的用户级临时目录 nt_qq\nt_temp，以及 %LOCALAPPDATA%\Tencent\QQ 下 logs 与 temp；不纳入 nt_db、nt_data 媒体、Msg3.0.db、FileRecv。</Description>
+    <Warning>仅清临时目录与日志；聊天记录库(nt_db/Msg3.0.db)与接收文件(FileRecv)绝对不动。默认不勾选。</Warning>
     <Paths>
       <RulePath Kind="Delete" RootPath="%USERPROFILE%\Documents\Tencent Files\" CacheOnly="true">
         <Query>nt_qq\nt_temp</Query>

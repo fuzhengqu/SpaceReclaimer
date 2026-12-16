@@ -63,6 +63,9 @@ pub struct RulePath {
     pub recursive: bool,
     /// 缓存语义目录限制：为 true 时仅当路径最后一段命中缓存名白名单才清。
     pub cache_only: bool,
+    /// 版本目录保留最新：为 true 时只清理版本号较小的旧版本目录，
+    /// **始终保留版本号最大的目录（当前在用版本）**；仅存在一个版本目录时全部保留。
+    pub keep_newest: bool,
 }
 
 /// 引擎动作：调用官方 CLI 等。

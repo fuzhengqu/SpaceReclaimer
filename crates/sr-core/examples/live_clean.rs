@@ -52,6 +52,7 @@ fn rule_path(kind: PathKind, root: &std::path::Path, query: Vec<String>) -> Rule
         excluded: Vec::new(),
         recursive: false,
         cache_only: false,
+        keep_newest: false,
     }
 }
 

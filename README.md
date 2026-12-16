@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="assets/readme/hero.svg" width="1200" alt="SpaceReclaimer — Windows 空间回收工具：171 条规则、L0–L3 四级安全分级、三层安全护栏" />
+<img src="assets/readme/hero.svg" width="1200" alt="SpaceReclaimer — Windows 空间回收工具：170 条规则、L0–L3 四级安全分级、三层安全护栏" />
 
 **清垃圾、腾空间 —— 只做这一件事。**
 
-一款专注「空间回收」的 Windows 11 深度清理工具：**171 条规则 · L0–L3 四级安全分级 · 三层编译内置护栏**，默认进回收站，可恢复、可审计。
+一款专注「空间回收」的 Windows 11 深度清理工具：**170 条规则 · L0–L3 四级安全分级 · 三层编译内置护栏**，默认进回收站，可恢复、可审计。
 
-[![规则](https://img.shields.io/badge/规则-171_条-2ea043?style=flat-square)](#规则集)
+[![规则](https://img.shields.io/badge/规则-170_条-2ea043?style=flat-square)](#规则集)
 [![安全分级](https://img.shields.io/badge/安全分级-L0–L3-1f6feb?style=flat-square)](#四级安全分级)
 [![护栏](https://img.shields.io/badge/安全护栏-3_层-8957e5?style=flat-square)](#三层安全护栏)
 [![平台](https://img.shields.io/badge/平台-Windows_11_x64-0078d4?style=flat-square)](#快速开始)
@@ -32,9 +32,9 @@
 | | |
 |---|---|
 | **界面** | Rust + **GPUI** 自绘（`crates/sr-ui`），单窗口三栏 |
-| **规则与引擎** | 纯 Rust（`crates/sr-core`）：171 条规则编译期内嵌，扫描 / 清理 / 官方处理器全在引擎内 |
+| **规则与引擎** | 纯 Rust（`crates/sr-core`）：170 条规则编译期内嵌，扫描 / 清理 / 官方处理器全在引擎内 |
 | **形态** | 免安装**便携版**：单个 `SpaceReclaimer.exe`，规则 / 清单 / 图标全部内嵌 |
-| **规则** | **171 条** = Dism++ 基线 **70** 条 + 净新增 **101** 条 |
+| **规则** | **170 条** = Dism++ 基线 **69** 条 + 净新增 **101** 条 |
 | **覆盖** | 上游 73 条清理项**全部覆盖（0 缺失）**，且严格**只多不少** |
 | **语言** | 简体中文 / 繁體中文 / English / 日本語 / Русский / Français |
 | **删除** | **只进回收站**（可恢复）；界面不提供永久删除，回收站失败如实上报 |
@@ -175,19 +175,19 @@ target\release\SpaceReclaimer.exe
 
 ## 规则集
 
-171 条规则，拆分为 6 个片段：
+170 条规则，拆分为 6 个片段：
 
 | 片段 | 内容 | 条数 |
 |---|---|:---:|
-| `frag-01-baseline` | Dism++ 基线 | 70 |
+| `frag-01-baseline` | Dism++ 基线 | 69 |
 | `frag-02-win11` | Win11 系统深度清理 | 25 |
 | `frag-03-thirdparty` | 第三方软件 | 35 |
 | `frag-04-chat-office` | 聊天 / 办公缓存 | 10 |
 | `frag-05-ai` | AI Agent | 14 |
 | `frag-06-residue` | 卸载残留 | 17 |
-| | **合计** | **171** |
+| | **合计** | **170** |
 
-**对上游（Dism++）的覆盖**：上游 73 条清理项**全部覆盖、0 缺失** —— 其中 70 条由 `baseline-*` 直接对应，3 条以等价能力承担（系统自带 Appx 由 `win11-appx-cleanup` 承担等）；仅 **2 条**经论证**主动裁撤**（CompactOs #57、硬链接合并 #58 —— 均不减少任何「用户可清理垃圾」的能力）。此外**净新增 101 条**上游不具备的规则，严格满足「**只能更多，不能变少**」。
+**对上游（Dism++）的覆盖**：上游 73 条清理项中，**70 条可覆盖** —— 其中 **69 条**由 `baseline-*` 直接对应，3 条以等价能力承担（系统自带 Appx 由 `win11-appx-cleanup` 承担等），另 **2 条**经论证**主动裁撤**（CompactOs #57、硬链接合并 #58 —— 均不减少任何「用户可清理垃圾」的能力）。此外**净新增 101 条**上游不具备的规则。**唯一 1 条「红线删除」**是上游 `#64 苹果 iTunes 备份`：其路径为 `MobileSync\Backup\`（iPhone 备份，含通讯录 / 照片 / 短信等**真实用户数据**），按本项目红线「**绝不删除用户数据**」整条裁撤，宁可漏清、绝不错清。
 
 逐条对照见 [docs/coverage-matrix.md](docs/coverage-matrix.md)。
 
@@ -227,8 +227,8 @@ SpaceReclaimer/
 │  ├─ sr-core/       引擎核心：规则内嵌/校验 · 三层护栏 · 只读扫描 · 回收站清理 · 官方处理器
 │  ├─ sr-ui/         三栏界面：导航 / 列表 / 详情 / 进度 / 设置（GPUI 自绘）+ 数据接线
 │  └─ sr-app/        单窗口入口 + 资源编译（清单 / 图标 / 版本信息），产出 SpaceReclaimer.exe
-├─ rules/            6 个规则片段（171 条），构建期内嵌进 exe
-│  ├─ frag-01-baseline.rules.xml     Dism++ 基线（70）
+├─ rules/            6 个规则片段（170 条），构建期内嵌进 exe
+│  ├─ frag-01-baseline.rules.xml     Dism++ 基线（69）
 │  ├─ frag-02-win11.rules.xml        Win11 系统深度清理（25）
 │  ├─ frag-03-thirdparty.rules.xml   第三方软件（35）
 │  ├─ frag-04-chat-office.rules.xml  聊天/办公缓存（10）
@@ -276,10 +276,10 @@ cargo build --release
 | 层级 | 内容 | 结果 / 命令 |
 |---|---|---|
 | 静态检查 | 全工作区 `-D warnings`，含「禁用 `std::fs` 删除 API」的编译期红线 | `cargo clippy --workspace --all-targets -- -D warnings` |
-| 单元 / 接线测试 | **110 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
-| 真实扫描实测 | 171 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
+| 单元 / 接线测试 | **123 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
+| 真实扫描实测 | 170 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
 | 回收站端到端 | 顶层目录 → 回收站 `$I`/`$R` 成对产生；失败如实报 `Failed` | 真实回收站实测样例 |
-| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.01`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
+| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.02`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
 
 > **9 条** `RequireBreakTest` 规则（WinSxS、系统 Appx、Installer、Package Cache、VS 安装源、
 > 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准见
@@ -318,7 +318,7 @@ cargo build --release
 ## 多语言
 
 - **6 语种**：`zh-Hans` / `zh-Hant` / `en` / `ja` / `ru` / `fr`，界面文案 6 种齐备。
-- 171 条规则的译文资产在 `Languages/*.xml`，翻译源为 `Languages/_src_<lang>.tsv`（UTF-8）；
+- 170 条规则的译文资产在 `Languages/*.xml`，翻译源为 `Languages/_src_<lang>.tsv`（UTF-8）；
   当前界面以中文原文显示规则名称与说明，接入计划见
   [docs/PROGRESS.md](docs/PROGRESS.md)。
 
@@ -353,8 +353,9 @@ cargo build --release
 | 文档 | 内容 |
 |---|---|
 | [docs/PROGRESS.md](docs/PROGRESS.md) | 项目现状、规则集与关键决策备忘 |
-| [docs/coverage-matrix.md](docs/coverage-matrix.md) | 73 条 Dism++ 基线**逐行覆盖矩阵**（0 缺失） |
-| [docs/rule-validation.md](docs/rule-validation.md) | 规则校验报告（171 条、分级统计、破坏性实测清单） |
+| [docs/coverage-matrix.md](docs/coverage-matrix.md) | 73 条 Dism++ 基线的**逐行覆盖矩阵** |
+| [docs/rule-safety-audit.md](docs/rule-safety-audit.md) | **逐条安全审计报告**（170 条、判定依据、重点加固说明） |
+| [docs/rule-validation.md](docs/rule-validation.md) | 规则校验报告（170 条、分级统计、破坏性实测清单） |
 | [docs/protected-paths.md](docs/protected-paths.md) | **受保护路径白名单**（三层护栏完整清单） |
 | [docs/app-cache-boundaries.md](docs/app-cache-boundaries.md) | 22 款聊天 / 办公 / AI 应用的「缓存 vs 用户数据」边界核实 |
 | [docs/engine-plan.md](docs/engine-plan.md) | 引擎设计（官方处理器映射等） |
@@ -367,7 +368,7 @@ cargo build --release
 - 本项目为独立实现，「空间回收」能力与规则覆盖面参考并致敬
   [Chuyu-Team/Dism-Multi-language](https://github.com/Chuyu-Team/Dism-Multi-language)
   （上游仅提供声明式规则与翻译；引擎与 NCleaner.dll 未开源，本项目引擎为**从零实现**）。
-- 上游覆盖口径：**73 条清理项全部覆盖、0 缺失**，另**净新增 101 条**，
-  总规则数 **171**，严格满足「**只能更多，不能变少**」。
+- 上游覆盖口径：**73 条清理项中 70 条可覆盖**（69 条直接对应 + 3 条等价承担 − 2 条主动裁撤），另**净新增 101 条**，
+  总规则数 **170**；其中 `#64 苹果 iTunes 备份` 因触及「绝不删除用户数据」红线而**整条裁撤**（宁可漏清，绝不错清）。
 - 本项目以 **GPL-3.0** 开源，详见 [LICENSE](LICENSE)。
 - 请在使用前阅读各级别说明；**L2 / L3 规则首次使用前请建立还原点或快照**。

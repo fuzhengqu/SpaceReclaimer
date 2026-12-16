@@ -119,6 +119,14 @@ pub fn guard_reason(
     }
 
     if is_directory {
+        // 2.5) KeepNewest 版本目录保护：只允许删除存在更高版本兄弟目录的旧版本目录，
+        // 当前在用（版本号最大）的版本目录一律拒绝。
+        if path.keep_newest
+            && guardrails::is_version_dir_name(name)
+            && !guardrails::has_newer_sibling_version_dir(full_path)
+        {
+            return Some("KeepNewest 保护:当前在用版本目录,拒绝删除".to_string());
+        }
         // 2) 缓存语义目录限制。
         if path.cache_only && !guardrails::is_cache_directory_name(name) {
             return Some("CacheOnly 规则:目录名不在缓存白名单内".to_string());
@@ -335,6 +343,7 @@ mod tests {
             excluded: Vec::new(),
             recursive: true,
             cache_only,
+            keep_newest: false,
         }
     }
 
@@ -466,5 +475,50 @@ mod tests {
         };
         let r = guard_reason(r"C:\tmp\Cache", true, &path_with(PathKind::Delete, false), &it);
         assert!(r.unwrap().contains("卸载残留保护"));
+    }
+
+    #[test]
+    fn keep_newest_guard_rejects_current_version_dir() {
+        let mut p = path_with(PathKind::Delete, false);
+        p.keep_newest = true;
+        // 无兄弟版本目录可证明它更旧 → 拒绝（宁可漏清）。
+        let r = guard_reason(r"C:\tmp\Chrome\Application\159.0.8154.59", true, &p, &item());
+        assert!(r.unwrap().contains("KeepNewest 保护"));
+        // 非版本号目录不受该护栏影响。
+        assert!(
+            guard_reason(r"D:\Toolchain\MSOCache", true, &p, &item()).is_none()
+        );
+    }
+
+    #[test]
+    fn keep_newest_guard_allows_old_version_dir_only() {
+        let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("..")
+            .join("target")
+            .join("sr-guard-tests")
+            .join(format!("sr-guard-keep-{}", std::process::id()));
+        let old = base.join("158.0.8000.10");
+        let new = base.join("159.0.8154.59");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+
+        let mut p = path_with(PathKind::Delete, false);
+        p.keep_newest = true;
+        let old_s = old.to_string_lossy().to_string();
+        let new_s = new.to_string_lossy().to_string();
+        assert!(
+            guard_reason(&old_s, true, &p, &item()).is_none(),
+            "存在更高版本兄弟目录的旧版本应允许清理"
+        );
+        assert!(
+            guard_reason(&new_s, true, &p, &item())
+                .unwrap()
+                .contains("KeepNewest 保护"),
+            "最高版本目录必须被护栏拒绝"
+        );
+
+        #[allow(clippy::disallowed_methods, reason = "测试收尾：清理测试自己创建的临时目录，不涉及生产清理路径")]
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

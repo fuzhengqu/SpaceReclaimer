@@ -81,12 +81,11 @@
     <Item Id="baseline-61-installer-patch-cache" Name="#Installer 基線快取"><Description>使用 Installer 技術安裝的程式產生的基線快取（$PatchCache$）。</Description><Warning>可能導致解除安裝 Office、VM 等應用程式需要安裝包；走官方路由處理。</Warning></Item>
     <Item Id="baseline-62-office-install-source" Name="#Office 安裝來源"><Description>安裝 Office 後產生的安裝來源（MSOCache），刪除後能正常安裝 Office 更新。</Description><Warning>清理後將無法解除安裝（只能升級安裝或強制刪除）；Office 2007 及以下刪除後還影響安裝更新。</Warning></Item>
     <Item Id="baseline-63-office-c2r-source" Name="#Office 365/2016 安裝來源"><Description>安裝 Office 365/2016 後產生的安裝來源（ClickToRun）。</Description><Warning>清理可能導致無法正常解除安裝 Office。</Warning></Item>
-    <Item Id="baseline-64-itunes-backup" Name="#蘋果 iTunes 備份"><Description>蘋果裝置備份檔案（如通訊錄、相片、影片等）。預設不勾選。</Description><Warning>如果你現在需要還原蘋果裝置，請勿勾選此項目！備份一旦刪除不可復原。</Warning></Item>
-    <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱音效卡驅動安裝來源快取（by YukiSakura）"><Description>瑞昱音效卡安裝後留下的安裝來源快取。</Description><Warning>此條目可能影響瑞昱音效卡驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱音效卡驅動安裝來源快取（by YukiSakura）"><Description>瑞昱音效驅動安裝後殘留的安裝來源快取（僅 Setup/RtlUpd 等安裝器快取子目錄）。</Description><Warning>此條目可能影響瑞昱音效卡驅動程式的解除安裝。</Warning></Item>
     <Item Id="baseline-66-java-install-cache" Name="#Java 安裝來源快取（by YukiSakura）"><Description>Java 安裝後留下的安裝來源快取（jre 版本號目錄、installcache、tmpinstall）。</Description><Warning>此條目可能影響 Java 的解除安裝。</Warning></Item>
     <Item Id="baseline-67-intel-driver-cache" Name="#Intel 驅動安裝來源快取（by YukiSakura）"><Description>Intel 驅動安裝後留下的安裝來源快取。</Description><Warning>此條目可能影響 Intel 驅動程式的解除安裝。</Warning></Item>
     <Item Id="baseline-68-nvidia-driver-cache" Name="#NVIDIA 驅動安裝來源快取（by YukiSakura）"><Description>NVIDIA 驅動安裝後留下的安裝來源快取（Installer2、nvbackend\packages）。</Description><Warning>此條目可能影響 NVIDIA 驅動程式的解除安裝。</Warning></Item>
-    <Item Id="baseline-69-nvidia-downloader" Name="#NVIDIA 驅動安裝包（by Ailick）"><Description>NVIDIA GeForce Experience 更新程式時產生的安裝包。</Description><Warning>此條目可能影響 NVIDIA 驅動程式的解除安裝。</Warning></Item>
+    <Item Id="baseline-69-nvidia-downloader" Name="#NVIDIA 驅動安裝包（by Ailick）"><Description>NVIDIA GeForce Experience 更新程式時產生的安裝包。</Description><Warning>此條目可能影響 NVIDIA 驅動程式的解除安裝 預設不勾選。</Warning></Item>
     <Item Id="baseline-70-sqlserver-update-cache" Name="#Microsoft SQL Server 更新快取（by Honry、撕裂五維空間）"><Description>安裝 Microsoft SQL Server 修補程式殘留的安裝快取與記錄。</Description><Warning>此條目可能引發意外問題，需經虛擬機器破壞性實測。預設不勾選。</Warning></Item>
     <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat 安裝來源快取（by Honry）"><Description>安裝 Adobe Acrobat 後留下的安裝快取（Setup Files）。</Description><Warning>刪除此條目可能導致 Adobe Acrobat 無法正常解除安裝！</Warning></Item>
     <Item Id="baseline-72-avira-temp" Name="#小紅傘暫存檔案"><Description>小紅傘（Avira）在自動升級過程中殘留的暫存檔案與備份。</Description></Item>

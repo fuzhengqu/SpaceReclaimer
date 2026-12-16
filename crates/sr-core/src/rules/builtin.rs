@@ -102,9 +102,9 @@ mod tests {
     use crate::level::Level;
 
     #[test]
-    fn embeds_171_rules() {
-        assert_eq!(count(), 171, "应内嵌 171 条规则");
-        assert_eq!(views().len(), 171, "视图数应与条目数一致");
+    fn embeds_170_rules() {
+        assert_eq!(count(), 170, "应内嵌 170 条规则");
+        assert_eq!(views().len(), 170, "视图数应与条目数一致");
         assert!(is_available());
     }
 
@@ -122,7 +122,7 @@ mod tests {
                 Level::L3 => l3 += 1,
             }
         }
-        assert_eq!((l0, l1, l2, l3), (4, 61, 91, 15), "级别分布应为 L0=4/L1=61/L2=91/L3=15");
+        assert_eq!((l0, l1, l2, l3), (3, 60, 91, 16), "级别分布应为 L0=3/L1=60/L2=91/L3=16");
     }
 
     /// 内嵌装载必须与目录装载**同序同长**（否则界面顺序会随装载方式漂移）。

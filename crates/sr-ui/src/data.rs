@@ -1,4 +1,4 @@
-//! 数据源 —— 启动时用 `sr_core` **内嵌的真实规则**（171 条）构造初始状态。
+//! 数据源 —— 启动时用 `sr_core` **内嵌的真实规则**（170 条）构造初始状态。
 //!
 //! 规则来自 `sr_core::rules::builtin`：6 个 `rules/*.rules.xml` 片段在编译期内嵌，
 //! 启动时零读盘；本模块只做**一层薄适配**，把 `sr_core::view::RuleView` 的
@@ -27,7 +27,7 @@ pub fn shell_recycler() -> ShellRecycler {
 
 /// 构造一份完整的初始界面状态。
 ///
-/// 规则列表 171 条，`size_bytes`/`item_count` 全 0，`phase = Ready`；
+/// 规则列表 170 条，`size_bytes`/`item_count` 全 0，`phase = Ready`；
 /// 结果面板为空 —— 真实数字要等用户点「扫描」后由 [`apply_outcome`] 回填。
 pub fn initial_state() -> AppState {
     let mut state = AppState {
@@ -443,10 +443,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn initial_state_has_171_real_rules_with_no_sizes() {
+    fn initial_state_has_170_real_rules_with_no_sizes() {
         assert!(rules_available(), "真实规则应已装载");
         let s = initial_state();
-        assert_eq!(s.rules.len(), 171, "初始列表应为 171 条真实规则");
+        assert_eq!(s.rules.len(), 170, "初始列表应为 170 条真实规则");
         assert_eq!(s.phase, Phase::Ready);
         assert!(
             s.rules.iter().all(|r| r.size_bytes == 0 && r.item_count == 0),
@@ -461,7 +461,7 @@ mod tests {
         let s = initial_state();
         let count = |l: Level| s.rules.iter().filter(|r| r.level == l).count();
         let dist = (count(Level::L0), count(Level::L1), count(Level::L2), count(Level::L3));
-        assert_eq!(dist, (4, 61, 91, 15), "级别分布应为 L0=4/L1=61/L2=91/L3=15");
+        assert_eq!(dist, (3, 60, 91, 16), "级别分布应为 L0=3/L1=60/L2=91/L3=16");
     }
 
     #[test]

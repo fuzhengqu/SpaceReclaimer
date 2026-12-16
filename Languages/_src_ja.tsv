@@ -59,12 +59,11 @@ baseline-60-obsolete-appx	#使用されていない Appx アプリ	Appx アプ�
 baseline-61-installer-patch-cache	#Installer ベースライン キャッシュ	Installer 技術でインストールされたプログラムが生成するベースライン キャッシュです（$）。	Office や VM などのアプリのアンインストールにインストール メディアが必要になる場合があります。公式ルートで処理されます。
 baseline-62-office-install-source	#Office インストール元	Office のインストール後に生成されるインストール元です（MSOCache）。削除しても Office の更新プログラムはインストールできます。	クリーンアップ後はアンインストールできなくなります（アップグレード インストールまたは強制削除のみ）。Office 2007 以前では、削除後に更新プログラムのインストールにも影響します。
 baseline-63-office-c2r-source	#Office 365/2016 インストール元	Office 365/2016 のインストール後に生成されるインストール元です（ClickToRun）。	クリーンアップすると、Office を正常にアンインストールできなくなる場合があります。
-baseline-64-itunes-backup	#Apple iTunes バックアップ	Apple デバイスのバックアップファイルです（連絡先、写真、動画など）。既定ではチェックされません。	今すぐ Apple デバイスを復元する必要がある場合は、これをチェックしないでください！削除するとバックアップを復元できません。
-baseline-65-realtek-audio-cache	#Realtek オーディオ ドライバーのインストール元キャッシュ（YukiSakura 作）	Realtek オーディオ ドライバーのインストール後に残されるインストール元キャッシュです。	この項目は Realtek オーディオ ドライバーのアンインストールに影響する場合があります。
+baseline-65-realtek-audio-cache	#Realtek オーディオ ドライバーのインストール元キャッシュ（YukiSakura 作）	Realtek オーディオ ドライバーのインストール後に残るインストール ソースのキャッシュ（Setup/RtlUpd などのインストーラー キャッシュ サブフォルダーのみ）。	この項目は Realtek オーディオ ドライバーのアンインストールに影響する場合があります。
 baseline-66-java-install-cache	#Java インストール元キャッシュ（YukiSakura 作）	Java のインストール後に残されるインストール元キャッシュです（jre バージョン ディレクトリ、installcache、tmpinstall）。	この項目は Java のアンインストールに影響する場合があります。
 baseline-67-intel-driver-cache	#Intel ドライバーのインストール元キャッシュ（YukiSakura 作）	Intel ドライバーのインストール後に残されるインストール元キャッシュです。	この項目は Intel ドライバーのアンインストールに影響する場合があります。
 baseline-68-nvidia-driver-cache	#NVIDIA ドライバーのインストール元キャッシュ（YukiSakura 作）	NVIDIA ドライバーのインストール後に残されるインストール元キャッシュです（Installer2、nvbackend\packages）。	この項目は NVIDIA ドライバーのアンインストールに影響する場合があります。
-baseline-69-nvidia-downloader	#NVIDIA ドライバー インストーラー パッケージ（Ailick 作）	NVIDIA GeForce Experience の更新時に生成されるインストーラー パッケージです。	この項目は NVIDIA ドライバーのアンインストールに影響する場合があります。
+baseline-69-nvidia-downloader	#NVIDIA ドライバー インストーラー パッケージ（Ailick 作）	NVIDIA GeForce Experience の更新時に生成されるインストーラー パッケージです。	この項目は NVIDIA ドライバーのアンインストールに影響する場合があります 既定ではチェックされません。
 baseline-70-sqlserver-update-cache	#Microsoft SQL Server 更新キャッシュ（Honry、Space Ripper 作）	Microsoft SQL Server のパッチ インストール時に残されるインストール キャッシュとログです。	この項目は予期しない問題を引き起こす可能性があり、VM での破壊的テストが必要です。既定ではチェックされません。
 baseline-71-adobe-acrobat-cache	#Adobe Acrobat インストール元キャッシュ（Honry 作）	Adobe Acrobat のインストール後に残されるインストール キャッシュです（Setup Files）。	この項目を削除すると、Adobe Acrobat を正常にアンインストールできなくなる場合があります！
 baseline-72-avira-temp	#Avira 一時ファイル	Avira の自動アップグレード時に残される一時ファイルとバックアップです。	

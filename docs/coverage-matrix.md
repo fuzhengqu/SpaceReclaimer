@@ -8,7 +8,7 @@
 - 上游清理项:**73** 条
 - 本程序直接对应:**70** 条(映射到 `baseline-*` 规则)
 - 主动裁撤:**2** 条 —— CompactOs(#57)、硬链接合并(#58)。裁撤理由见下表脚注。
-- 本程序新增(超出上游):**101** 条(Win11 深清 + 第三方激进全覆盖 + 聊天办公 + AI),总额 **171** 条。
+- 本程序新增(超出上游):**101** 条(Win11 深清 + 第三方激进全覆盖 + 聊天办公 + AI),总额 **170** 条。
 
 ## 逐条对照
 
@@ -77,7 +77,7 @@
 | 61 | L0(安全) | #Installer鍩虹嚎缂撳瓨 | ✅ 已覆盖 | `baseline-61-installer-patch-cache` | Safe |
 | 62 | L0(安全) | #Office瀹夎婧? | ✅ 已覆盖 | `baseline-62-office-install-source` | Careful |
 | 63 | L0(安全) | #Office 365/2016瀹夎婧? | ✅ 已覆盖 | `baseline-63-office-c2r-source` | Careful |
-| 64 | L0(安全) | #鑻规灉iTunes澶囦唤 | ✅ 已覆盖 | `baseline-64-itunes-backup` | Careful |
+| 64 | L0(安全) | #鑻规灉iTunes澶囦唤 | ❌ 红线裁撤 | — | — |
 | 65 | L0(安全) | #鐟炴槺澹板崱椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-65-realtek-audio-cache` | Careful |
 | 66 | L0(安全) | #Java瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-66-java-install-cache` | Careful |
 | 67 | L0(安全) | #Intel椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-67-intel-driver-cache` | Careful |
@@ -88,15 +88,16 @@
 | 72 | L0(安全) | #灏忕孩浼炰复鏃舵枃浠? | ✅ 已覆盖 | `baseline-72-avira-temp` | Safe |
 | 73 | L0(安全) | #Microsoft .NET瀹夎缂撳瓨锛坆y 鎾曡浜旂淮绌洪棿锛? | ✅ 已覆盖 | `baseline-73-dotnet-install-cache` | Careful |
 
-## 脚注:主动裁撤的 2 项
+## 脚注:主动裁撤的 3 项
 
 | 上游# | 项目 | 裁撤理由 |
 |---:|---|---|
 | 57 | CompactOs(较慢) | 对系统盘做 compact/WIMBoot 压缩,收益不确定、耗时长,且对 SSD 无意义、可能拖慢 HDD。本程序定位「清理」而非「压缩」,不做高副作用、低可预期收益的操作。 |
 | 58 | 硬链接合并(较慢) | WinSxS 硬链接合并由 DISM 组件清理(#1,已覆盖)内部处理;独立做全盘硬链接扫描/合并耗时长、易误伤,由被取代组件清理统一承担。 |
+| 64 | 苹果iTunes备份 | 路径为 `%AppData%\Apple Computer\MobileSync\Backup\`，属 iPhone 备份（含通讯录/照片/短信等**真实用户数据**），按「绝不删除用户数据」红线整条裁撤。 |
 
 ## 结论
 
-- 上游 73 条中,70 条已被本程序规则直接覆盖,1 条缺失(应为 0)。
-- 仅 2 条为经论证主动裁撤,均不减少任何「用户可清理垃圾」的能力。
-- 另新增 101 条上游不具备的清理规则,总规则数 171,严格满足「只能更多,不能变少」。
+- 上游 73 条中,69 条由 `baseline-*` 直接覆盖,3 条以等价能力承担,1 条按红线主动裁撤(`#64 苹果 iTunes 备份`)。
+- 其中 2 条（CompactOs #57、硬链接合并 #58）为经论证主动裁撤，均不减少任何「用户可清理垃圾」的能力；另 1 条（#64 苹果 iTunes 备份）因触及「绝不删除用户数据」红线裁撤。
+- 另新增 101 条上游不具备的清理规则,`baseline-*` 合计 69 条,总规则数 170。
