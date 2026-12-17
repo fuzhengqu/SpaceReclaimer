@@ -25,11 +25,17 @@
 - **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.4.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
-- **自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
-  `widgets::v_scrollbar` 用 `canvas` 在滚动区右侧叠加轨道 + 滑块（`ScrollHandle`
-  + `.track_scroll`），支持拖动与点击轨道定位；内容不溢出时自动隐藏。
-  规则列表与底部结果面板均已接入。
+  与 VERSIONINFO（0.5.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+- **WinUI 风格自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
+  `widgets::v_scrollbar` + `ScrollControl` 用 `canvas` 在滚动区右侧叠加短胶囊滑块
+  （`ScrollHandle` + `.track_scroll`），三态显示：默认隐藏 → 指针进入滚动区显示 3px
+  半透明细条 → 指针到滚动条列 / 按住滑块 / 拖动中变为 6px 深色粗条（拖出滚动区仍保持）。
+  不画整列悬停底色 / 轨道填充；滑块长度恒在 28–56 px（且不超过可见高 28%），
+  不随视口比例拉长；支持拖动与点击轨道定位；内容不溢出时自动隐藏。
+  规则列表、底部结果面板、详情面板中段均已接入。
+- **详情面板**：标题行 + 字段 + 打开位置按钮放进可滚动中段（右侧自绘滚动条），
+  底部永久删除说明与 L3 警示固定不滚；「产生原因 / 清理影响 / 路径」等字段自动换行
+  完整显示（不再省略号截断）；行名与详情标题仍单行截断，悬停显示 `TextTooltip` 完整文本。
 - **清单唯一来源**：使用 `gpui_platform_windows`
   （`default-features = false, features = ["d3d11"]`）并自己 `Application::with_platform`，
   清单只由本仓库提供一份（避免 RT_MANIFEST 重复）。

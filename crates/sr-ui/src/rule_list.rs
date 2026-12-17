@@ -22,7 +22,7 @@ use crate::app_view::AppView;
 use crate::theme::{LIST_MIN_W, Theme};
 use crate::widgets::{
     BOX_SIZE, ICON_SIZE, SCROLLBAR_GUTTER, ScrollControl, numeric_cell, risk_badge, row_icon,
-    tri_checkbox, v_scrollbar,
+    text_tooltip, tri_checkbox, v_scrollbar,
 };
 
 /// 大小列宽（右对齐）。
@@ -88,6 +88,8 @@ pub fn rule_list(
         }
     }
 
+    // 指针进入 / 离开整个滚动区（含滚动条列）：写回悬停状态，驱动滚动条三态显示。
+    let area_control = ScrollControl::clone(scroll);
     div()
         .flex()
         .flex_col()
@@ -99,11 +101,16 @@ pub fn rule_list(
         .child(
             // 滚动区与自绘滚动条叠放在同一 relative 容器里（只覆盖 body，不盖表头）。
             div()
+                .id("rule-list-area")
                 .relative()
                 .flex()
                 .flex_col()
                 .flex_1()
                 .min_h(px(0.0))
+                .on_hover(cx.listener(move |_this, hovered: &bool, _window, cx| {
+                    area_control.set_area_hovered(*hovered);
+                    cx.notify();
+                }))
                 .child(body)
                 .child(v_scrollbar(theme, scroll)),
         )
@@ -167,9 +174,10 @@ fn row(state: &AppState, theme: &Theme, idx: usize, cx: &mut Context<AppView>) -
         } else {
             div().flex_none().w(px(14.0)).into_any_element()
         })
-        // 名称：截断
+        // 名称：单行截断，悬停气泡显示完整名称。
         .child(
             div()
+                .id(("rule-name", idx))
                 .flex_1()
                 .min_w(px(0.0))
                 .overflow_hidden()
@@ -177,6 +185,7 @@ fn row(state: &AppState, theme: &Theme, idx: usize, cx: &mut Context<AppView>) -
                 .whitespace_nowrap()
                 .text_size(px(theme.font_size))
                 .text_color(fg)
+                .tooltip(text_tooltip(title.clone(), theme))
                 .child(SharedString::from(title)),
         )
         // 大小：右对齐

@@ -6,6 +6,10 @@
 //!
 //! 底部另有一行永久删除策略说明（红线：回收站失败默认跳过；
 //! 永久删除仅对规则显式标注为安全的条目开放）。
+//!
+//! **滚动**：标题行 + 六块字段 + 打开位置按钮放在可滚动区（自绘滚动条，
+//! 三态显示），底部永久删除说明与 L3 警示固定不滚。字段值自动换行，
+//! 不再用省略号截断；标题保持单行截断，悬停气泡显示完整名称。
 
 use gpui::{
     Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
@@ -15,6 +19,7 @@ use crate::types::{AppState, Lang, Level};
 
 use crate::app_view::AppView;
 use crate::theme::{DETAIL_MIN_W, Theme};
+use crate::widgets::{SCROLLBAR_GUTTER, ScrollControl, text_tooltip, v_scrollbar};
 
 /// 详情面板目标宽度（窗口缩小时可压到 `DETAIL_MIN_W`）。
 const DETAIL_WIDTH: f32 = 300.0;
@@ -23,6 +28,7 @@ pub fn detail_panel(
     state: &AppState,
     theme: &Theme,
     hint: Option<&SharedString>,
+    detail_scroll: &ScrollControl,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -72,8 +78,18 @@ pub fn detail_panel(
         t(lang, "detail.permanent_no")
     };
 
-    col = col
-        // 标题：分类图标 + 名称
+    // 可滚动中段：标题行 + 字段 + 「打开所在位置」。
+    // 右侧留出滚动条列，内容不被滑块盖住。
+    let scroll_body = div()
+        .id("detail-scroll")
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .overflow_y_scroll()
+        .track_scroll(detail_scroll.handle())
+        .pr(px(SCROLLBAR_GUTTER))
+        // 标题：分类图标 + 名称（单行截断，悬停气泡显示完整名称）
         .child(
             div()
                 .flex()
@@ -87,6 +103,7 @@ pub fn detail_panel(
                 .child(crate::widgets::category_icon(r.category, theme, 18.0))
                 .child(
                     div()
+                        .id("detail-title")
                         .flex_1()
                         .min_w(px(0.0))
                         .overflow_hidden()
@@ -94,12 +111,13 @@ pub fn detail_panel(
                         .whitespace_nowrap()
                         .text_size(px(theme.font_size + 1.0))
                         .text_color(theme.text)
+                        .tooltip(text_tooltip(r.title.clone(), theme))
                         .child(SharedString::from(r.title.clone())),
                 ),
         )
-        .child(field(t(lang, "detail.generated_by"), &r.generated_by, theme, false))
-        .child(field(t(lang, "detail.impact"), &r.impact, theme, false))
-        .child(field(t(lang, "detail.path"), &r.path_pattern, theme, true))
+        .child(field(t(lang, "detail.generated_by"), &r.generated_by, theme))
+        .child(field(t(lang, "detail.impact"), &r.impact, theme))
+        .child(field(t(lang, "detail.path"), &r.path_pattern, theme))
         // 路径下方：「打开所在位置」（只读，调 explorer；失败给轻提示）。
         .child(open_path_row(lang, theme, hint, cx))
         // 风险等级：彩色胶囊（绿 / 琥珀 / 红）
@@ -109,15 +127,32 @@ pub fn detail_panel(
             theme.level_color(r.level),
             theme,
         ))
-        .child(field(t(lang, "detail.size"), &r.size_label(), theme, false))
+        .child(field(t(lang, "detail.size"), &r.size_label(), theme))
         .child(field(
             t(lang, "detail.count"),
             &format!("{}", r.item_count),
             theme,
-            false,
-        ))
-        // 底部：永久删除策略 + 风险提示
-        .child(div().flex_1())
+        ));
+
+    // 指针进入 / 离开滚动区（含滚动条列）时写回悬停状态，驱动滚动条三态显示。
+    let area_control = ScrollControl::clone(detail_scroll);
+    col = col
+        .child(
+            div()
+                .id("detail-area")
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.0))
+                .on_hover(cx.listener(move |_this, hovered: &bool, _window, cx| {
+                    area_control.set_area_hovered(*hovered);
+                    cx.notify();
+                }))
+                .child(scroll_body)
+                .child(v_scrollbar(theme, detail_scroll)),
+        )
+        // 底部：永久删除策略 + 风险提示（固定，不随中段滚动）
         .child(
             div()
                 .flex_none()
@@ -231,7 +266,9 @@ fn field_badge(label: &str, value: &str, color: gpui::Hsla, theme: &Theme) -> im
 }
 
 /// 一块「标签 + 值」。
-fn field(label: &str, value: &str, theme: &Theme, mono: bool) -> impl IntoElement {
+///
+/// 值自动换行（不截断），行高约 1.4 倍字号；长文本在滚动区里完整显示。
+fn field(label: &str, value: &str, theme: &Theme) -> impl IntoElement {
     div()
         .flex()
         .flex_col()
@@ -251,9 +288,10 @@ fn field(label: &str, value: &str, theme: &Theme, mono: bool) -> impl IntoElemen
         .child(
             div()
                 .flex_none()
-                .overflow_hidden()
-                // 路径类允许换行（不加 ellipsis），其余尽量单行
-                .when(!mono, |d| d.text_ellipsis().whitespace_nowrap())
+                .w_full()
+                .min_w(px(0.0))
+                .whitespace_normal()
+                .line_height(px(theme.font_size * 1.4))
                 .text_size(px(theme.font_size))
                 .text_color(theme.text)
                 .child(SharedString::from(value.to_string())),

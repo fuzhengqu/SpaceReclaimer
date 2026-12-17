@@ -234,8 +234,11 @@ pub fn progress_panel(
         );
 
     // 滚动区与自绘滚动条叠放在同一 relative 容器里。
+    // 指针进入 / 离开滚动区（含滚动条列）时写回悬停状态，驱动滚动条三态显示。
+    let area_control = ScrollControl::clone(scroll);
     root = root.child(
         div()
+            .id("result-area")
             .relative()
             .flex()
             .flex_col()
@@ -243,6 +246,10 @@ pub fn progress_panel(
             .min_h(px(0.0))
             .border_t_1()
             .border_color(theme.border_weak)
+            .on_hover(cx.listener(move |_this, hovered: &bool, _window, cx| {
+                area_control.set_area_hovered(*hovered);
+                cx.notify();
+            }))
             .child(result_scroll)
             .child(v_scrollbar(theme, scroll)),
     );

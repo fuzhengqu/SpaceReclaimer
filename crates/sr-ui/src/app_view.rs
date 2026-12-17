@@ -81,6 +81,8 @@ pub struct AppView {
     list_scroll: ScrollControl,
     /// 底部结果面板的滚动句柄 + 自绘滚动条拖动状态。
     result_scroll: ScrollControl,
+    /// 详情面板中段的滚动句柄 + 自绘滚动条拖动状态。
+    detail_scroll: ScrollControl,
 }
 
 impl AppView {
@@ -105,6 +107,7 @@ impl AppView {
             clean_note: None,
             list_scroll: ScrollControl::new(),
             result_scroll: ScrollControl::new(),
+            detail_scroll: ScrollControl::new(),
         }
     }
 
@@ -545,6 +548,7 @@ impl Render for AppView {
                         &self.state,
                         &theme,
                         self.path_hint.as_ref(),
+                        &self.detail_scroll,
                         cx,
                     )),
             )

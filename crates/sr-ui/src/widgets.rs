@@ -7,10 +7,10 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
-    BorderStyle, Bounds, InteractiveElement, IntoElement, LineCap, LineJoin, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuilder, PathStyle, Pixels,
-    Point, ScrollHandle, SharedString, StrokeOptions, Styled, canvas, div, point, px, quad, size,
-    transparent_black,
+    AnyView, App, AppContext, BorderStyle, Bounds, Context, Hsla, InteractiveElement, IntoElement,
+    LineCap, LineJoin, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement, PathBuilder, PathStyle, Pixels, Point, Render, ScrollHandle, SharedString,
+    StrokeOptions, Styled, Window, canvas, div, point, px, quad, size, transparent_black,
 };
 use crate::types::{Category, IconRef, TriState};
 
@@ -339,14 +339,55 @@ fn icon_brush(size: f32) -> PathBuilder {
 
 /// 滚动条列的宽度（覆盖在滚动区右侧的留白带，也是鼠标命中区宽度）。
 pub const SCROLLBAR_GUTTER: f32 = 10.0;
-/// 滑块宽度。
-const SCROLLBAR_THUMB_W: f32 = 6.0;
+/// 细条宽度：指针在滚动区内但不在滚动条列上时的静默态。
+const SCROLLBAR_THIN_W: f32 = 3.0;
+/// 粗条宽度：指针在滚动条列上、按在滑块上或正在拖动时。
+const SCROLLBAR_THICK_W: f32 = 6.0;
 /// 滑块与滚动区右边缘的间距。
 const SCROLLBAR_RIGHT: f32 = 2.0;
-/// 滑块最小高度（内容再长也不缩成一条缝）。
-const SCROLLBAR_MIN_H: f32 = 30.0;
+/// 滑块最小高度：短胶囊，不随视口比例拉成一条细缝。
+pub const SCROLLBAR_MIN_H: f32 = 28.0;
+/// 滑块最大高度：内容再短滑块也只有这么长。
+pub const SCROLLBAR_MAX_H: f32 = 56.0;
+/// 滑块最大高度占可见高度的比例（可见区很矮时按比例收缩，不顶满）。
+pub const SCROLLBAR_MAX_RATIO: f32 = 0.28;
 
-/// 一个滚动区的滚动句柄 + 自绘滚动条跨帧拖动状态。
+/// 滚动条的三种视觉状态（每帧由指针位置与拖动状态推导，不保留额外动画状态）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollbarVisual {
+    /// 指针不在滚动区内且未拖动：完全不绘制。
+    Hidden,
+    /// 指针在滚动区内但不在滚动条列上：细的半透明灰条。
+    Thin,
+    /// 指针在滚动条列上、按在滑块上或正在拖动：粗的深色短胶囊。
+    ///
+    /// 拖动中即使指针移出滚动区也保持粗条（`dragging` 优先）。
+    Thick,
+}
+
+impl ScrollbarVisual {
+    /// 由 `(area_hovered, column_hovered, dragging)` 推导视觉状态。
+    pub fn derive(area_hovered: bool, column_hovered: bool, dragging: bool) -> Self {
+        if dragging || column_hovered {
+            Self::Thick
+        } else if area_hovered {
+            Self::Thin
+        } else {
+            Self::Hidden
+        }
+    }
+
+    /// 滑块宽度（px）；`Hidden` 不绘制，返回 `None`。
+    pub fn width(self) -> Option<f32> {
+        match self {
+            Self::Hidden => None,
+            Self::Thin => Some(SCROLLBAR_THIN_W),
+            Self::Thick => Some(SCROLLBAR_THICK_W),
+        }
+    }
+}
+
+/// 一个滚动区的滚动句柄 + 自绘滚动条跨帧状态（拖动抓取点 / 指针悬停）。
 ///
 /// 由调用方（`AppView`）持有，每帧传给滚动区（[`handle`](Self::handle)）与
 /// [`v_scrollbar`]；`Clone` 共享同一份底层状态。
@@ -355,6 +396,10 @@ pub struct ScrollControl {
     handle: ScrollHandle,
     /// `Some(grab)` 表示正在拖动滑块，值是按下时鼠标相对滑块顶部的偏移（px）。
     grab: Rc<Cell<Option<Pixels>>>,
+    /// 指针当前是否在滚动区内容区内（由滚动区容器的 `on_hover` 回调写入）。
+    area_hovered: Rc<Cell<bool>>,
+    /// 指针当前是否在右侧滚动条列上（由 [`v_scrollbar`] 的鼠标事件维护）。
+    column_hovered: Rc<Cell<bool>>,
 }
 
 impl ScrollControl {
@@ -362,6 +407,8 @@ impl ScrollControl {
         Self {
             handle: ScrollHandle::new(),
             grab: Rc::new(Cell::new(None)),
+            area_hovered: Rc::new(Cell::new(false)),
+            column_hovered: Rc::new(Cell::new(false)),
         }
     }
 
@@ -369,12 +416,51 @@ impl ScrollControl {
     pub fn handle(&self) -> &ScrollHandle {
         &self.handle
     }
+
+    /// 由滚动区容器的 `on_hover` 回调写入：指针进入 / 离开整个滚动区。
+    pub fn set_area_hovered(&self, hovered: bool) {
+        self.area_hovered.set(hovered);
+    }
+
+    /// 当前是否正在拖动滑块。
+    pub fn is_dragging(&self) -> bool {
+        self.grab.get().is_some()
+    }
+
+    /// 当前应采用的滚动条视觉状态。
+    pub fn visual(&self) -> ScrollbarVisual {
+        ScrollbarVisual::derive(
+            self.area_hovered.get(),
+            self.column_hovered.get(),
+            self.grab.get().is_some(),
+        )
+    }
 }
 
 impl Default for ScrollControl {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// 滑块高度的取值范围 `(min, max)`（px），由可见高度决定。
+///
+/// - 下限 [`SCROLLBAR_MIN_H`]（28px），可见区不足 28px 时退化为可见高度；
+/// - 上限取 [`SCROLLBAR_MAX_H`]（56px）与 `可见高度 × SCROLLBAR_MAX_RATIO`
+///   （28%）中的较小者，且不低于下限。
+///
+/// 两个滚动条出现位置（细条 / 粗条）和拖动命中测试共用同一组常量，
+/// 滑块长度不随视口比例被拉长。
+pub fn thumb_height_range(viewport_h: f32) -> (f32, f32) {
+    if !viewport_h.is_finite() || viewport_h <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let lo = SCROLLBAR_MIN_H.min(viewport_h);
+    let hi = (viewport_h * SCROLLBAR_MAX_RATIO)
+        .min(SCROLLBAR_MAX_H)
+        .min(viewport_h)
+        .max(lo);
+    (lo, hi)
 }
 
 /// 由滚动区几何计算滑块的 `(top, height)`（相对滚动区顶部，px）。
@@ -385,7 +471,8 @@ impl Default for ScrollControl {
 /// - `max_offset`：`ScrollHandle::max_offset().y`（正值，最大可滚动距离）；
 /// - `scroll_offset_y`：`ScrollHandle::offset().y`（向下滚动为负）。
 ///
-/// 滑块高度与「可见高度 / 内容总高」成正比，最矮 [`SCROLLBAR_MIN_H`] 且不超过可见区；
+/// 滑块是固定范围内的短胶囊：按「可见高度 / 内容总高」比例算出的高度
+/// 夹在 [`thumb_height_range`] 的 `[min, max]` 内，不再随视口比例拉长；
 /// 滑块在剩余行程内按滚动进度线性移动，偏移越界时夹在两端。
 pub fn scrollbar_thumb(viewport_h: f32, max_offset: f32, scroll_offset_y: f32) -> Option<(f32, f32)> {
     if !viewport_h.is_finite() || !max_offset.is_finite() || viewport_h <= 0.0 || max_offset <= 0.0 {
@@ -396,25 +483,34 @@ pub fn scrollbar_thumb(viewport_h: f32, max_offset: f32, scroll_offset_y: f32) -
     } else {
         0.0
     };
+    let (lo, hi) = thumb_height_range(viewport_h);
     let total = viewport_h + max_offset;
-    let thumb_h = (viewport_h * viewport_h / total)
-        .max(SCROLLBAR_MIN_H)
-        .min(viewport_h);
+    let thumb_h = (viewport_h * viewport_h / total).clamp(lo, hi);
     let travel = viewport_h - thumb_h;
     Some((travel * fraction, thumb_h))
 }
 
-/// 一条竖直滚动条：轨道高亮 + 滑块绘制 + 拖动 + 点击轨道定位。
+/// 一条竖直滚动条：三态显示 + 拖动 + 点击轨道定位。
 ///
 /// 调用方把它放进 `relative()` 容器里，绝对定位覆盖在滚动区右侧（列宽
-/// [`SCROLLBAR_GUTTER`]），并与 `overflow_y_scroll` + `.track_scroll(handle)` 配对。
+/// [`SCROLLBAR_GUTTER`]），并与 `overflow_y_scroll` + `.track_scroll(handle)` 配对；
+/// 滚动区容器的 `on_hover` 回调需把悬停状态写回 [`ScrollControl::set_area_hovered`]。
+///
+/// 视觉状态每帧在 paint 中推导（[`ScrollbarVisual`]）：
+/// - 指针不在滚动区内且未拖动：不绘制（不占视觉空间）；
+/// - 指针进入滚动区：细的 3px 半透明灰条；
+/// - 指针移到右侧滚动条列上 / 按在滑块上 / 正在拖动：6px 深色短胶囊。
+///
+/// 不画整列悬停底色，也不画轨道填充；滑块长度恒在 [`thumb_height_range`] 内。
 /// 滑块几何每帧从 `scroll_handle` 实时读取：`max_offset <= 0` 时既不绘制也不响应；
 /// 拖动 / 点击轨道通过 `window.on_mouse_event` 写回 `scroll_handle` 并触发重绘。
 pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
     let handle = scroll.handle.clone();
     let grab = scroll.grab.clone();
-    let thumb_color = theme.text_faint;
-    let hover_track = theme.text_faint.opacity(0.18);
+    let area_hovered = scroll.area_hovered.clone();
+    let column_hovered = scroll.column_hovered.clone();
+    let thin_color = theme.text_faint.opacity(0.45);
+    let thick_color = theme.text_muted;
 
     div()
         .absolute()
@@ -424,7 +520,6 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
         .h_full()
         // 挡住滚动条列下方的行点击，但放行滚轮（滚轮仍由滚动区处理）。
         .block_mouse_except_scroll()
-        .hover(move |s| s.bg(hover_track))
         .child(
             canvas(
                 |_, _, _| (),
@@ -435,25 +530,39 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                         f32::from(handle.max_offset().y),
                         f32::from(handle.offset().y),
                     ) else {
+                        // 内容不溢出：清掉列悬停 / 抓取残留（paint 里不发 notify，避免空转）。
+                        column_hovered.set(false);
+                        grab.set(None);
                         return;
                     };
 
-                    let thumb = Bounds {
-                        origin: point(
-                            bounds.origin.x + bounds.size.width
-                                - px(SCROLLBAR_RIGHT + SCROLLBAR_THUMB_W),
-                            bounds.origin.y + px(thumb_top),
-                        ),
-                        size: size(px(SCROLLBAR_THUMB_W), px(thumb_h)),
-                    };
-                    window.paint_quad(quad(
-                        thumb,
-                        px(SCROLLBAR_THUMB_W * 0.5),
-                        thumb_color,
-                        px(0.0),
-                        transparent_black(),
-                        BorderStyle::Solid,
-                    ));
+                    let visual = ScrollbarVisual::derive(
+                        area_hovered.get(),
+                        column_hovered.get(),
+                        grab.get().is_some(),
+                    );
+                    if let Some(thumb_w) = visual.width() {
+                        let color = match visual {
+                            ScrollbarVisual::Thin => thin_color,
+                            _ => thick_color,
+                        };
+                        let thumb = Bounds {
+                            origin: point(
+                                bounds.origin.x + bounds.size.width
+                                    - px(SCROLLBAR_RIGHT + thumb_w),
+                                bounds.origin.y + px(thumb_top),
+                            ),
+                            size: size(px(thumb_w), px(thumb_h)),
+                        };
+                        window.paint_quad(quad(
+                            thumb,
+                            px(thumb_w * 0.5),
+                            color,
+                            px(0.0),
+                            transparent_black(),
+                            BorderStyle::Solid,
+                        ));
+                    }
 
                     // 事件监听只存活到下一帧：每次 paint 都要重新注册。
                     // `current_view` 只能在 paint/prepaint 阶段取，先取出再移入回调。
@@ -463,6 +572,7 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                     window.on_mouse_event({
                         let handle = handle.clone();
                         let grab = grab.clone();
+                        let column_hovered = column_hovered.clone();
                         move |ev: &MouseDownEvent, _, _, cx| {
                             if ev.button != MouseButton::Left || !bounds.contains(&ev.position) {
                                 return;
@@ -480,6 +590,8 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                             let travel = viewport_h - thumb_h;
                             if local_y >= thumb_top && local_y <= thumb_top + thumb_h {
                                 grab.set(Some(px(local_y - thumb_top)));
+                                column_hovered.set(true);
+                                cx.notify(view);
                                 return;
                             }
                             if travel <= 0.0 {
@@ -490,28 +602,47 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                             handle.set_offset(point(px(0.0), px(-(fraction * max_offset))));
                             // 点击后直接把抓取点设在滑块中心，按住拖动可无缝接续。
                             grab.set(Some(px(thumb_h * 0.5)));
+                            column_hovered.set(true);
                             cx.notify(view);
                         }
                     });
 
-                    // 松开：结束拖动（不校验位置，窗口外松开也能复位）。
+                    // 松开：结束拖动（不校验位置，窗口外松开也能复位），并刷新列悬停。
                     window.on_mouse_event({
                         let grab = grab.clone();
-                        move |_: &MouseUpEvent, _, _, _| {
-                            grab.set(None);
+                        let column_hovered = column_hovered.clone();
+                        move |ev: &MouseUpEvent, _, _, cx| {
+                            let was_dragging = grab.replace(None).is_some();
+                            let over_column = bounds.contains(&ev.position);
+                            let hover_changed = column_hovered.replace(over_column) != over_column;
+                            if was_dragging || hover_changed {
+                                cx.notify(view);
+                            }
                         }
                     });
 
-                    // 拖动：把鼠标 y 映射为滚动偏移并写回句柄。
+                    // 移动：先刷新列悬停；未按键的移动在离开抓取时结束拖动；
+                    // 拖动中把鼠标 y 映射为滚动偏移并写回句柄（拖出滚动区仍保持粗条）。
                     window.on_mouse_event({
                         let handle = handle.clone();
                         let grab = grab.clone();
+                        let column_hovered = column_hovered.clone();
                         move |ev: &MouseMoveEvent, _, _, cx| {
+                            let over_column = bounds.contains(&ev.position);
+                            let mut dirty = column_hovered.replace(over_column) != over_column;
                             if !ev.dragging() {
-                                grab.set(None);
+                                if grab.replace(None).is_some() {
+                                    dirty = true;
+                                }
+                                if dirty {
+                                    cx.notify(view);
+                                }
                                 return;
                             }
                             let Some(offset_px) = grab.get() else {
+                                if dirty {
+                                    cx.notify(view);
+                                }
                                 return;
                             };
                             let viewport_h = f32::from(bounds.size.height);
@@ -522,6 +653,7 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                                 f32::from(handle.offset().y),
                             ) else {
                                 grab.set(None);
+                                cx.notify(view);
                                 return;
                             };
                             let travel = viewport_h - thumb_h;
@@ -535,10 +667,80 @@ pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
                             cx.notify(view);
                         }
                     });
+
+                    // 指针离开窗口：列悬停随之清零（不依赖下一次 MouseMove）。
+                    window.on_mouse_event({
+                        let column_hovered = column_hovered.clone();
+                        move |_: &MouseExitEvent, _, _, cx| {
+                            if column_hovered.replace(false) {
+                                cx.notify(view);
+                            }
+                        }
+                    });
                 },
             )
             .size_full(),
         )
+}
+
+// ---------------------------------------------------------------------------
+// 文本提示气泡（悬停显示被截断文本的完整内容）
+// ---------------------------------------------------------------------------
+
+/// 气泡最大宽度：内容超过后自动换行。
+const TOOLTIP_MAX_W: f32 = 360.0;
+
+/// 轻量文本提示气泡。
+///
+/// gpui 的 `.tooltip(...)` 以弹层方式绘制本视图并自动避让窗口边缘；布局按
+/// `AvailableSpace::min_size()` 测量，因此气泡自己约束宽高（`max_w` + 换行）。
+/// 用于「行名 / 详情标题」这类被单行截断的文本：悬停时显示完整内容。
+#[derive(Clone)]
+pub struct TextTooltip {
+    text: SharedString,
+    bg: Hsla,
+    border: Hsla,
+    fg: Hsla,
+}
+
+impl TextTooltip {
+    pub fn new(text: impl Into<SharedString>, theme: &Theme) -> Self {
+        Self {
+            text: text.into(),
+            bg: theme.text,
+            border: theme.text_muted,
+            fg: theme.row_bg,
+        }
+    }
+}
+
+impl Render for TextTooltip {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .max_w(px(TOOLTIP_MAX_W))
+            .px(px(10.0))
+            .py(px(6.0))
+            .rounded(px(6.0))
+            .bg(self.bg)
+            .border_1()
+            .border_color(self.border)
+            .text_size(px(12.0))
+            .line_height(px(12.0 * 1.45))
+            .text_color(self.fg)
+            .whitespace_normal()
+            .child(self.text.clone())
+    }
+}
+
+/// 构造 `.tooltip(...)` 用的回调：悬停时显示 `text` 的完整内容。
+///
+/// 用法：`.id("...").tooltip(text_tooltip(text, theme))`。
+pub fn text_tooltip(
+    text: impl Into<SharedString>,
+    theme: &Theme,
+) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let tip = TextTooltip::new(text, theme);
+    move |_window, cx| cx.new(|_| tip.clone()).into()
 }
 
 #[cfg(test)]
@@ -555,32 +757,54 @@ mod tests {
     }
 
     #[test]
-    fn thumb_proportional_to_viewport() {
-        // 可视 100 / 可滚动 200（内容总高 300）：滑块高 = 100² / 300
-        let (top, h) = scrollbar_thumb(100.0, 200.0, 0.0).unwrap();
-        assert!((h - 100.0 * 100.0 / 300.0).abs() < 1e-4);
+    fn thumb_height_range_is_short_capsule() {
+        // 常规视口：下限 28、上限 56。
+        assert_eq!(thumb_height_range(300.0), (28.0, 56.0));
+        // 视口较矮：上限按 28% 收缩，但不低于下限。
+        assert_eq!(thumb_height_range(100.0), (28.0, 28.0));
+        assert_eq!(thumb_height_range(60.0), (28.0, 28.0));
+        // 视口极矮：退化为可见高度。
+        assert_eq!(thumb_height_range(20.0), (20.0, 20.0));
+        // 非法输入。
+        assert_eq!(thumb_height_range(0.0), (0.0, 0.0));
+        assert_eq!(thumb_height_range(-5.0), (0.0, 0.0));
+        assert_eq!(thumb_height_range(f32::NAN), (0.0, 0.0));
+    }
+
+    #[test]
+    fn thumb_height_is_proportional_inside_range() {
+        // 可视 300 / 可滚动 2000（内容总高 2300）：比例高 = 300² / 2300 ≈ 39.13，落在 [28, 56] 内。
+        let (top, h) = scrollbar_thumb(300.0, 2000.0, 0.0).unwrap();
+        assert!((h - 300.0 * 300.0 / 2300.0).abs() < 1e-3);
         assert!(top.abs() < 1e-4);
+        // 可视 300 / 可滚动 10：比例高 290 远超上限 → 固定 56，不会被拉成长条。
+        let (_, h) = scrollbar_thumb(300.0, 10.0, 0.0).unwrap();
+        assert_eq!(h, 56.0);
+        // 可视 800 / 可滚动 200：上限仍为 56。
+        let (_, h) = scrollbar_thumb(800.0, 200.0, 0.0).unwrap();
+        assert_eq!(h, 56.0);
     }
 
     #[test]
     fn thumb_has_minimum_height_and_tracks_progress() {
-        let (top_start, h) = scrollbar_thumb(200.0, 10_000.0, 0.0).unwrap();
-        assert_eq!(h, 30.0);
+        // 长内容：比例高 < 下限 → 固定 28。
+        let (top_start, h) = scrollbar_thumb(300.0, 10_000.0, 0.0).unwrap();
+        assert_eq!(h, 28.0);
         assert_eq!(top_start, 0.0);
 
-        let (top_half, _) = scrollbar_thumb(200.0, 10_000.0, -5_000.0).unwrap();
-        assert!((top_half - (200.0 - 30.0) * 0.5).abs() < 1e-3);
+        let (top_half, _) = scrollbar_thumb(300.0, 10_000.0, -5_000.0).unwrap();
+        assert!((top_half - (300.0 - 28.0) * 0.5).abs() < 1e-3);
 
-        let (top_end, _) = scrollbar_thumb(200.0, 10_000.0, -10_000.0).unwrap();
-        assert!((top_end - (200.0 - 30.0)).abs() < 1e-3);
+        let (top_end, _) = scrollbar_thumb(300.0, 10_000.0, -10_000.0).unwrap();
+        assert!((top_end - (300.0 - 28.0)).abs() < 1e-3);
     }
 
     #[test]
     fn thumb_offset_is_clamped() {
-        let (top_lo, _) = scrollbar_thumb(200.0, 10_000.0, 500.0).unwrap();
+        let (top_lo, _) = scrollbar_thumb(300.0, 10_000.0, 500.0).unwrap();
         assert_eq!(top_lo, 0.0);
-        let (top_hi, _) = scrollbar_thumb(200.0, 10_000.0, -20_000.0).unwrap();
-        assert!((top_hi - 170.0).abs() < 1e-3);
+        let (top_hi, _) = scrollbar_thumb(300.0, 10_000.0, -20_000.0).unwrap();
+        assert!((top_hi - (300.0 - 28.0)).abs() < 1e-3);
     }
 
     #[test]
@@ -588,5 +812,38 @@ mod tests {
         let (top, h) = scrollbar_thumb(20.0, 100.0, -50.0).unwrap();
         assert_eq!(h, 20.0);
         assert_eq!(top, 0.0);
+    }
+
+    #[test]
+    fn visual_state_is_derived_from_hover_and_drag() {
+        // 指针不在滚动区：隐藏。
+        assert_eq!(ScrollbarVisual::derive(false, false, false), ScrollbarVisual::Hidden);
+        // 指针在滚动区但不在滚动条列：细条。
+        assert_eq!(ScrollbarVisual::derive(true, false, false), ScrollbarVisual::Thin);
+        // 指针在滚动条列上：粗条。
+        assert_eq!(ScrollbarVisual::derive(true, true, false), ScrollbarVisual::Thick);
+        // 拖动中拖出滚动区（area / column 都为 false）：仍保持粗条。
+        assert_eq!(ScrollbarVisual::derive(false, false, true), ScrollbarVisual::Thick);
+        // 宽度：隐藏不画，细 3px，粗 6px。
+        assert_eq!(ScrollbarVisual::Hidden.width(), None);
+        assert_eq!(ScrollbarVisual::Thin.width(), Some(SCROLLBAR_THIN_W));
+        assert_eq!(ScrollbarVisual::Thick.width(), Some(SCROLLBAR_THICK_W));
+        const {
+            assert!(SCROLLBAR_THIN_W < SCROLLBAR_THICK_W);
+            assert!(SCROLLBAR_MIN_H <= SCROLLBAR_MAX_H);
+        }
+    }
+
+    #[test]
+    fn control_starts_hidden_and_tracks_area_hover() {
+        let control = ScrollControl::new();
+        assert_eq!(control.visual(), ScrollbarVisual::Hidden);
+        assert!(!control.is_dragging());
+        control.set_area_hovered(true);
+        assert_eq!(control.visual(), ScrollbarVisual::Thin);
+        // 克隆共享同一份状态。
+        let clone = control.clone();
+        clone.set_area_hovered(false);
+        assert_eq!(control.visual(), ScrollbarVisual::Hidden);
     }
 }

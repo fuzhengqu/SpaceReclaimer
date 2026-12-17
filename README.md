@@ -276,10 +276,10 @@ cargo build --release
 | 层级 | 内容 | 结果 / 命令 |
 |---|---|---|
 | 静态检查 | 全工作区 `-D warnings`，含「禁用 `std::fs` 删除 API」的编译期红线 | `cargo clippy --workspace --all-targets -- -D warnings` |
-| 单元 / 接线测试 | **123 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射 | `cargo test --workspace` |
+| 单元 / 接线测试 | **131 个**：规则解析与校验、三层护栏、路径展开与测量、清理三态、选择→清理映射、自绘滚动条几何与状态推导 | `cargo test --workspace` |
 | 真实扫描实测 | 170 条规则并行扫描（dop=16）≈ **88 s** | 开发机实测 |
 | 回收站端到端 | 顶层目录 → 回收站 `$I`/`$R` 成对产生；失败如实报 `Failed` | 真实回收站实测样例 |
-| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.04`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
+| PE 资源校验 | 清单 `requireAdministrator`、版本 `0.05`、图标 6 档、单份 `RT_MANIFEST` | 读取 exe 资源逐项核对 |
 
 > **9 条** `RequireBreakTest` 规则（WinSxS、系统 Appx、Installer、Package Cache、VS 安装源、
 > 过期驱动、过期 Appx、SQL Server / .NET 安装缓存 等）的清单与判定标准见
