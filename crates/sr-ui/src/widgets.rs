@@ -3,9 +3,14 @@
 //! 这些是三个主题共用的**绘制**层，颜色全部来自 `Theme`，因此换主题
 //! 不影响这里的一行逻辑。
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui::{
-    IntoElement, LineCap, LineJoin, ParentElement, PathBuilder, PathStyle, Pixels, Point,
-    SharedString, StrokeOptions, Styled, div, point, px,
+    BorderStyle, Bounds, InteractiveElement, IntoElement, LineCap, LineJoin, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuilder, PathStyle, Pixels,
+    Point, ScrollHandle, SharedString, StrokeOptions, Styled, canvas, div, point, px, quad, size,
+    transparent_black,
 };
 use crate::types::{Category, IconRef, TriState};
 
@@ -329,18 +334,259 @@ fn icon_brush(size: f32) -> PathBuilder {
 }
 
 // ---------------------------------------------------------------------------
-// 手动画布（画滚动条 / 左侧指示条等）
+// 滚动条（gpui 不内建，自绘轨道 + 滑块 + 拖动）
 // ---------------------------------------------------------------------------
 
-/// 一条竖直滚动条。
-pub fn v_scrollbar(theme: &Theme, track_h: f32, thumb_top: f32, thumb_h: f32, width: f32) -> impl IntoElement {
-    let _ = (track_h, width);
+/// 滚动条列的宽度（覆盖在滚动区右侧的留白带，也是鼠标命中区宽度）。
+pub const SCROLLBAR_GUTTER: f32 = 10.0;
+/// 滑块宽度。
+const SCROLLBAR_THUMB_W: f32 = 6.0;
+/// 滑块与滚动区右边缘的间距。
+const SCROLLBAR_RIGHT: f32 = 2.0;
+/// 滑块最小高度（内容再长也不缩成一条缝）。
+const SCROLLBAR_MIN_H: f32 = 30.0;
+
+/// 一个滚动区的滚动句柄 + 自绘滚动条跨帧拖动状态。
+///
+/// 由调用方（`AppView`）持有，每帧传给滚动区（[`handle`](Self::handle)）与
+/// [`v_scrollbar`]；`Clone` 共享同一份底层状态。
+#[derive(Clone)]
+pub struct ScrollControl {
+    handle: ScrollHandle,
+    /// `Some(grab)` 表示正在拖动滑块，值是按下时鼠标相对滑块顶部的偏移（px）。
+    grab: Rc<Cell<Option<Pixels>>>,
+}
+
+impl ScrollControl {
+    pub fn new() -> Self {
+        Self {
+            handle: ScrollHandle::new(),
+            grab: Rc::new(Cell::new(None)),
+        }
+    }
+
+    /// 传给 `overflow_y_scroll` 容器的 `.track_scroll(...)`。
+    pub fn handle(&self) -> &ScrollHandle {
+        &self.handle
+    }
+}
+
+impl Default for ScrollControl {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// 由滚动区几何计算滑块的 `(top, height)`（相对滚动区顶部，px）。
+///
+/// 返回 `None` 表示不需要滚动条（没有内容溢出或尺寸尚未布局）。
+///
+/// - `viewport_h`：滚动区可见高度；
+/// - `max_offset`：`ScrollHandle::max_offset().y`（正值，最大可滚动距离）；
+/// - `scroll_offset_y`：`ScrollHandle::offset().y`（向下滚动为负）。
+///
+/// 滑块高度与「可见高度 / 内容总高」成正比，最矮 [`SCROLLBAR_MIN_H`] 且不超过可见区；
+/// 滑块在剩余行程内按滚动进度线性移动，偏移越界时夹在两端。
+pub fn scrollbar_thumb(viewport_h: f32, max_offset: f32, scroll_offset_y: f32) -> Option<(f32, f32)> {
+    if !viewport_h.is_finite() || !max_offset.is_finite() || viewport_h <= 0.0 || max_offset <= 0.0 {
+        return None;
+    }
+    let fraction = if scroll_offset_y.is_finite() {
+        (-scroll_offset_y / max_offset).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let total = viewport_h + max_offset;
+    let thumb_h = (viewport_h * viewport_h / total)
+        .max(SCROLLBAR_MIN_H)
+        .min(viewport_h);
+    let travel = viewport_h - thumb_h;
+    Some((travel * fraction, thumb_h))
+}
+
+/// 一条竖直滚动条：轨道高亮 + 滑块绘制 + 拖动 + 点击轨道定位。
+///
+/// 调用方把它放进 `relative()` 容器里，绝对定位覆盖在滚动区右侧（列宽
+/// [`SCROLLBAR_GUTTER`]），并与 `overflow_y_scroll` + `.track_scroll(handle)` 配对。
+/// 滑块几何每帧从 `scroll_handle` 实时读取：`max_offset <= 0` 时既不绘制也不响应；
+/// 拖动 / 点击轨道通过 `window.on_mouse_event` 写回 `scroll_handle` 并触发重绘。
+pub fn v_scrollbar(theme: &Theme, scroll: &ScrollControl) -> impl IntoElement {
+    let handle = scroll.handle.clone();
+    let grab = scroll.grab.clone();
+    let thumb_color = theme.text_faint;
+    let hover_track = theme.text_faint.opacity(0.18);
+
     div()
         .absolute()
-        .right(px(2.0))
-        .top(px(thumb_top))
-        .w(px(6.0))
-        .h(px(thumb_h.max(24.0)))
-        .rounded_full()
-        .bg(theme.text_faint)
+        .top_0()
+        .right_0()
+        .w(px(SCROLLBAR_GUTTER))
+        .h_full()
+        // 挡住滚动条列下方的行点击，但放行滚轮（滚轮仍由滚动区处理）。
+        .block_mouse_except_scroll()
+        .hover(move |s| s.bg(hover_track))
+        .child(
+            canvas(
+                |_, _, _| (),
+                move |bounds, (), window, _cx| {
+                    let viewport_h = f32::from(bounds.size.height);
+                    let Some((thumb_top, thumb_h)) = scrollbar_thumb(
+                        viewport_h,
+                        f32::from(handle.max_offset().y),
+                        f32::from(handle.offset().y),
+                    ) else {
+                        return;
+                    };
+
+                    let thumb = Bounds {
+                        origin: point(
+                            bounds.origin.x + bounds.size.width
+                                - px(SCROLLBAR_RIGHT + SCROLLBAR_THUMB_W),
+                            bounds.origin.y + px(thumb_top),
+                        ),
+                        size: size(px(SCROLLBAR_THUMB_W), px(thumb_h)),
+                    };
+                    window.paint_quad(quad(
+                        thumb,
+                        px(SCROLLBAR_THUMB_W * 0.5),
+                        thumb_color,
+                        px(0.0),
+                        transparent_black(),
+                        BorderStyle::Solid,
+                    ));
+
+                    // 事件监听只存活到下一帧：每次 paint 都要重新注册。
+                    // `current_view` 只能在 paint/prepaint 阶段取，先取出再移入回调。
+                    let view = window.current_view();
+
+                    // 按下：滑块上 → 记录抓取点；轨道上 → 滑块中心跳到点击处。
+                    window.on_mouse_event({
+                        let handle = handle.clone();
+                        let grab = grab.clone();
+                        move |ev: &MouseDownEvent, _, _, cx| {
+                            if ev.button != MouseButton::Left || !bounds.contains(&ev.position) {
+                                return;
+                            }
+                            let viewport_h = f32::from(bounds.size.height);
+                            let max_offset = f32::from(handle.max_offset().y);
+                            let Some((thumb_top, thumb_h)) = scrollbar_thumb(
+                                viewport_h,
+                                max_offset,
+                                f32::from(handle.offset().y),
+                            ) else {
+                                return;
+                            };
+                            let local_y = f32::from(ev.position.y - bounds.origin.y);
+                            let travel = viewport_h - thumb_h;
+                            if local_y >= thumb_top && local_y <= thumb_top + thumb_h {
+                                grab.set(Some(px(local_y - thumb_top)));
+                                return;
+                            }
+                            if travel <= 0.0 {
+                                return;
+                            }
+                            let target_top = (local_y - thumb_h * 0.5).clamp(0.0, travel);
+                            let fraction = target_top / travel;
+                            handle.set_offset(point(px(0.0), px(-(fraction * max_offset))));
+                            // 点击后直接把抓取点设在滑块中心，按住拖动可无缝接续。
+                            grab.set(Some(px(thumb_h * 0.5)));
+                            cx.notify(view);
+                        }
+                    });
+
+                    // 松开：结束拖动（不校验位置，窗口外松开也能复位）。
+                    window.on_mouse_event({
+                        let grab = grab.clone();
+                        move |_: &MouseUpEvent, _, _, _| {
+                            grab.set(None);
+                        }
+                    });
+
+                    // 拖动：把鼠标 y 映射为滚动偏移并写回句柄。
+                    window.on_mouse_event({
+                        let handle = handle.clone();
+                        let grab = grab.clone();
+                        move |ev: &MouseMoveEvent, _, _, cx| {
+                            if !ev.dragging() {
+                                grab.set(None);
+                                return;
+                            }
+                            let Some(offset_px) = grab.get() else {
+                                return;
+                            };
+                            let viewport_h = f32::from(bounds.size.height);
+                            let max_offset = f32::from(handle.max_offset().y);
+                            let Some((_, thumb_h)) = scrollbar_thumb(
+                                viewport_h,
+                                max_offset,
+                                f32::from(handle.offset().y),
+                            ) else {
+                                grab.set(None);
+                                return;
+                            };
+                            let travel = viewport_h - thumb_h;
+                            if travel <= 0.0 {
+                                return;
+                            }
+                            let local_y = f32::from(ev.position.y - bounds.origin.y);
+                            let top = (local_y - f32::from(offset_px)).clamp(0.0, travel);
+                            let fraction = top / travel;
+                            handle.set_offset(point(px(0.0), px(-(fraction * max_offset))));
+                            cx.notify(view);
+                        }
+                    });
+                },
+            )
+            .size_full(),
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_overflow_hides_scrollbar() {
+        assert_eq!(scrollbar_thumb(200.0, 0.0, 0.0), None);
+        assert_eq!(scrollbar_thumb(200.0, -1.0, 0.0), None);
+        assert_eq!(scrollbar_thumb(0.0, 100.0, 0.0), None);
+        assert_eq!(scrollbar_thumb(200.0, f32::NAN, 0.0), None);
+        assert_eq!(scrollbar_thumb(f32::NAN, 100.0, 0.0), None);
+    }
+
+    #[test]
+    fn thumb_proportional_to_viewport() {
+        // 可视 100 / 可滚动 200（内容总高 300）：滑块高 = 100² / 300
+        let (top, h) = scrollbar_thumb(100.0, 200.0, 0.0).unwrap();
+        assert!((h - 100.0 * 100.0 / 300.0).abs() < 1e-4);
+        assert!(top.abs() < 1e-4);
+    }
+
+    #[test]
+    fn thumb_has_minimum_height_and_tracks_progress() {
+        let (top_start, h) = scrollbar_thumb(200.0, 10_000.0, 0.0).unwrap();
+        assert_eq!(h, 30.0);
+        assert_eq!(top_start, 0.0);
+
+        let (top_half, _) = scrollbar_thumb(200.0, 10_000.0, -5_000.0).unwrap();
+        assert!((top_half - (200.0 - 30.0) * 0.5).abs() < 1e-3);
+
+        let (top_end, _) = scrollbar_thumb(200.0, 10_000.0, -10_000.0).unwrap();
+        assert!((top_end - (200.0 - 30.0)).abs() < 1e-3);
+    }
+
+    #[test]
+    fn thumb_offset_is_clamped() {
+        let (top_lo, _) = scrollbar_thumb(200.0, 10_000.0, 500.0).unwrap();
+        assert_eq!(top_lo, 0.0);
+        let (top_hi, _) = scrollbar_thumb(200.0, 10_000.0, -20_000.0).unwrap();
+        assert!((top_hi - 170.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn tiny_viewport_clamps_thumb_height() {
+        let (top, h) = scrollbar_thumb(20.0, 100.0, -50.0).unwrap();
+        assert_eq!(h, 20.0);
+        assert_eq!(top, 0.0);
+    }
 }

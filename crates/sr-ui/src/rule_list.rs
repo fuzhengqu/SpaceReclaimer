@@ -1,4 +1,4 @@
-//! 中间规则列表 —— 自绘 + 简单虚拟化。
+//! 中间规则列表 —— 自绘行 + 自绘滚动条。
 //!
 //! 设计要点：
 //! - **界面密度**：行高、字号、留白全部来自 `Theme`（32px 行高 / 13px 字号）。
@@ -7,27 +7,35 @@
 //! - **逐项说明**：每行都有勾选框、风险标记、大小、文件数，
 //!   点击行在右侧详情面板显示「产生原因 / 清理影响」。
 //!
-//! **滚动**：`body` 是 `overflow_y_scroll` 容器，渲染**当前筛选下的全部行**。
-//! 列表内容总高超过可见区时自动出现滚动条，鼠标滚轮 / 键盘上下可驱动。
+//! **滚动**：`body` 是 `overflow_y_scroll` 容器（`.track_scroll(handle)`），
+//! 渲染**当前筛选下的全部行**，鼠标滚轮可驱动。gpui 不内建滚动条，
+//! 右侧叠加 [`v_scrollbar`] 自绘轨道 + 滑块（可拖动 / 点击轨道定位）；
+//! 内容不溢出（`max_offset <= 0`）时自动隐藏。
 //! 规则量级（百级）很小，全量渲染无性能顾虑 —— 不做「只渲染可见行」的
 //! 虚拟化截断，否则内容永远塞得进可见区、滚动条永不出现。
 
-use gpui::{
-    Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px,
-};
+use gpui::{Context, IntoElement, ParentElement, SharedString, Styled, div, prelude::*, px};
 use crate::i18n::t;
 use crate::types::AppState;
 
 use crate::app_view::AppView;
 use crate::theme::{LIST_MIN_W, Theme};
-use crate::widgets::{BOX_SIZE, ICON_SIZE, numeric_cell, risk_badge, row_icon, tri_checkbox};
+use crate::widgets::{
+    BOX_SIZE, ICON_SIZE, SCROLLBAR_GUTTER, ScrollControl, numeric_cell, risk_badge, row_icon,
+    tri_checkbox, v_scrollbar,
+};
 
 /// 大小列宽（右对齐）。
 const SIZE_COL_W: f32 = 78.0;
 /// 文件数列宽（右对齐）。
 const COUNT_COL_W: f32 = 68.0;
 
-pub fn rule_list(state: &AppState, theme: &Theme, cx: &mut Context<AppView>) -> impl IntoElement {
+pub fn rule_list(
+    state: &AppState,
+    theme: &Theme,
+    scroll: &ScrollControl,
+    cx: &mut Context<AppView>,
+) -> impl IntoElement {
     let lang = state.lang;
     let visible = state.visible_indices();
     let rows = visible.len();
@@ -38,7 +46,9 @@ pub fn rule_list(state: &AppState, theme: &Theme, cx: &mut Context<AppView>) -> 
         .items_center()
         .gap(px(8.0))
         .h(px(30.0))
-        .px(px(theme.row_pad_x))
+        // 右侧多留出滚动条列，表头列宽与行内容对齐。
+        .pl(px(theme.row_pad_x))
+        .pr(px(theme.row_pad_x + SCROLLBAR_GUTTER))
         .flex_none()
         .border_b_1()
         .border_color(theme.border_weak)
@@ -57,7 +67,10 @@ pub fn rule_list(state: &AppState, theme: &Theme, cx: &mut Context<AppView>) -> 
         .flex_col()
         .flex_1()
         .min_h(px(0.0))
-        .overflow_y_scroll();
+        .overflow_y_scroll()
+        .track_scroll(scroll.handle())
+        // 右侧让出一条滚动条列，行内容不会被滑块盖住。
+        .pr(px(SCROLLBAR_GUTTER));
 
     if rows == 0 {
         body = body.child(
@@ -83,7 +96,17 @@ pub fn rule_list(state: &AppState, theme: &Theme, cx: &mut Context<AppView>) -> 
         .h_full()
         .bg(theme.list_bg)
         .child(header)
-        .child(body)
+        .child(
+            // 滚动区与自绘滚动条叠放在同一 relative 容器里（只覆盖 body，不盖表头）。
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h(px(0.0))
+                .child(body)
+                .child(v_scrollbar(theme, scroll)),
+        )
 }
 
 /// 一行规则。

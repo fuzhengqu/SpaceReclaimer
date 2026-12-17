@@ -14,6 +14,7 @@ use crate::types::{AppState, Category, Lang, Phase, format_bytes, RuleRow};
 
 use crate::app_view::AppView;
 use crate::theme::Theme;
+use crate::widgets::{SCROLLBAR_GUTTER, ScrollControl, v_scrollbar};
 
 /// 底部结果面板。
 ///
@@ -25,12 +26,13 @@ use crate::theme::Theme;
 pub fn progress_panel(
     state: &AppState,
     theme: &Theme,
-    lang: Lang,
     collapsed: bool,
     scan_progress: f32,
     clean_note: Option<&SharedString>,
+    scroll: &ScrollControl,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
+    let lang = state.lang;
     // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
     // 进度条颜色跟随阶段：待机灰、进行中蓝、完成绿。
     let (phase_text, frac, bar_color) = match state.phase {
@@ -165,71 +167,84 @@ pub fn progress_panel(
         ],
     );
 
+    let result_scroll = div()
+        .id("result-scroll")
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .overflow_y_scroll()
+        .track_scroll(scroll.handle())
+        // 右侧多让出滚动条列，内容不被滑块盖住。
+        .pl(px(theme.row_pad_x))
+        .pr(px(theme.row_pad_x + SCROLLBAR_GUTTER))
+        .pb(px(10.0))
+        // 合计行：让「分类汇总加总 == 总计」一眼可对。
+        .child(
+            div()
+                .flex_none()
+                .pb(px(4.0))
+                .text_size(px(theme.font_small))
+                .text_color(theme.text_muted)
+                .child(SharedString::from(sum_total)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_start()
+                .gap(px(18.0))
+                .flex_none()
+                // 左：按分类汇总
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.0))
+                        .flex_none()
+                        .w(px(320.0))
+                        .child(section_title(t(lang, "result.by_category"), theme))
+                        .children(state.result.by_category.iter().map(
+                            |(cat, bytes, items)| {
+                                category_row(
+                                    *cat,
+                                    t(lang, &format!("nav.{}", cat.key())),
+                                    *bytes,
+                                    *items,
+                                    state.result.total_bytes,
+                                    lang,
+                                    theme,
+                                )
+                            },
+                        )),
+                )
+                // 右：Top-N 大项
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(3.0))
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .child(section_title(t(lang, "result.top"), theme))
+                        .children(state.result.top_items.iter().map(|r| {
+                            top_row(r, state.result.total_bytes, theme)
+                        })),
+                ),
+        );
+
+    // 滚动区与自绘滚动条叠放在同一 relative 容器里。
     root = root.child(
         div()
-            .id("result-scroll")
+            .relative()
             .flex()
             .flex_col()
             .flex_1()
             .min_h(px(0.0))
-            .overflow_y_scroll()
-            .px(px(theme.row_pad_x))
-            .pb(px(10.0))
             .border_t_1()
             .border_color(theme.border_weak)
-            // 合计行：让「分类汇总加总 == 总计」一眼可对。
-            .child(
-                div()
-                    .flex_none()
-                    .pb(px(4.0))
-                    .text_size(px(theme.font_small))
-                    .text_color(theme.text_muted)
-                    .child(SharedString::from(sum_total)),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_start()
-                    .gap(px(18.0))
-                    .flex_none()
-                    // 左：按分类汇总
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(3.0))
-                            .flex_none()
-                            .w(px(320.0))
-                            .child(section_title(t(lang, "result.by_category"), theme))
-                            .children(state.result.by_category.iter().map(
-                                |(cat, bytes, items)| {
-                                    category_row(
-                                        *cat,
-                                        t(lang, &format!("nav.{}", cat.key())),
-                                        *bytes,
-                                        *items,
-                                        state.result.total_bytes,
-                                        lang,
-                                        theme,
-                                    )
-                                },
-                            )),
-                    )
-                    // 右：Top-N 大项
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(3.0))
-                            .flex_1()
-                            .min_w(px(0.0))
-                            .child(section_title(t(lang, "result.top"), theme))
-                            .children(state.result.top_items.iter().map(|r| {
-                                top_row(r, state.result.total_bytes, theme)
-                            })),
-                    ),
-            ),
+            .child(result_scroll)
+            .child(v_scrollbar(theme, scroll)),
     );
 
     root

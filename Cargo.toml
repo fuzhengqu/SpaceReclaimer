@@ -7,11 +7,11 @@ members = [
 ]
 
 [workspace.package]
-# 对外展示版本是 "0.03"（见界面标题 / Release 名）。
+# 对外展示版本是 "0.04"（见界面标题 / Release 名）。
 # crate 版本必须写 semver 合法形式 —— semver 禁止数字标识符有前导零，
-# `0.03.0` 会被 cargo 直接拒绝（"invalid leading zero in minor version number"）。
-# 因此这里写 `0.3.0`，即展示形式 `0.03` 的补零写法，两者语义相同。
-version = "0.3.0"
+# `0.04.0` 会被 cargo 直接拒绝（"invalid leading zero in minor version number"）。
+# 因此这里写 `0.4.0`，即展示形式 `0.04` 的补零写法，两者语义相同。
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.100"
 license = "GPL-3.0"

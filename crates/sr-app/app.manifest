@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="0.3.0.0" name="SpaceReclaimer.app"/>
+  <assemblyIdentity version="0.4.0.0" name="SpaceReclaimer.app"/>
 
   <!-- 默认以管理员身份运行。系统级规则（Windows.old、
        系统日志、更新缓存等）必须提权才能枚举与清理。 -->

@@ -6,7 +6,7 @@
 //! ┌──────────────────────────────────────────────────┐
 //! │ 顶部栏：当前分类 · 扫描/清理 · ⚙ 设置             │
 //! ├──────────┬───────────────────────┬───────────────┤
-//! │ 导航树    │ 规则列表（虚拟化+滚动）│ 详情面板       │
+//! │ 导航树    │ 规则列表（自绘滚动条） │ 详情面板       │
 //! │ 5 个分类  │ 三态 · 风险 · 截断     │ 6 个字段       │
 //! ├──────────┴───────────────────────┴───────────────┤
 //! │ 可拖动分隔条 — 底部结果面板（≤ 整窗 1/3，可折叠） │
@@ -39,6 +39,7 @@ use crate::progress::progress_panel;
 use crate::rule_list::rule_list;
 use crate::settings::{LangPort, lang_port, open_settings_window};
 use crate::theme::{BOTTOM_COLLAPSED_H, BOTTOM_MAX_RATIO, BOTTOM_MIN_H, LIST_MIN_H, Theme};
+use crate::widgets::ScrollControl;
 
 /// 顶部栏高度。
 const TOP_BAR_H: f32 = 48.0;
@@ -76,6 +77,10 @@ pub struct AppView {
     confirm_l3: Option<usize>,
     /// 清理一行提示（「没有可清理的项」/「确认 L3」/「已清理 N 项」等）。
     clean_note: Option<SharedString>,
+    /// 规则列表的滚动句柄 + 自绘滚动条拖动状态。
+    list_scroll: ScrollControl,
+    /// 底部结果面板的滚动句柄 + 自绘滚动条拖动状态。
+    result_scroll: ScrollControl,
 }
 
 impl AppView {
@@ -98,6 +103,8 @@ impl AppView {
             scan_progress: 0.0,
             confirm_l3: None,
             clean_note: None,
+            list_scroll: ScrollControl::new(),
+            result_scroll: ScrollControl::new(),
         }
     }
 
@@ -503,7 +510,6 @@ impl Render for AppView {
         // 底部面板高度跟随窗口高度（30%），拖动过则以用户值为准。
         self.viewport_h = f32::from(window.viewport_size().height);
         let theme = self.theme;
-        let lang = self.state.lang;
         let bottom_h = self.bottom_height();
 
         div()
@@ -533,7 +539,7 @@ impl Render for AppView {
                     // 左：导航树
                     .child(nav_tree(&self.state, &theme, cx))
                     // 中：规则列表
-                    .child(rule_list(&self.state, &theme, cx))
+                    .child(rule_list(&self.state, &theme, &self.list_scroll, cx))
                     // 右：详情面板
                     .child(detail_panel(
                         &self.state,
@@ -554,10 +560,10 @@ impl Render for AppView {
                     .child(progress_panel(
                         &self.state,
                         &theme,
-                        lang,
                         self.bottom_collapsed,
                         self.scan_progress,
                         self.clean_note.as_ref(),
+                        &self.result_scroll,
                         cx,
                     )),
             )
