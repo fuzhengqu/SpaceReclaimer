@@ -25,7 +25,7 @@
 - **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.5.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.6.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **WinUI 风格自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
   `widgets::v_scrollbar` + `ScrollControl` 用 `canvas` 在滚动区右侧叠加短胶囊滑块
   （`ScrollHandle` + `.track_scroll`），三态显示：默认隐藏 → 指针进入滚动区显示 3px

@@ -35,7 +35,7 @@ use crate::types::{AppState, Category, Lang, TriState, format_bytes};
 
 use crate::detail::detail_panel;
 use crate::nav::nav_tree;
-use crate::progress::progress_panel;
+use crate::progress::{CleanNotice, progress_panel};
 use crate::rule_list::rule_list;
 use crate::settings::{LangPort, lang_port, open_settings_window};
 use crate::theme::{BOTTOM_COLLAPSED_H, BOTTOM_MAX_RATIO, BOTTOM_MIN_H, LIST_MIN_H, Theme};
@@ -47,6 +47,17 @@ const TOP_BAR_H: f32 = 48.0;
 const DIVIDER_H: f32 = 6.0;
 /// 扫描进度上报间隔（毫秒）。
 const PROGRESS_THROTTLE_MS: u64 = 50;
+
+/// 清理提示：进度行只显示一行短摘要；完整告警放进底部结果面板的「告警详情」。
+#[derive(Clone)]
+pub(crate) struct CleanNote {
+    /// 单行短摘要（进度行显示，溢出省略号）。
+    pub(crate) summary: SharedString,
+    /// 完整告警正文（无告警时为 `None`）。
+    pub(crate) detail: Option<SharedString>,
+    /// 是否为需要提醒的告警/待确认态（着色用）。
+    pub(crate) warn: bool,
+}
 
 pub struct AppView {
     state: AppState,
@@ -75,8 +86,10 @@ pub struct AppView {
     /// 界面上「清理」按钮变成「确认清理 / 取消」，`n` 只用于文案。
     /// 未确认时**绝不**进入清理。
     confirm_l3: Option<usize>,
-    /// 清理一行提示（「没有可清理的项」/「确认 L3」/「已清理 N 项」等）。
-    clean_note: Option<SharedString>,
+    /// 清理一行短摘要（进度行显示）。
+    clean_note: Option<CleanNote>,
+    /// 底部结果面板的「告警详情」是否展开（默认收起，新一轮扫描/清理时复位）。
+    alert_expanded: bool,
     /// 规则列表的滚动句柄 + 自绘滚动条拖动状态。
     list_scroll: ScrollControl,
     /// 底部结果面板的滚动句柄 + 自绘滚动条拖动状态。
@@ -105,6 +118,7 @@ impl AppView {
             scan_progress: 0.0,
             confirm_l3: None,
             clean_note: None,
+            alert_expanded: false,
             list_scroll: ScrollControl::new(),
             result_scroll: ScrollControl::new(),
             detail_scroll: ScrollControl::new(),
@@ -276,6 +290,7 @@ impl AppView {
         // 新一次扫描从干净状态开始：上一次的清理提示/待确认态不再成立。
         self.confirm_l3 = None;
         self.clean_note = None;
+        self.alert_expanded = false;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
         if !self.user_touched_bottom {
             self.bottom_collapsed = true;
@@ -369,6 +384,13 @@ impl AppView {
     pub fn cancel_clean(&mut self, cx: &mut Context<Self>) {
         self.confirm_l3 = None;
         self.clean_note = None;
+        self.alert_expanded = false;
+        cx.notify();
+    }
+
+    /// 切换底部结果面板「告警详情」的展开/收起。
+    pub fn toggle_alert_detail(&mut self, cx: &mut Context<Self>) {
+        self.alert_expanded = !self.alert_expanded;
         cx.notify();
     }
 
@@ -387,17 +409,25 @@ impl AppView {
         let ids = match clean_gate(&self.state.rules, l3_confirmed) {
             CleanGate::Nothing => {
                 self.confirm_l3 = None;
-                self.clean_note = Some(SharedString::from(t(self.state.lang, "clean.nothing")));
+                self.clean_note = Some(CleanNote {
+                    summary: SharedString::from(t(self.state.lang, "clean.nothing")),
+                    detail: None,
+                    warn: false,
+                });
                 cx.notify();
                 return;
             }
             CleanGate::NeedsL3Confirm { count } => {
                 self.confirm_l3 = Some(count);
-                self.clean_note = Some(SharedString::from(tf(
-                    self.state.lang,
-                    "clean.confirm_l3",
-                    &[&count.to_string()],
-                )));
+                self.clean_note = Some(CleanNote {
+                    summary: SharedString::from(tf(
+                        self.state.lang,
+                        "clean.confirm_l3",
+                        &[&count.to_string()],
+                    )),
+                    detail: None,
+                    warn: true,
+                });
                 cx.notify();
                 return;
             }
@@ -406,6 +436,7 @@ impl AppView {
 
         self.confirm_l3 = None;
         self.clean_note = None;
+        self.alert_expanded = false;
         self.state.phase = Phase::Cleaning;
         self.scan_progress = 0.0;
         self.path_hint = None;
@@ -457,9 +488,10 @@ impl AppView {
 
             let summary = clean.await;
             let _ = this.update(cx, |this, cx| {
-                let note = clean_note_text(this.state.lang, &summary);
+                let note = clean_note(this.state.lang, &summary);
                 apply_clean_outcome(&mut this.state, &summary);
-                this.clean_note = Some(SharedString::from(note));
+                this.clean_note = Some(note);
+                this.alert_expanded = false;
                 this.finish_phase(cx);
             });
         })
@@ -524,13 +556,7 @@ impl Render for AppView {
             .text_color(theme.text)
             .font_family("Microsoft YaHei UI")
             // ---------------------------- 顶部栏 ----------------------------
-            .child(top_bar(
-                &self.state,
-                &theme,
-                self.confirm_l3,
-                self.clean_note.as_ref(),
-                cx,
-            ))
+            .child(top_bar(&self.state, &theme, self.confirm_l3, cx))
             // ---------------------------- 主体 ------------------------------
             .child(
                 div()
@@ -566,7 +592,10 @@ impl Render for AppView {
                         &theme,
                         self.bottom_collapsed,
                         self.scan_progress,
-                        self.clean_note.as_ref(),
+                        CleanNotice {
+                            note: self.clean_note.as_ref(),
+                            expanded: self.alert_expanded,
+                        },
                         &self.result_scroll,
                         cx,
                     )),
@@ -619,7 +648,6 @@ fn top_bar(
     state: &AppState,
     theme: &Theme,
     confirm_l3: Option<usize>,
-    clean_note: Option<&SharedString>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -669,20 +697,6 @@ fn top_bar(
                 .text_size(px(theme.font_small))
                 .child(selected),
         )
-        .when_some(clean_note, |s, note| {
-            s.child(
-                div()
-                    .flex_none()
-                    .max_w(px(420.0))
-                    .text_size(px(theme.font_small))
-                    .text_color(if confirm_l3.is_some() {
-                        theme.warn
-                    } else {
-                        theme.text_muted
-                    })
-                    .child(note.clone()),
-            )
-        })
         .child(button(
             t(lang, "action.scan"),
             theme.accent,
@@ -765,12 +779,15 @@ fn button(
         .child(label)
 }
 
-/// 清理完成后的一行提示：实际回收量 + 失败/跳过的如实说明。
+/// 清理完成后的提示：拆成「一行短摘要」与「完整告警正文」。
+///
+/// 进度行只显示短摘要（溢出省略号），完整失败原因（含回收站护栏告警）
+/// 放进底部结果面板可展开的「告警详情」。
 ///
 /// 失败与护栏跳过**分开说**：跳过是红线生效（该保的保住了），失败是真没清掉，
 /// 两者混在一起会让用户误以为「都被保护了」。
-fn clean_note_text(lang: Lang, summary: &crate::data::CleanSummary) -> String {
-    let mut note = tf(
+fn clean_note(lang: Lang, summary: &crate::data::CleanSummary) -> CleanNote {
+    let mut short = tf(
         lang,
         "clean.done",
         &[
@@ -779,20 +796,48 @@ fn clean_note_text(lang: Lang, summary: &crate::data::CleanSummary) -> String {
         ],
     );
     let failed = summary.failed_rules();
+    let skipped = summary.skipped_rules();
     if failed > 0 {
-        note.push_str(&tf(
+        short.push_str(&tf(lang, "clean.alerts", &[&failed.to_string()]));
+    }
+    if skipped > 0 {
+        short.push_str(&tf(lang, "clean.skipped_short", &[&skipped.to_string()]));
+    }
+
+    // 完整正文（供底部面板展开）：去掉旧版拼接用的前导分号，失败与跳过分行。
+    let mut detail = String::new();
+    if failed > 0 {
+        let line = tf(
             lang,
             "clean.failed",
             &[
                 &failed.to_string(),
                 summary.first_error().unwrap_or("unknown"),
             ],
-        ));
+        );
+        detail.push_str(trim_note_prefix(&line));
     }
-    let skipped = summary.skipped_rules();
     if skipped > 0 {
-        note.push_str(&tf(lang, "clean.skipped", &[&skipped.to_string()]));
+        let line = tf(lang, "clean.skipped", &[&skipped.to_string()]);
+        if !detail.is_empty() {
+            detail.push('\n');
+        }
+        detail.push_str(trim_note_prefix(&line));
     }
-    note
+
+    CleanNote {
+        summary: SharedString::from(short),
+        detail: if detail.is_empty() {
+            None
+        } else {
+            Some(SharedString::from(detail))
+        },
+        warn: failed > 0,
+    }
+}
+
+/// 去掉详情行开头的连接标点（旧版提示拼接用的「；」/「;」/「 ;」）。
+fn trim_note_prefix(s: &str) -> &str {
+    s.trim_start_matches(|c: char| c == '；' || c == ';' || c.is_whitespace())
 }
 

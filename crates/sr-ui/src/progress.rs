@@ -12,9 +12,15 @@ use gpui::{
 use crate::i18n::{t, tf};
 use crate::types::{AppState, Category, Lang, Phase, format_bytes, RuleRow};
 
-use crate::app_view::AppView;
+use crate::app_view::{AppView, CleanNote};
 use crate::theme::Theme;
 use crate::widgets::{SCROLLBAR_GUTTER, ScrollControl, v_scrollbar};
+
+/// 进度行/结果面板要展示的清理提示与展开状态。
+pub(crate) struct CleanNotice<'a> {
+    pub(crate) note: Option<&'a CleanNote>,
+    pub(crate) expanded: bool,
+}
 
 /// 底部结果面板。
 ///
@@ -23,15 +29,17 @@ use crate::widgets::{SCROLLBAR_GUTTER, ScrollControl, v_scrollbar};
 ///
 /// 面板本身的高度由 `AppView` 的上沿分隔条拖动控制，
 /// 这里只负责内容的「收起 / 展开」。
-pub fn progress_panel(
+pub(crate) fn progress_panel(
     state: &AppState,
     theme: &Theme,
     collapsed: bool,
     scan_progress: f32,
-    clean_note: Option<&SharedString>,
+    notice: CleanNotice<'_>,
     scroll: &ScrollControl,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
+    let clean_note = notice.note;
+    let alert_expanded = notice.expanded;
     let lang = state.lang;
     // `Ready` 表示尚未扫描，显示空闲文案、进度为 0。
     // 进度条颜色跟随阶段：待机灰、进行中蓝、完成绿。
@@ -97,6 +105,7 @@ pub fn progress_panel(
                 .child(
                     div()
                         .flex_1()
+                        .min_w(px(48.0))
                         .h(px(6.0))
                         .rounded_full()
                         .bg(theme.border_weak)
@@ -115,15 +124,24 @@ pub fn progress_panel(
                         .text_color(theme.text_faint)
                         .child(SharedString::from(format!("{} / {}", selected, total))),
                 )
-                // 清理提示：没东西可清 / 等 L3 确认 / 清理结果汇总。
+                // 清理摘要：只显示一行短摘要；超长省略，不再换行撑破进度行。
+                // 完整告警正文在下方结果面板的「告警详情」里展开。
                 .when_some(clean_note, |s, note| {
                     s.child(
                         div()
-                            .flex_none()
+                            .flex_1()
+                            .min_w(px(0.0))
                             .max_w(px(360.0))
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
                             .text_size(px(theme.font_small))
-                            .text_color(theme.text_muted)
-                            .child(note.clone()),
+                            .text_color(if note.warn {
+                                theme.warn
+                            } else {
+                                theme.text_muted
+                            })
+                            .child(note.summary.clone()),
                     )
                 })
                 // 收起 / 展开：把「结果明细」折叠掉，只留这条进度。
@@ -187,6 +205,53 @@ pub fn progress_panel(
                 .text_size(px(theme.font_small))
                 .text_color(theme.text_muted)
                 .child(SharedString::from(sum_total)),
+        )
+        // 告警详情：默认收起，只占一行；点击展开完整告警正文（自动换行、面板内滚动）。
+        .when_some(
+            clean_note.and_then(|n| n.detail.as_ref().map(|d| (n, d))),
+            |s, (note, detail)| {
+                let label = if note.warn {
+                    t(lang, "clean.alert_detail")
+                } else {
+                    t(lang, "clean.detail")
+                };
+                let tone = if note.warn {
+                    theme.warn
+                } else {
+                    theme.text_muted
+                };
+                let mut section = s.child(
+                    div()
+                        .id("toggle-alert-detail")
+                        .flex_none()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(4.0))
+                        .pb(px(4.0))
+                        .text_size(px(theme.font_small))
+                        .text_color(tone)
+                        .cursor_pointer()
+                        .hover(|s| s.opacity(0.85))
+                        .on_click(cx.listener(|this, _, _, cx| this.toggle_alert_detail(cx)))
+                        .child(SharedString::from(if alert_expanded { "▾" } else { "▸" }))
+                        .child(SharedString::from(label.to_string())),
+                );
+                if alert_expanded {
+                    section = section.child(
+                        div()
+                            .flex_none()
+                            .w_full()
+                            .min_w(px(0.0))
+                            .pb(px(6.0))
+                            .text_size(px(theme.font_small))
+                            .text_color(tone)
+                            .whitespace_normal()
+                            .child(detail.clone()),
+                    );
+                }
+                section
+            },
         )
         .child(
             div()

@@ -104,6 +104,10 @@ const ZH_HANS: &[(&str, &str)] = &[
     ("clean.done", "已清理 {} · {} 项"),
     ("clean.failed", "；{} 条规则清理失败：{}"),
     ("clean.skipped", "；{} 条规则有项目被安全护栏跳过"),
+    ("clean.alerts", " · {} 条告警"),
+    ("clean.skipped_short", " · {} 条已跳过"),
+    ("clean.alert_detail", "告警详情"),
+    ("clean.detail", "清理详情"),
 ];
 
 const ZH_HANT: &[(&str, &str)] = &[
@@ -173,6 +177,10 @@ const ZH_HANT: &[(&str, &str)] = &[
     ("clean.done", "已清理 {} · {} 項"),
     ("clean.failed", "；{} 條規則清理失敗：{}"),
     ("clean.skipped", "；{} 條規則有項目被安全護欄跳過"),
+    ("clean.alerts", " · {} 條告警"),
+    ("clean.skipped_short", " · {} 條已跳過"),
+    ("clean.alert_detail", "告警詳情"),
+    ("clean.detail", "清理詳情"),
 ];
 
 const EN: &[(&str, &str)] = &[
@@ -242,6 +250,10 @@ const EN: &[(&str, &str)] = &[
     ("clean.done", "Cleaned {} · {} items"),
     ("clean.failed", "; {} rule(s) failed: {}"),
     ("clean.skipped", "; {} rule(s) had items skipped by the safety guard"),
+    ("clean.alerts", " · {} alert(s)"),
+    ("clean.skipped_short", " · {} skipped"),
+    ("clean.alert_detail", "Alert details"),
+    ("clean.detail", "Cleanup details"),
 ];
 
 const FR: &[(&str, &str)] = &[
@@ -311,6 +323,10 @@ const FR: &[(&str, &str)] = &[
     ("clean.done", "Nettoyé {} · {} éléments"),
     ("clean.failed", " ; {} règle(s) en échec : {}"),
     ("clean.skipped", " ; {} règle(s) avec des éléments ignorés par la protection"),
+    ("clean.alerts", " · {} alerte(s)"),
+    ("clean.skipped_short", " · {} ignoré(s)"),
+    ("clean.alert_detail", "Détails de l'alerte"),
+    ("clean.detail", "Détails du nettoyage"),
 ];
 
 const JA: &[(&str, &str)] = &[
@@ -380,6 +396,10 @@ const JA: &[(&str, &str)] = &[
     ("clean.done", "{} · {} 件をクリーンアップしました"),
     ("clean.failed", "；{} 件のルールでクリーンアップに失敗：{}"),
     ("clean.skipped", "；{} 件のルールで一部の項目が安全ガードによりスキップされました"),
+    ("clean.alerts", " · {} 件の警告"),
+    ("clean.skipped_short", " · {} 件スキップ"),
+    ("clean.alert_detail", "警告の詳細"),
+    ("clean.detail", "クリーンアップの詳細"),
 ];
 
 const RU: &[(&str, &str)] = &[
@@ -449,4 +469,8 @@ const RU: &[(&str, &str)] = &[
     ("clean.done", "Очищено {} · {} элем."),
     ("clean.failed", "; {} правил(а) завершились ошибкой: {}"),
     ("clean.skipped", "; {} правил(а) содержат элементы, пропущенные защитой"),
+    ("clean.alerts", " · {} предупрежд."),
+    ("clean.skipped_short", " · {} пропущено"),
+    ("clean.alert_detail", "Подробности предупреждения"),
+    ("clean.detail", "Подробности очистки"),
 ];
