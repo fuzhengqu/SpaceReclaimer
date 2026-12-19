@@ -1,0 +1,226 @@
+//! 0.08 新增 —— **清理前逐条确认弹窗**的无头证据。
+//!
+//! 0.08 把「L3 高风险项二次确认」从列表的行内小按钮搬到了清理前的逐条弹窗
+//! （[`ConfirmFlow`]）。行内能点掉的东西不可信，所以核心不变量改成在弹窗流程里
+//! 用纯逻辑证明：
+//!
+//! 1. L3 项**未经「允许」绝不进入清理**（跳过 = 不动它，红线不可退让）；
+//! 2. 安全项（L0/L1/L2）不逐条问，收在一个汇总确认里；
+//! 3. 「以后不再询问」的记忆命中后，那条 L3 不再弹窗、直接算允许；
+//! 4. 记忆的序列化 / 解析往返稳定，坏 JSON 静默降级为空记忆（绝不阻断清理）。
+
+use sr_ui::confirm_memory::{ConfirmMemory, parse, serialize};
+use sr_ui::{ConfirmFlow, ConfirmStep, Level, TriState, initial_state};
+
+/// 造一条「有内容、已勾选」的规则；`level` 决定它是 L3 还是安全项。
+fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, level: Level) {
+    let row = &mut state.rules[idx];
+    row.size_bytes = bytes;
+    row.item_count = 1;
+    row.checked = TriState::Checked;
+    row.level = level;
+}
+
+/// 找一条真实规则（按 level 有没有都行），返回它的 id 与下标。
+fn pick(state: &sr_ui::AppState, level: Level, nth: usize) -> (usize, String) {
+    let mut seen = 0;
+    for (i, r) in state.rules.iter().enumerate() {
+        if r.level == level {
+            if seen == nth {
+                return (i, r.id.clone());
+            }
+            seen += 1;
+        }
+    }
+    panic!("规则集里没有第 {nth} 条 {level:?} 规则");
+}
+
+#[test]
+fn l3_must_be_allowed_before_it_reaches_clean() {
+    let mut state = initial_state();
+    let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
+    arm(&mut state, l3_idx, 4096, Level::L3);
+
+    // 构造后第一步就是问这条 L3。
+    let mut flow = ConfirmFlow::build(&state, |_| false);
+    match flow.next_step() {
+        ConfirmStep::AskL3 { index, total } => {
+            assert_eq!((index, total), (1, 1), "唯一的 L3 应是「第 1 / 1 项」");
+        }
+        other => panic!("应逐条问 L3，实际 {other:?}"),
+    }
+    assert_eq!(flow.current_l3(), Some(l3_id.as_str()));
+
+    // 用户「跳过」：这条 L3 **绝不能**出现在允许清单里。
+    flow.advance(false);
+    let step = flow.next_step();
+    let ConfirmStep::Ready { allowed } = step else {
+        panic!("问完后应就绪，实际 {step:?}");
+    };
+    assert!(
+        !allowed.contains(&l3_id),
+        "被跳过的 L3 不得进入清理：{allowed:?}"
+    );
+}
+
+#[test]
+fn l3_allowed_enters_clean_but_skipped_does_not() {
+    let mut state = initial_state();
+    let (a_idx, a_id) = pick(&state, Level::L3, 0);
+    let (b_idx, b_id) = pick(&state, Level::L3, 1);
+    // 让 b 在列表里排在 a 后面（跟随列表顺序）。
+    let (first, second) = if a_idx < b_idx {
+        ((a_idx, a_id), (b_idx, b_id))
+    } else {
+        ((b_idx, b_id), (a_idx, a_id))
+    };
+    arm(&mut state, first.0, 100, Level::L3);
+    arm(&mut state, second.0, 200, Level::L3);
+
+    let mut flow = ConfirmFlow::build(&state, |_| false);
+    assert_eq!(flow.l3_total(), 2);
+    // 第一条允许，第二条跳过。
+    assert_eq!(flow.current_l3(), Some(first.1.as_str()));
+    flow.advance(true);
+    assert_eq!(flow.current_l3(), Some(second.1.as_str()));
+    flow.advance(false);
+
+    let ConfirmStep::Ready { allowed } = flow.next_step() else {
+        panic!("两条 L3 问完应就绪");
+    };
+    assert!(allowed.contains(&first.1), "被允许的 L3 应进入清理");
+    assert!(!allowed.contains(&second.1), "被跳过的 L3 不得进入清理");
+}
+
+#[test]
+fn safe_rows_go_through_one_summary_not_per_row() {
+    let mut state = initial_state();
+    let (s1, _) = pick(&state, Level::L1, 0);
+    let (s2, _) = pick(&state, Level::L2, 0);
+    arm(&mut state, s1, 512, Level::L1);
+    arm(&mut state, s2, 256, Level::L2);
+
+    let flow = ConfirmFlow::build(&state, |_| false);
+    // 没有 L3 → 直接给一个汇总确认（两条安全项），不是逐条。
+    match flow.next_step() {
+        ConfirmStep::AskSafe { count } => assert_eq!(count, 2),
+        other => panic!("只有安全项时应汇总确认，实际 {other:?}"),
+    }
+    assert_eq!(flow.safe_count(), 2);
+    assert_eq!(flow.l3_total(), 0);
+}
+
+#[test]
+fn no_selection_is_nothing() {
+    let state = initial_state(); // 全未勾选
+    let flow = ConfirmFlow::build(&state, |_| false);
+    assert_eq!(flow.next_step(), ConfirmStep::Nothing);
+}
+
+#[test]
+fn empty_rows_are_ignored_even_if_checked() {
+    let mut state = initial_state();
+    // 勾选但零大小 → 不参与（白跑一遍枚举没意义）。
+    let row = &mut state.rules[0];
+    row.checked = TriState::Checked;
+    row.size_bytes = 0;
+    row.item_count = 0;
+    let flow = ConfirmFlow::build(&state, |_| false);
+    assert_eq!(flow.next_step(), ConfirmStep::Nothing);
+}
+
+#[test]
+fn remembered_l3_is_skipped_and_counts_as_allowed() {
+    let mut state = initial_state();
+    let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
+    arm(&mut state, l3_idx, 4096, Level::L3);
+
+    // 记忆里已有这条 → 不再逐条问，直接算允许。
+    let flow = ConfirmFlow::build(&state, |id| id == l3_id);
+    assert_eq!(flow.remembered_skipped(), 1, "记忆命中数应被统计");
+    assert_eq!(flow.l3_total(), 0, "记忆命中的 L3 不再进队列");
+    let step = flow.next_step();
+    let ConfirmStep::Ready { allowed } = step else {
+        panic!("记忆命中且无安全项时应直接就绪，实际 {step:?}");
+    };
+    assert_eq!(allowed, vec![l3_id.clone()]);
+}
+
+#[test]
+fn skip_and_allow_all_only_touch_the_queue() {
+    let mut state = initial_state();
+    let (a_idx, _) = pick(&state, Level::L3, 0);
+    let (b_idx, _) = pick(&state, Level::L3, 1);
+    let (c_idx, _) = pick(&state, Level::L3, 2);
+    arm(&mut state, a_idx, 10, Level::L3);
+    arm(&mut state, b_idx, 20, Level::L3);
+    arm(&mut state, c_idx, 30, Level::L3);
+
+    // 「全部允许」→ 三条都进允许清单。
+    let mut allow = ConfirmFlow::build(&state, |_| false);
+    allow.allow_all_l3();
+    let ConfirmStep::Ready { allowed } = allow.next_step() else {
+        panic!("全部允许后应就绪");
+    };
+    assert_eq!(allowed.len(), 3);
+
+    // 「全部跳过」→ 一条都别想进。
+    let mut skip = ConfirmFlow::build(&state, |_| false);
+    skip.skip_all_l3();
+    let ConfirmStep::Ready { allowed } = skip.next_step() else {
+        panic!("全部跳过后应就绪（无安全项）");
+    };
+    assert!(allowed.is_empty(), "全部跳过时不应有允许项：{allowed:?}");
+}
+
+// ─────────────────────────── 记忆存储 ───────────────────────────
+
+#[test]
+fn memory_round_trips_through_json() {
+    let mut mem = ConfirmMemory::new();
+    mem.remember("rule-a");
+    mem.remember("rule-b");
+    // 幂等：重复记住不产生重复项。
+    mem.remember("rule-a");
+    assert_eq!(mem.len(), 2);
+
+    let text = serialize(&mem);
+    let back = parse(&text);
+    assert_eq!(back, mem, "序列化 → 解析应还原同样的记忆");
+    assert!(back.is_remembered("rule-a"));
+    assert!(!back.is_remembered("rule-c"));
+}
+
+#[test]
+fn empty_memory_serializes_and_parses() {
+    let mem = ConfirmMemory::new();
+    let text = serialize(&mem);
+    let back = parse(&text);
+    assert!(back.is_empty());
+    assert_eq!(back, mem);
+}
+
+#[test]
+fn bad_json_degrades_to_empty_memory() {
+    // 坏内容永远只当「没有记忆」，绝不 panic、绝不阻断清理。
+    for junk in [
+        "",
+        "not json",
+        "{\"remembered\": [}",
+        "{\"remembered\": \"oops\"}",
+        "[1,2,3]",
+        "{\"other\": [\"x\"]}",
+    ] {
+        let mem = parse(junk);
+        assert!(mem.is_empty(), "坏 JSON 应降级为空记忆：{junk:?}");
+    }
+}
+
+#[test]
+fn escapes_survive_a_round_trip() {
+    let mut mem = ConfirmMemory::new();
+    mem.remember("weird\\path"); // 反斜杠
+    mem.remember("quote\"inside"); // 双引号
+    let back = parse(&serialize(&mem));
+    assert_eq!(back, mem);
+}

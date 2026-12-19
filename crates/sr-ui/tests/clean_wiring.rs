@@ -71,8 +71,7 @@ fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, items: u32, level: L
 fn gate_nothing_when_nothing_checked() {
     let state = initial_state();
     // 刚启动：167 条规则、全 0、全未勾选。
-    assert_eq!(clean_gate(&state.rules, false), CleanGate::Nothing);
-    assert_eq!(clean_gate(&state.rules, true), CleanGate::Nothing);
+    assert_eq!(clean_gate(&state.rules), CleanGate::Nothing);
 }
 
 #[test]
@@ -89,53 +88,29 @@ fn gate_ignores_unchecked_and_empty_rows() {
     state.rules[2].item_count = 9;
     state.rules[2].checked = TriState::Unchecked;
 
-    let CleanGate::Proceed { ids } = clean_gate(&state.rules, false) else {
+    let CleanGate::Proceed { ids } = clean_gate(&state.rules) else {
         panic!("应直接进入清理");
     };
     assert_eq!(ids, vec![state.rules[0].id.clone()], "只应包含勾选且非空的那一条");
 }
 
 #[test]
-fn gate_blocks_l3_until_confirmed() {
+fn gate_still_proceeds_with_l3_selected() {
+    // 0.08：L3 风险项的确认已移到清理前的逐条弹窗（`ConfirmFlow`），
+    // 不再由 `clean_gate` 拦。勾到 L3 时 `clean_gate` 照常返回 Proceed；
+    // 「L3 未确认绝不清理」这条不变量现在由 `tests/confirm_flow.rs` 保证。
     let mut state = initial_state();
-    // 找一条真实的 L3 规则（规则集里存在 16 条），再找一条非 L3 的。
-    let (l3_idx, safe_idx) = {
-        let l3 = state
-            .rules
-            .iter()
-            .position(|r| r.level == Level::L3)
-            .expect("规则集里应有 L3 规则");
-        let safe = state
-            .rules
-            .iter()
-            .position(|r| r.level != Level::L3)
-            .expect("规则集里应有非 L3 规则");
-        (l3, safe)
-    };
-
-    // 只有安全项：直接放行。
-    arm(&mut state, safe_idx, 2048, 5, Level::L1);
-    let CleanGate::Proceed { ids } = clean_gate(&state.rules, false) else {
-        panic!("只有安全项时应直接放行");
-    };
-    assert!(ids.contains(&state.rules[safe_idx].id));
-
-    // 加上 L3：未确认 → 只报数量，不给 id（**拿不到 id 就不可能清理**）。
+    let l3_idx = state
+        .rules
+        .iter()
+        .position(|r| r.level == Level::L3)
+        .expect("规则集里应有 L3 规则");
     arm(&mut state, l3_idx, 999, 1, Level::L3);
-    assert_eq!(
-        clean_gate(&state.rules, false),
-        CleanGate::NeedsL3Confirm { count: 1 },
-        "L3 未确认必须被拦在门外"
-    );
-    // 确认后两条都进清理，顺序跟随列表（不是勾选先后）。
-    let mut expected = vec![safe_idx, l3_idx];
-    expected.sort_unstable();
-    let expected: Vec<String> = expected.into_iter().map(|i| state.rules[i].id.clone()).collect();
-    assert_eq!(
-        clean_gate(&state.rules, true),
-        CleanGate::Proceed { ids: expected },
-        "确认后两条都应进入清理"
-    );
+
+    let CleanGate::Proceed { ids } = clean_gate(&state.rules) else {
+        panic!("勾选且有内容时应 Proceed（L3 拦截在 ConfirmFlow，不在这里）");
+    };
+    assert_eq!(ids, vec![state.rules[l3_idx].id.clone()]);
 }
 
 #[test]

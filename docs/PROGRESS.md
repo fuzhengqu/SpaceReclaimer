@@ -14,21 +14,31 @@
 - [x] ⑤ 官方处理器 + `IsApplicable` + 残留判据 + DOP / 进度节流
 - [x] ⑥ 规则内嵌 · 清理接线 · 清单/图标 · 单 exe 绿色发布
 - [x] ⑦ 0.07：L3 行内二次勾选确认 · 移除安装源依赖项 14 条 · 国内 AI 应用与编码 Agent 宿主缓存支持（frag-07）
+- [x] ⑧ 0.08：Dism++ 风格视觉（配色层次 + 强调色阶 + 行语义色带）· 逐条确认弹窗 + 安全项汇总 · 「不再询问此规则」本地记忆
 
 ### 当前实现要点
 
 - **规则数据源**：`sr_core::rules::builtin`（`include_str!` 内嵌 7 个
   `rules/*.rules.xml`，`OnceLock` 解析一次，167 条，级别 2/64/85/16）。
   界面 crate 直接依赖 `sr-core`，冻结的界面契约 `types.rs` 形状稳定。
-- **清理接线**：`data::clean_gate` 两道门（勾选且非空 → L3 二次确认）→
+- **清理接线**：`data::clean_gate` 单道门（勾选且非空 → `Proceed`）→
   `clean_ids_with_progress`（`std::thread::scope` + 原子取号，每线程独立 `Session`，
   DOP 与扫描同源）→ `apply_clean_outcome` 只扣减真正回收掉的量。
-- **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件；
-  并在规则行内加「二次点击勾选」双保险——首次点选 L3 行标记为待确认（左侧 warn 竖条
-  + `list.l3_pending` 提示），再点同一行才真正勾选，取消勾选无需确认。
+- **0.08 · 逐条确认弹窗**：顶栏「清理」不再直接动手，而是先建 `ConfirmFlow`
+  （`confirm_dialog.rs`）。危险项（L3）**每条一个模态弹窗**（位置 `x/y`），
+  安全项（L0/L1/L2）合并成一个汇总确认框；每个 L3 弹窗带「以后不再询问此规则」勾选，
+  记忆写入 `%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`（`confirm_memory.rs`，
+  手写最小 JSON，无新依赖），坏 JSON / 读失败一律静默降级为「无记忆」，绝不阻断清理。
+  记忆命中的 L3 直放清单，不入弹窗。原行内二次点击 chip（`list.l3_pending`）已移除。
+- **0.08 · Dism++ 风格视觉**：`theme.rs` 新增表面分层（`sunken`/`card_bg`）、
+  `border_strong`、完整强调色阶（`accent_hover`/`accent_active`/`accent_fg`/`accent_tint`）、
+  语义前景/底色对（`ok_fg`/`risky_fg`/`danger_fg` + `ok_tint`/`risky_tint`/`danger_tint`）。
+  规则列表左侧新增语义色带 `theme.row_band(level)`（`band_w`=3px，L0 无色带），
+  详情面板 L3 警示改为 `danger_tint` 底色 + `status_danger` 描边的圆角 callout，
+  清理按钮用 `accent_hover`/`accent_active` 三态。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.7.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.8.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **WinUI 风格自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
   `widgets::v_scrollbar` + `ScrollControl` 用 `canvas` 在滚动区右侧叠加短胶囊滑块
   （`ScrollHandle` + `.track_scroll`），三态显示：默认隐藏 → 指针进入滚动区显示 3px
@@ -43,7 +53,9 @@
   （`default-features = false, features = ["d3d11"]`）并自己 `Application::with_platform`，
   清单只由本仓库提供一份（避免 RT_MANIFEST 重复）。
 - **无头清理测试**：`crates/sr-ui/tests/clean_wiring.rs` 用假 `Recycler` 覆盖
-  两道门 / 未知 id / 只扣真实回收量 5 个用例。
+  门禁 / 未知 id / 只扣真实回收量 4 个用例；
+  `crates/sr-ui/tests/confirm_flow.rs` 11 个用例覆盖 L3 跳过不入清单 / 允许才入 /
+  记忆命中直放 / 安全项汇总 / 记忆 JSON 往返 / 坏 JSON 降级 / 转义往返。
 
 ## 规则集
 
@@ -60,6 +72,8 @@
 - **逐条安全审计**：全部规则逐条审计，产出 `docs/rule-safety-audit.md`（判定：安全 / 需加固 / 已加固 + 三层护栏依据）。
 - **0.07 需求 2 · 移除安装源依赖项 14 条**：凡 Warning 命中「删除后无法卸载 / 修复 / 更新」语义的规则（含 `baseline-69/70`）整条移除，避免 Office 2024 等因安装源被清而无法打开。宁可漏清，绝不错清。
 - **0.07 需求 3 · 国内 AI + 编码 Agent 宿主**：新增 `rules/frag-07-cn-ai.rules.xml`（12 条，全 `AiAgent`），覆盖通义灵码 / Trae / Qoder / CodeBuddy / Comate / JetBrains 系 IDE 缓存，以及 VS Code（`%APPDATA%\Code`）、VSCodium、Cursor 图形缓存与 Codex CLI `~/.codex\{cache,tmp}`。修正 frag-05 中指向不存在 `~/.codex\log(s)` 的死规则。调研与「为何清不出垃圾」根因见 `docs/agent-app-cache-boundaries.md`。红线照旧：绝不触碰会话历史 / 模型权重 / 凭据 / 配置 / 已装插件。
+- **0.08 需求 · Dism++ 视觉 + 逐条确认**：配色取「中等强调」——保留浅色骨架，新增完整强调色阶 + 表面分层 + 行语义色带（`row_band`）。确认粒度取「逐条模态」：危险项（L3）每条一弹窗，安全项（L0/L1/L2）合并为一个汇总确认框，统一替代原行内二次点击 chip。L3 弹窗带「以后不再询问此规则」记忆，落用户本地配置目录；记忆仅对**已确认过的规则 id** 生效，扫描重置不丢记忆、坏 JSON 静默降级，绝不阻断清理。
+- **0.08 边界**：`crates/sr-ui/src/types.rs` 冻结 UI 契约未动；`ConfirmStep` 因 `Ready` 带 `Vec<String>` 不派生 `Copy`；`confirm_memory` 用自由函数 `load()/save(&memory)` 而非方法。
 - 删除默认进回收站，可恢复。
 - L0/L1 默认勾选；L2/L3 默认不勾；L3 必须带 Warning。
 - 受保护系统根（WinSxS / Installer / Package Cache / SoftwareDistribution 等）不得普通文件删除，必须走官方 API。

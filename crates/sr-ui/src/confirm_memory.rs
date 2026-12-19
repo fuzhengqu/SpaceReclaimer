@@ -1,0 +1,223 @@
+//! 逐条确认弹窗的「记忆」存储。
+//!
+//! 用户在 L3 高风险确认弹窗里勾选「以后不再询问此规则」后，该规则 id 会写进
+//! 这里；下次遇到同一规则直接按「允许清理」放行，不再弹窗。
+//!
+//! 存储位置：`%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`。
+//! 跨启动、跨版本保留；写入失败（目录只读 / 磁盘满）**静默降级** ——
+//! 记忆是体验优化，绝不是清理流程的必经环节，坏掉也不能影响清理红线。
+//!
+//! 这里是**纯读写函数**：文件路径从环境变量推导，序列化用最小手写 JSON
+//! （一组字符串的数组），不引入新依赖。无头测试直接针对 [`parse`] / [`serialize`]。
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+/// 记忆文件名（放在 `SpaceReclaimer` 配置目录下）。
+const FILE_NAME: &str = "confirm_remember.json";
+
+/// 配置目录名（`%LOCALAPPDATA%\SpaceReclaimer`）。
+const APP_DIR: &str = "SpaceReclaimer";
+
+/// 记忆集合 —— 一组「以后不再询问」的规则 id。
+///
+/// 用 [`BTreeSet`] 保证序列化顺序稳定（写入内容可复现，便于测试与人工核对）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConfirmMemory {
+    remembered: BTreeSet<String>,
+}
+
+impl ConfirmMemory {
+    /// 空记忆。
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 该规则是否已被记住（记住 = 不再弹窗，直接允许清理）。
+    pub fn is_remembered(&self, rule_id: &str) -> bool {
+        self.remembered.contains(rule_id)
+    }
+
+    /// 记住一条规则（幂等）。
+    pub fn remember(&mut self, rule_id: &str) {
+        self.remembered.insert(rule_id.to_string());
+    }
+
+    /// 已记住的规则条数。
+    pub fn len(&self) -> usize {
+        self.remembered.len()
+    }
+
+    /// 是否为空。
+    pub fn is_empty(&self) -> bool {
+        self.remembered.is_empty()
+    }
+
+    /// 已记住的规则 id（有序，便于展示 / 调试）。
+    pub fn iter(&self) -> impl Iterator<Item = &str> {
+        self.remembered.iter().map(|s| s.as_str())
+    }
+}
+
+/// 记忆文件的完整路径（`%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`）。
+///
+/// 推导不出（无 `LOCALAPPDATA`）时返回 `None`，调用方据此跳过读写。
+pub fn memory_path() -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    if base.is_empty() {
+        return None;
+    }
+    let mut p = PathBuf::from(base);
+    p.push(APP_DIR);
+    p.push(FILE_NAME);
+    Some(p)
+}
+
+/// 从磁盘加载记忆。任何错误（文件不存在 / 坏 JSON / 权限不足）都返回空记忆。
+///
+/// **绝不因为读记忆失败而阻断清理** —— 读不到就是「没有记忆」，回到弹窗路径。
+pub fn load() -> ConfirmMemory {
+    match memory_path().and_then(|p| std::fs::read_to_string(p).ok()) {
+        Some(text) => parse(&text),
+        None => ConfirmMemory::new(),
+    }
+}
+
+/// 把记忆写回磁盘。创建父目录；失败时静默返回 `false`（不影响调用方）。
+pub fn save(memory: &ConfirmMemory) -> bool {
+    let Some(path) = memory_path() else {
+        return false;
+    };
+    if let Some(dir) = path.parent()
+        && std::fs::create_dir_all(dir).is_err()
+    {
+        return false;
+    }
+    std::fs::write(path, serialize(memory)).is_ok()
+}
+
+/// 把记忆序列化成 JSON：`{"remembered":["id1","id2"]}`。
+///
+/// 只序列化字符串数组，转义按 JSON 最小规则（`\` `"` 与控制字符）处理。
+pub fn serialize(memory: &ConfirmMemory) -> String {
+    let mut s = String::from("{\n  \"remembered\": [");
+    for (i, id) in memory.remembered.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push_str("\n    ");
+        s.push_str(&json_string(id));
+    }
+    if memory.remembered.is_empty() {
+        s.push_str("]\n}\n");
+    } else {
+        s.push_str("\n  ]\n}\n");
+    }
+    s
+}
+
+/// 解析记忆 JSON。手写最小解析器：只认 `"remembered": [ ... ]` 里的字符串数组，
+/// 容错（多余空白、换行、尾逗号），坏内容一律忽略。
+pub fn parse(text: &str) -> ConfirmMemory {
+    let mut memory = ConfirmMemory::new();
+    // 定位 "remembered" 之后的第一个 '['
+    let Some(key) = text.find("\"remembered\"") else {
+        return memory;
+    };
+    let rest = &text[key + "\"remembered\"".len()..];
+    let Some(open) = rest.find('[') else {
+        return memory;
+    };
+    let rest = &rest[open + 1..];
+    let Some(close) = rest.find(']') else {
+        return memory;
+    };
+    let body = &rest[..close];
+    for item in split_json_array(body) {
+        let trimmed = item.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Some(v) = unquote(trimmed) {
+            memory.remember(&v);
+        }
+    }
+    memory
+}
+
+/// 按顶层逗号切分数组体（字符串内的逗号不切 —— 简易状态机）。
+fn split_json_array(body: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut in_str = false;
+    let mut escaped = false;
+    for ch in body.chars() {
+        if escaped {
+            cur.push(ch);
+            escaped = false;
+            continue;
+        }
+        match ch {
+            '\\' if in_str => {
+                cur.push(ch);
+                escaped = true;
+            }
+            '"' => {
+                in_str = !in_str;
+                cur.push(ch);
+            }
+            ',' if !in_str => {
+                out.push(std::mem::take(&mut cur));
+            }
+            _ => cur.push(ch),
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// 去掉首尾双引号并还原转义；不是被引号包裹的字符串则返回 `None`。
+fn unquote(s: &str) -> Option<String> {
+    let s = s.trim();
+    if s.len() < 2 || !s.starts_with('"') || !s.ends_with('"') {
+        return None;
+    }
+    let inner = &s[1..s.len() - 1];
+    let mut out = String::with_capacity(inner.len());
+    let mut chars = inner.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some('r') => out.push('\r'),
+                Some(other) => out.push(other),
+                None => break,
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    Some(out)
+}
+
+/// 把一个字符串编码成 JSON 字面量（含双引号）。
+fn json_string(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for ch in s.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}

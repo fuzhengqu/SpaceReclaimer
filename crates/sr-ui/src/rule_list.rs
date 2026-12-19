@@ -34,7 +34,6 @@ pub fn rule_list(
     state: &AppState,
     theme: &Theme,
     scroll: &ScrollControl,
-    pending_l3: &std::collections::HashSet<usize>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -85,7 +84,7 @@ pub fn rule_list(
         );
     } else {
         for &idx in visible.iter() {
-            body = body.child(row(state, theme, idx, pending_l3.contains(&idx), cx));
+            body = body.child(row(state, theme, idx, cx));
         }
     }
 
@@ -122,13 +121,11 @@ fn row(
     state: &AppState,
     theme: &Theme,
     idx: usize,
-    pending: bool,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let r = &state.rules[idx];
     let focused = state.focused == Some(idx);
     let row_h = theme.line_height + theme.row_pad_y * 2.0;
-    // 待二次确认的行：给左侧警示条 + 行内提示，不改底色以免压住正文。
     let bg = if focused { theme.row_selected } else { theme.row_bg };
     let fg = theme.text;
     let title = r.title.clone();
@@ -160,13 +157,23 @@ fn row(
         .px(px(theme.row_pad_x))
         .bg(bg)
         .text_color(fg)
-        // 待二次确认：左侧警示条，提示「再点一次」。
-        .when(pending, |d| {
-            d.border_l_2().border_color(theme.warn)
-        })
         .cursor_pointer()
         .hover(move |s| s.bg(theme.row_hover))
         .on_click(cx.listener(move |this, _, _, cx| this.focus_row(idx, cx)))
+        // 左侧语义色带（Dism++ 风格）：按风险等级给绿/琥珀/红，
+        // 用负外边距贴到卡片左缘，L0 无色带（减噪）。
+        .when_some(theme.row_band(r.level), |d, color| {
+            d.child(
+                div()
+                    .flex_none()
+                    .w(px(theme.band_w))
+                    .h(px(row_h))
+                    .ml(px(-theme.row_pad_x))
+                    .mr(px(-4.0))
+                    .rounded_l(px(theme.radius))
+                    .bg(color),
+            )
+        })
         // 勾选框（点它 = 切换勾选，不改变详情焦点）
         .child(
             div()
@@ -208,20 +215,7 @@ fn row(
                         .text_color(fg)
                         .tooltip(text_tooltip(title.clone(), theme))
                         .child(SharedString::from(title)),
-                )
-                // 待二次确认：行内提示，提示用户再点一次这条才真正勾上。
-                .when(pending, |d| {
-                    d.child(
-                        div()
-                            .flex_none()
-                            .px(px(6.0))
-                            .rounded(px(theme.radius))
-                            .bg(theme.accent_soft)
-                            .text_color(theme.warn)
-                            .text_size(px(theme.font_small))
-                            .child(SharedString::from(t(state.lang, "list.l3_pending"))),
-                    )
-                }),
+                ),
         )
         // 大小：右对齐
         .child(numeric_cell(size_label, SIZE_COL_W, theme, theme.text_muted))

@@ -48,12 +48,18 @@ pub struct Theme {
     pub row_selected: Hsla,
     /// 列表区域底色。
     pub list_bg: Hsla,
+    /// 提示区 / 汇总卡底色（比 `surface` 再深一档，做出层次）。
+    pub sunken: Hsla,
+    /// 弹窗卡片（模态）底色 —— 最亮一档，浮在遮罩之上。
+    pub card_bg: Hsla,
 
     // ---- 线条 ----
     /// 分隔线/边框颜色。
     pub border: Hsla,
     /// 弱化分隔线。
     pub border_weak: Hsla,
+    /// 强调分隔线（弹窗、汇总卡的外框，比 `border` 更深）。
+    pub border_strong: Hsla,
 
     // ---- 文字 ----
     pub text: Hsla,
@@ -64,8 +70,18 @@ pub struct Theme {
     pub accent: Hsla,
     /// 强调色的弱化版（选中行左侧指示条、hover 主色浅色调）。
     pub accent_soft: Hsla,
+    /// 强调色 hover 态（比 `accent` 稍亮，供交互反馈）。
+    pub accent_hover: Hsla,
+    /// 强调色按下态（比 `accent` 稍暗）。
+    pub accent_active: Hsla,
+    /// 强调色上的前景（前景文字/图标，通常为白）。
+    pub accent_fg: Hsla,
+    /// 强调色调色底（发现强调色 hover/选中底，比 `accent_soft` 更淡）。
+    pub accent_tint: Hsla,
     /// 风险提示色（琥珀）。
     pub warn: Hsla,
+    /// 风险提示色上的前景（琥珀底上的深色文字，保证对比度）。
+    pub warn_fg: Hsla,
 
     // ---- 度量 ----
     /// 正文与列表字号。
@@ -82,6 +98,8 @@ pub struct Theme {
     pub radius: f32,
     /// 列表行之间的间距。
     pub row_gap: f32,
+    /// 行色带宽度（列表行左侧按风险等级着色的竖条）。
+    pub band_w: f32,
 }
 
 impl Theme {
@@ -94,14 +112,22 @@ impl Theme {
             row_hover: rgb(0xF2F6FA).into(),
             row_selected: rgb(0xE1F0FB).into(),
             list_bg: rgb(0xF0F4F8).into(),
+            sunken: rgb(0xE9EFF5).into(),
+            card_bg: rgb(0xFFFFFF).into(),
             border: rgb(0xE0E6ED).into(),
             border_weak: rgb(0xEDF1F5).into(),
+            border_strong: rgb(0xC9D4DE).into(),
             text: rgb(0x16202B).into(),
             text_muted: rgb(0x556372).into(),
             text_faint: rgb(0x8B97A3).into(),
             accent: rgb(0x0078D4).into(),
             accent_soft: rgb(0xB6D9F2).into(),
+            accent_hover: rgb(0x1A86DA).into(),
+            accent_active: rgb(0x0067B8).into(),
+            accent_fg: gpui::white(),
+            accent_tint: rgb(0xE5F1FB).into(),
             warn: rgb(0xC98A1E).into(),
+            warn_fg: rgb(0x6B4610).into(),
             font_size: 13.0,
             font_small: 12.0,
             line_height: 32.0,
@@ -109,6 +135,7 @@ impl Theme {
             row_pad_x: 12.0,
             radius: 6.0,
             row_gap: 2.0,
+            band_w: 3.0,
         }
     }
 
@@ -157,6 +184,47 @@ impl Theme {
     /// 进行中（扫描 / 清理）。
     pub fn status_busy(&self) -> Hsla {
         rgb(0x2E7CD6).into()
+    }
+
+    /// 语义色的**深色前景版**：用于琥珀/绿色底上的文字，保证对比度。
+    /// 安全（深绿）。
+    pub fn ok_fg(&self) -> Hsla {
+        rgb(0x1E6E3C).into()
+    }
+
+    /// 需确认（深琥珀）。
+    pub fn risky_fg(&self) -> Hsla {
+        rgb(0x8A5A10).into()
+    }
+
+    /// 危险（深红）。
+    pub fn danger_fg(&self) -> Hsla {
+        rgb(0x9E2B26).into()
+    }
+
+    /// 语义底色的**浅色版**：用于徽章/色带的淡底。
+    /// 安全浅底。
+    pub fn ok_tint(&self) -> Hsla {
+        rgb(0xE4F4E9).into()
+    }
+
+    /// 需确认浅底。
+    pub fn risky_tint(&self) -> Hsla {
+        rgb(0xFBEFD9).into()
+    }
+
+    /// 危险浅底。
+    pub fn danger_tint(&self) -> Hsla {
+        rgb(0xFBE4E2).into()
+    }
+
+    /// 列表行的语义色带（按风险等级）：L0/L1 → 绿、L2 → 琥珀、L3 → 红。
+    /// 返回 `None` 表示该行不画色带（免除视觉噪声）。
+    pub fn row_band(&self, level: Level) -> Option<Hsla> {
+        match level {
+            Level::L0 => None,
+            Level::L1 | Level::L2 | Level::L3 => Some(self.level_color(level)),
+        }
     }
 
     /// 半透明黑，用于遮罩等派生色。

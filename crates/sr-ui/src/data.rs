@@ -201,73 +201,37 @@ pub fn apply_outcome(state: &mut AppState, outcome: &ScanOutcome) {
     state.result = build_result(&state.rules);
 }
 
-/// 清理前两道门的判定结果。
+/// 清理前的判定结果。
 ///
 /// 纯函数 [`clean_gate`] 的产物，把「勾了哪些 → 能不能清」从 GPUI 视图层
 /// 抽出来，便于无头测试（`tests/clean_wiring.rs` 直接断言本枚举）。
+///
+/// 0.08 起 L3 风险项的确认**不再**在这里拦（原来的 `NeedsL3Confirm` 分支已
+/// 移除）：清理前的逐条确认改由 [`crate::confirm_dialog`] 的 [`crate::ConfirmFlow`]
+/// 负责，本函数只判断「有没有东西可清」。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CleanGate {
     /// 勾选且非空的规则一条都没有 —— 什么也不做，只提示。
     Nothing,
-    /// 勾选项里有 `n` 条 L3 风险规则，必须先二次确认。
-    NeedsL3Confirm { count: usize },
     /// 可以清理：`ids` 就是这次要清的规则（顺序跟随列表）。
     Proceed { ids: Vec<String> },
 }
 
-/// 清理判定：勾选集合 → 要清的规则 id + L3 二次确认门。
+/// 清理判定：勾选集合 → 要清的规则 id。
 ///
 /// 只取「勾选且 `size_bytes > 0`」的规则：`size_bytes == 0` 的规则扫描后就是
-/// 空的，传进去只会白跑一遍枚举。`l3_confirmed` 由界面的「确认清理」传入；
-/// 未确认时**绝不**返回 [`CleanGate::Proceed`]。
-pub fn clean_gate(rules: &[RuleRow], l3_confirmed: bool) -> CleanGate {
+/// 空的，传进去只会白跑一遍枚举。
+pub fn clean_gate(rules: &[RuleRow]) -> CleanGate {
     let mut ids = Vec::new();
-    let mut l3 = 0usize;
     for r in rules {
         if r.checked.is_checked() && r.size_bytes > 0 {
             ids.push(r.id.clone());
-            if r.level == Level::L3 {
-                l3 += 1;
-            }
         }
     }
     if ids.is_empty() {
         CleanGate::Nothing
-    } else if l3 > 0 && !l3_confirmed {
-        CleanGate::NeedsL3Confirm { count: l3 }
     } else {
         CleanGate::Proceed { ids }
-    }
-}
-
-/// 单行点击的判定结果 —— [`row_toggle_plan`] 的产物。
-///
-/// 把「一次点击到底该干什么」从 GPUI 视图层抽成纯函数，便于无头测试
-/// （`tests/clean_wiring.rs` 直接断言本枚举），也避免把交互规则散落在视图里。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RowTogglePlan {
-    /// 首次点击一条未勾选的 L3 行：只登记「待二次确认」，勾选态不动。
-    ArmL3Pending,
-    /// 真正切换勾选态（普通行、取消勾选、或已待确认的 L3 行第二次点击）。
-    Toggle,
-}
-
-/// 单行点击的二次确认判定（L3 风险行需连续点两次）。
-///
-/// 纯函数：只依赖「该行级别 / 当前勾选态 / 是否已处于待确认态」，返回本次点击
-/// 该走哪种动作。视图层据此决定是登记待确认还是真正切换勾选。
-///
-/// 规则：
-/// - 非 L3 行：永远是 [`RowTogglePlan::Toggle`]。
-/// - L3 行：
-///   - 已待确认（`is_pending`）→ [`RowTogglePlan::Toggle`]（第二次点击，真正勾上）。
-///   - 未勾选且未待确认 → [`RowTogglePlan::ArmL3Pending`]（第一次点击，只提醒）。
-///   - 已勾选（要取消）→ [`RowTogglePlan::Toggle`]（取消无需二次确认）。
-pub fn row_toggle_plan(level: Level, checked: bool, is_pending: bool) -> RowTogglePlan {
-    if level == Level::L3 && !checked && !is_pending {
-        RowTogglePlan::ArmL3Pending
-    } else {
-        RowTogglePlan::Toggle
     }
 }
 
@@ -548,46 +512,5 @@ mod tests {
         // Top 项只列有命中的规则。
         assert!(res.top_items.iter().all(|r| r.size_bytes > 0));
         assert_eq!(res.top_items.len(), 3);
-    }
-
-    #[test]
-    fn row_toggle_plan_arms_first_click_on_unchecked_l3() {
-        // 未勾选、未待确认的 L3 行：第一次点击只登记待确认，不勾选。
-        assert_eq!(
-            row_toggle_plan(Level::L3, false, false),
-            RowTogglePlan::ArmL3Pending
-        );
-    }
-
-    #[test]
-    fn row_toggle_plan_toggles_second_click_on_l3() {
-        // 已待确认的 L3 行：第二次点击才真正切换勾选态。
-        assert_eq!(
-            row_toggle_plan(Level::L3, false, true),
-            RowTogglePlan::Toggle
-        );
-    }
-
-    #[test]
-    fn row_toggle_plan_unchecks_l3_without_confirm() {
-        // 已勾选的 L3 行：取消勾选无需二次确认。
-        assert_eq!(row_toggle_plan(Level::L3, true, false), RowTogglePlan::Toggle);
-        assert_eq!(row_toggle_plan(Level::L3, true, true), RowTogglePlan::Toggle);
-    }
-
-    #[test]
-    fn row_toggle_plan_keeps_non_l3_single_click() {
-        // 非 L3 行：任何情况都是单击直接切换，绝不被二次确认拦下。
-        for level in [Level::L0, Level::L1, Level::L2] {
-            for checked in [true, false] {
-                for pending in [true, false] {
-                    assert_eq!(
-                        row_toggle_plan(level, checked, pending),
-                        RowTogglePlan::Toggle,
-                        "{level:?} checked={checked} pending={pending} 应单击直接切换"
-                    );
-                }
-            }
-        }
     }
 }

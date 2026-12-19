@@ -9,6 +9,8 @@
 //!   真实规则 + 真实只读扫描），UI 契约（`types`）形状保持稳定。
 
 pub mod app_view;
+pub mod confirm_dialog;
+pub mod confirm_memory;
 pub mod data;
 pub mod detail;
 pub mod i18n;
@@ -22,6 +24,8 @@ pub mod types;
 pub mod widgets;
 
 pub use app_view::AppView;
+pub use confirm_dialog::{ConfirmFlow, ConfirmStep};
+pub use confirm_memory::ConfirmMemory;
 pub use data::{
     CleanGate, CleanSummary, ScanOutcome, apply_clean_outcome, apply_outcome, clean_gate,
     clean_ids_with_progress, initial_state, rule_count, rules_available, scan_now,

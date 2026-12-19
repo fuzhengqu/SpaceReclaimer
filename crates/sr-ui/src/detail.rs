@@ -173,10 +173,16 @@ pub fn detail_panel(
         col = col.child(
             div()
                 .flex_none()
-                .px(px(theme.row_pad_x))
-                .pb(px(10.0))
+                .mx(px(theme.row_pad_x))
+                .mb(px(10.0))
+                .px(px(8.0))
+                .py(px(6.0))
+                .rounded(px(theme.radius))
+                .bg(theme.danger_tint())
+                .border_1()
+                .border_color(theme.status_danger().opacity(0.35))
                 .text_size(px(theme.font_small))
-                .text_color(theme.status_danger())
+                .text_color(theme.danger_fg())
                 .child("\u{26A0} ".to_string() + t(lang, "list.risky_tag")),
         );
     }

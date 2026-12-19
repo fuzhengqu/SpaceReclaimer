@@ -25,13 +25,15 @@ use gpui::{
     prelude::*, px,
 };
 
+use crate::confirm_dialog::{ConfirmFlow, ConfirmStep, l3_dialog, safe_dialog};
+use crate::confirm_memory::ConfirmMemory;
 use crate::data::{
     apply_clean_outcome, apply_outcome, clean_ids_with_progress, initial_state, rule_count,
-    row_toggle_plan, scan_now_with_progress, shell_recycler, RowTogglePlan,
+    scan_now_with_progress, shell_recycler,
 };
 use crate::i18n::{t, tf};
 use crate::resolve_open_target;
-use crate::types::{AppState, Category, Lang, Level, TriState, format_bytes};
+use crate::types::{AppState, Category, Lang, TriState, format_bytes};
 
 use crate::detail::detail_panel;
 use crate::nav::nav_tree;
@@ -82,17 +84,16 @@ pub struct AppView {
     /// 扫描进度（0.0–1.0，单调不减）。真实值由后台扫描逐条回报，
     /// 按 50ms 节流写入，供底部进度条使用。
     scan_progress: f32,
-    /// 待确认的 L3 项数量。`Some(n)` 表示清理被拦在二次确认上：
-    /// 界面上「清理」按钮变成「确认清理 / 取消」，`n` 只用于文案。
-    /// 未确认时**绝不**进入清理。
-    confirm_l3: Option<usize>,
-    /// 行内「二次勾选确认」的待确认集合（L3 风险行的行号）。
-    ///
-    /// L3 行第一次点勾只登记到这里（`TriState` 不变），同一行再点一次才真正
-    /// 勾上；点其他行 / 切换分类 / 重新扫描会清空。与清理前的
-    /// [`confirm_l3`] 门构成「勾选两次 + 清理再确认」双保险。
-    /// 用集合而非单值：分类批量勾选时会把该分类下所有 L3 行一起登记为待确认。
-    pending_l3: std::collections::HashSet<usize>,
+    /// 清理前的**逐条确认流程**（0.08）：点「清理」后先过这里，
+    /// 危险项（L3）逐条弹窗问、安全项（L0/L1/L2）合并成一张汇总卡。
+    /// `None` = 没有进行中的确认流程。未确认前**绝不**进入清理。
+    confirm: Option<ConfirmFlow>,
+    /// 确认记忆（「以后不再询问此规则」的规则 id 集合），
+    /// 存 `%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`。
+    /// 读取失败一律按空集处理（静默降级，不阻断清理）。
+    confirm_memory: ConfirmMemory,
+    /// 当前 L3 弹窗里「以后不再询问此规则」的勾选态（每张卡默认不勾）。
+    confirm_remember: bool,
     /// 清理一行短摘要（进度行显示）。
     clean_note: Option<CleanNote>,
     /// 底部结果面板的「告警详情」是否展开（默认收起，新一轮扫描/清理时复位）。
@@ -123,8 +124,9 @@ impl AppView {
             user_touched_bottom: false,
             path_hint: None,
             scan_progress: 0.0,
-            confirm_l3: None,
-            pending_l3: std::collections::HashSet::new(),
+            confirm: None,
+            confirm_memory: crate::confirm_memory::load(),
+            confirm_remember: false,
             clean_note: None,
             alert_expanded: false,
             list_scroll: ScrollControl::new(),
@@ -135,50 +137,18 @@ impl AppView {
 
     /// 勾选/取消一行。
     ///
-    /// **L3 风险行需行内二次点击确认**（参考 Dism++ 的同项二次确认）：
-    /// - 目标为「勾选」且该行是 L3：第一次点只把行号登记进 [`Self::pending_l3`]
-    ///   （`TriState` 不变，行内显示「再点一次确认」），同一行再点一次才真正勾上。
-    /// - 点**任何其他行**会清掉整个待确认集合（只认同一行连续两次）。
-    /// - 取消勾选、非 L3 行：行为完全不变。
+    /// 高风险（L3）项的确认已从行内移到**清理前的逐条弹窗**（0.08）：
+    /// 行内点击只负责三态切换，不再有「再点一次」的中间态。
     pub fn toggle_row(&mut self, idx: usize, cx: &mut Context<Self>) {
-        let Some(row) = self.state.rules.get(idx) else {
+        let Some(row) = self.state.rules.get_mut(idx) else {
             return;
         };
-        let checked = row.checked.is_checked();
-        // 目标为「勾选一条 L3」：走二次确认，未确认前不动勾选态。
-        if row_toggle_plan(row.level, checked, self.pending_l3.contains(&idx))
-            == RowTogglePlan::ArmL3Pending
-        {
-            // 点其他行会清空待确认集合：先清掉别的，只留当前行。
-            self.pending_l3.clear();
-            self.pending_l3.insert(idx);
-            self.state.focused = Some(idx);
-            self.path_hint = None;
-            cx.notify();
-            return;
-        }
-        if let Some(row) = self.state.rules.get_mut(idx) {
-            row.checked = match row.checked {
-                TriState::Checked => TriState::Unchecked,
-                _ => TriState::Checked,
-            };
-        }
-        // 任何一次真正生效的勾选都清掉待确认态。
-        self.pending_l3.clear();
+        row.checked = match row.checked {
+            TriState::Checked => TriState::Unchecked,
+            _ => TriState::Checked,
+        };
         self.state.recompute_selection();
         cx.notify();
-    }
-
-    /// 该行是否处于「L3 待二次确认」态（供列表行渲染读取）。
-    pub fn is_pending_l3(&self, idx: usize) -> bool {
-        self.pending_l3.contains(&idx)
-    }
-
-    /// 清空所有行内待确认态（切换分类 / 重新扫描时调用）。
-    fn clear_pending_l3(&mut self) {
-        if !self.pending_l3.is_empty() {
-            self.pending_l3.clear();
-        }
     }
 
     pub fn toggle_category_pub(&mut self, cat: Category, cx: &mut Context<Self>) {
@@ -192,46 +162,17 @@ impl AppView {
             .iter()
             .filter(|r| r.category == cat)
             .all(|r| r.checked.is_checked());
-        // 分类全选取消：把所有非 L3 行清掉，并清掉待确认态。
-        if all_checked {
-            for r in self.state.rules.iter_mut().filter(|r| r.category == cat) {
-                r.checked = TriState::Unchecked;
-            }
-            self.pending_l3.clear();
-            self.state.recompute_selection();
-            cx.notify();
-            return;
-        }
-        // 分类全选：非 L3 行照常勾上；**L3 行批量置为待确认态**（不直接勾），
-        // 需要用户逐条再点一次确认 —— 避免一键勾上全部高风险项。
-        self.pending_l3.clear();
-        for (idx, r) in self.state.rules.iter_mut().enumerate() {
-            if r.category != cat {
-                continue;
-            }
-            if r.level == Level::L3 {
-                r.checked = TriState::Unchecked;
-                self.pending_l3.insert(idx);
-            } else {
-                r.checked = TriState::Checked;
-            }
+        // 分类全选 / 全取消：L3 行照常跟着切（真正的拦截在清理前的逐条弹窗）。
+        let target = if all_checked {
+            TriState::Unchecked
+        } else {
+            TriState::Checked
+        };
+        for r in self.state.rules.iter_mut().filter(|r| r.category == cat) {
+            r.checked = target;
         }
         self.state.recompute_selection();
         cx.notify();
-    }
-
-    /// 某分类下处于「L3 待确认」态的行数（供导航行提示文案）。
-    pub fn pending_l3_in_category(&self, cat: Option<Category>) -> usize {
-        self.pending_l3
-            .iter()
-            .filter(|&&i| {
-                self.state
-                    .rules
-                    .get(i)
-                    .map(|r| cat.is_none_or(|c| r.category == c))
-                    .unwrap_or(false)
-            })
-            .count()
     }
 
     pub fn select_category_pub(&mut self, cat: Option<Category>, cx: &mut Context<Self>) {
@@ -239,8 +180,6 @@ impl AppView {
         self.state.filter = cat;
         self.state.focused = None;
         self.path_hint = None;
-        // 切换分类 = 换了视图范围，行内待确认态不再成立。
-        self.clear_pending_l3();
         cx.notify();
     }
 
@@ -365,8 +304,8 @@ impl AppView {
         self.scan_progress = 0.0;
         self.path_hint = None;
         // 新一次扫描从干净状态开始：上一次的清理提示/待确认态不再成立。
-        self.confirm_l3 = None;
-        self.pending_l3.clear();
+        self.confirm = None;
+        self.confirm_remember = false;
         self.clean_note = None;
         self.alert_expanded = false;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
@@ -440,27 +379,39 @@ impl AppView {
         self.scan_progress
     }
 
-    /// 点「清理」：先做两道门，再进真实清理。
+    /// 点「清理」：不再直接进清理，而是**打开逐条确认弹窗**（0.08）。
     ///
-    /// 1. **没东西可清**：选中且 `size_bytes > 0` 为空 → 只提示，不动文件。
-    /// 2. **L3 二次确认**：勾选项里含 L3 风险规则且尚未确认 → 只把界面切到
-    ///    「确认清理 / 取消」，**不进清理**。
-    ///
-    /// 通过两道门后：进入 `Cleaning`，在 GPUI 后台执行器上按 `clean_ids_with_progress`
-    /// 并行清理（回收站删除，护栏逐条判定），每 50ms 汇总一次进度；完成后按
-    /// `rule_id` 回填剩余大小并重算结果面板。
+    /// 弹窗流程见 [`crate::confirm_dialog`]：危险项（L3）逐条问、安全项汇总问；
+    /// 全部问完（[`ConfirmStep::Ready`]）才真正进 [`Self::run_clean`]。
+    /// 没有可清的东西（[`ConfirmStep::Nothing`]）则只提示，不开弹窗。
     pub fn start_clean(&mut self, cx: &mut Context<Self>) {
-        self.begin_clean(false, cx);
-    }
+        use crate::data::clean_gate;
+        use crate::types::Phase;
 
-    /// 确认 L3：绕过二次确认门，直接进清理。
-    pub fn confirm_clean(&mut self, cx: &mut Context<Self>) {
-        self.begin_clean(true, cx);
-    }
+        if matches!(self.state.phase, Phase::Scanning | Phase::Cleaning) {
+            return;
+        }
+        // 空选防护仍走纯函数 [`clean_gate`]（无勾选 / 全零大小 → Nothing）。
+        if matches!(clean_gate(&self.state.rules), crate::data::CleanGate::Nothing) {
+            self.confirm = None;
+            self.clean_note = Some(CleanNote {
+                summary: SharedString::from(t(self.state.lang, "clean.nothing")),
+                detail: None,
+                warn: false,
+            });
+            cx.notify();
+            return;
+        }
 
-    /// 取消清理：清掉确认态与提示，阶段不变（仍是上一次扫描的结果）。
-    pub fn cancel_clean(&mut self, cx: &mut Context<Self>) {
-        self.confirm_l3 = None;
+        let flow = ConfirmFlow::build(&self.state, |id| self.confirm_memory.is_remembered(id));
+        // 记忆命中的 L3 已被算作「允许」；若连安全项也没有，直接进清理。
+        if matches!(flow.next_step(), ConfirmStep::Ready { .. }) {
+            let ids = flow.allowed_ids();
+            self.run_clean(ids, cx);
+            return;
+        }
+        self.confirm_remember = false;
+        self.confirm = Some(flow);
         self.clean_note = None;
         self.alert_expanded = false;
         cx.notify();
@@ -472,8 +423,67 @@ impl AppView {
         cx.notify();
     }
 
-    fn begin_clean(&mut self, l3_confirmed: bool, cx: &mut Context<Self>) {
-        use crate::data::{CleanGate, clean_gate};
+    /// 取消整轮确认（弹窗右上/「取消全部」）：关掉弹窗，什么都不清。
+    pub fn cancel_confirm(&mut self, cx: &mut Context<Self>) {
+        self.confirm = None;
+        self.confirm_remember = false;
+        self.clean_note = None;
+        self.alert_expanded = false;
+        cx.notify();
+    }
+
+    /// 弹窗里点「跳过此项」：不动这条 L3，问下一条。
+    pub fn confirm_skip(&mut self, cx: &mut Context<Self>) {
+        let Some(flow) = self.confirm.as_mut() else {
+            return;
+        };
+        flow.advance(false);
+        self.confirm_remember = false;
+        self.after_confirm_step(cx);
+    }
+
+    /// 弹窗里点「允许清理」：放行当前 L3（含「以后不再询问」记忆），问下一条。
+    pub fn confirm_accept(&mut self, cx: &mut Context<Self>) {
+        // 记忆勾选：先把当前 L3 记下来（写盘失败不影响流程）。
+        if self.confirm_remember
+            && let Some(id) = self
+                .confirm
+                .as_ref()
+                .and_then(|f| f.current_l3().map(str::to_string))
+        {
+            self.confirm_memory.remember(&id);
+            // 写盘失败（目录只读 / 磁盘满）静默降级，不阻断清理。
+            let _ = crate::confirm_memory::save(&self.confirm_memory);
+        }
+        if let Some(flow) = self.confirm.as_mut() {
+            flow.advance(true);
+        }
+        self.confirm_remember = false;
+        self.after_confirm_step(cx);
+    }
+
+    /// 切换弹窗里「以后不再询问此规则」的勾选态。
+    pub fn toggle_confirm_remember(&mut self, cx: &mut Context<Self>) {
+        self.confirm_remember = !self.confirm_remember;
+        cx.notify();
+    }
+
+    /// 推进确认流程：走到就绪就进清理，否则停在下一步（重绘弹窗）。
+    fn after_confirm_step(&mut self, cx: &mut Context<Self>) {
+        let Some(flow) = self.confirm.as_ref() else {
+            return;
+        };
+        if matches!(flow.next_step(), ConfirmStep::Ready { .. }) {
+            let ids = flow.allowed_ids();
+            self.confirm = None;
+            self.run_clean(ids, cx);
+            return;
+        }
+        cx.notify();
+    }
+
+    /// 真正开始清理（确认流程走完后的收尾）——进入 `Cleaning` 并在后台执行。
+    fn run_clean(&mut self, ids: Vec<String>, cx: &mut Context<Self>) {
         use crate::types::Phase;
         use std::sync::Arc;
         use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -483,36 +493,7 @@ impl AppView {
             return;
         }
 
-        // 两道门都在 [`clean_gate`] 里（纯函数，可由无头测试直接断言）。
-        let ids = match clean_gate(&self.state.rules, l3_confirmed) {
-            CleanGate::Nothing => {
-                self.confirm_l3 = None;
-                self.clean_note = Some(CleanNote {
-                    summary: SharedString::from(t(self.state.lang, "clean.nothing")),
-                    detail: None,
-                    warn: false,
-                });
-                cx.notify();
-                return;
-            }
-            CleanGate::NeedsL3Confirm { count } => {
-                self.confirm_l3 = Some(count);
-                self.clean_note = Some(CleanNote {
-                    summary: SharedString::from(tf(
-                        self.state.lang,
-                        "clean.confirm_l3",
-                        &[&count.to_string()],
-                    )),
-                    detail: None,
-                    warn: true,
-                });
-                cx.notify();
-                return;
-            }
-            CleanGate::Proceed { ids } => ids,
-        };
-
-        self.confirm_l3 = None;
+        self.confirm = None;
         self.clean_note = None;
         self.alert_expanded = false;
         self.state.phase = Phase::Cleaning;
@@ -576,6 +557,7 @@ impl AppView {
         .detach();
     }
 
+
     /// 阶段完成：置 `Done`；**无条件展开**亮结果。
     ///
     /// 用户已确认：扫描完成后必须自动展开（即使之前手动收起过），
@@ -625,16 +607,28 @@ impl Render for AppView {
         let theme = self.theme;
         let bottom_h = self.bottom_height();
 
+        // 有进行中的确认流程 → 在整窗之上叠一层模态弹窗。
+        let overlay = self.confirm.as_ref().map(|flow| match flow.next_step() {
+            ConfirmStep::AskL3 { .. } => {
+                l3_dialog(&self.state, &theme, flow, self.confirm_remember, cx).into_any_element()
+            }
+            ConfirmStep::AskSafe { .. } => {
+                safe_dialog(&self.state, &theme, flow, cx).into_any_element()
+            }
+            ConfirmStep::Ready { .. } | ConfirmStep::Nothing => div().into_any_element(),
+        });
+
         div()
             .flex()
             .flex_col()
             .size_full()
+            .relative()
             .bg(theme.bg)
             .text_size(px(theme.font_size))
             .text_color(theme.text)
             .font_family("Microsoft YaHei UI")
             // ---------------------------- 顶部栏 ----------------------------
-            .child(top_bar(&self.state, &theme, self.confirm_l3, cx))
+            .child(top_bar(&self.state, &theme, self.confirm.is_some(), cx))
             // ---------------------------- 主体 ------------------------------
             .child(
                 div()
@@ -644,15 +638,9 @@ impl Render for AppView {
                     .min_h(px(0.0))
                     .overflow_hidden()
                     // 左：导航树
-                    .child(nav_tree(&self.state, &theme, &self.pending_l3, cx))
+                    .child(nav_tree(&self.state, &theme, cx))
                     // 中：规则列表
-                    .child(rule_list(
-                        &self.state,
-                        &theme,
-                        &self.list_scroll,
-                        &self.pending_l3,
-                        cx,
-                    ))
+                    .child(rule_list(&self.state, &theme, &self.list_scroll, cx))
                     // 右：详情面板
                     .child(detail_panel(
                         &self.state,
@@ -684,6 +672,8 @@ impl Render for AppView {
                         cx,
                     )),
             )
+            // ------------------- 清理前逐条确认弹窗（模态） -------------------
+            .when_some(overlay, |s, dialog| s.child(dialog))
     }
 }
 
@@ -731,7 +721,7 @@ fn divider(theme: &Theme, collapsed: bool, cx: &mut Context<AppView>) -> impl In
 fn top_bar(
     state: &AppState,
     theme: &Theme,
-    confirm_l3: Option<usize>,
+    confirming: bool,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -784,43 +774,22 @@ fn top_bar(
         .child(button(
             t(lang, "action.scan"),
             theme.accent,
+            theme.accent_hover,
+            theme.accent_active,
             theme,
             cx.listener(|this, _, _, cx| this.start_scan(cx)),
         ))
-        // L3 未确认：「清理」先让位给「确认清理 / 取消」，未确认绝不清理。
-        .when(confirm_l3.is_some(), |s| {
-            s.child(button(
-                t(lang, "action.confirm_clean"),
-                theme.warn,
-                theme,
-                cx.listener(|this, _, _, cx| this.confirm_clean(cx)),
-            ))
-            .child(
-                div()
-                    .id("cancel-clean")
-                    .px(px(12.0))
-                    .h(px(28.0))
-                    .flex()
-                    .items_center()
-                    .rounded(px(theme.radius))
-                    .bg(theme.row_bg)
-                    .border_1()
-                    .border_color(theme.border)
-                    .text_color(theme.text_muted)
-                    .hover(|s| s.bg(theme.row_hover))
-                    .cursor_pointer()
-                    .on_click(cx.listener(|this, _, _, cx| this.cancel_clean(cx)))
-                    .child(SharedString::from(t(lang, "action.cancel"))),
-            )
-        })
-        .when(confirm_l3.is_none(), |s| {
-            s.child(button(
-                t(lang, "action.clean"),
-                theme.warn,
-                theme,
-                cx.listener(|this, _, _, cx| this.start_clean(cx)),
-            ))
-        })
+        // 「清理」：点开逐条确认弹窗（危险项逐条、安全项汇总）。
+        // 弹窗开着时按钮置灰禁用，避免重复触发。
+        .child(button_enabled(
+            t(lang, "action.clean"),
+            theme.accent,
+            theme.accent_hover,
+            theme.accent_active,
+            !confirming,
+            theme,
+            cx.listener(|this, _, _, cx| this.start_clean(cx)),
+        ))
         // ⚙ 设置：打开独立设置窗口（语言等偏好在那里）。
         .child(
             div()
@@ -841,26 +810,46 @@ fn top_bar(
         )
 }
 
-/// 简易按钮。
+/// 简易按钮（实心强调色，带 hover / active 两档色）。
 fn button(
     label: &'static str,
     tint: Hsla,
+    hover: Hsla,
+    active: Hsla,
     theme: &Theme,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    div()
+    button_enabled(label, tint, hover, active, true, theme, on_click)
+}
+
+/// 简易按钮（可禁用版）：禁用时置灰、不响应点击。
+fn button_enabled(
+    label: &'static str,
+    tint: Hsla,
+    hover: Hsla,
+    active: Hsla,
+    enabled: bool,
+    theme: &Theme,
+    on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let base = div()
         .id(label)
         .px(px(12.0))
         .h(px(28.0))
         .flex()
         .items_center()
         .rounded(px(theme.radius))
-        .bg(tint)
         .text_color(gpui::white())
-        .hover(|s| s.opacity(0.85))
+        .child(label);
+    if !enabled {
+        // 禁用：浅灰底、弱化文字，指针不变手型，也不挂点击。
+        return base.bg(theme.border_strong).text_color(theme.text_faint);
+    }
+    base.bg(tint)
         .cursor_pointer()
+        .hover(move |s| s.bg(hover))
+        .active(move |s| s.bg(active))
         .on_click(on_click)
-        .child(label)
 }
 
 /// 清理完成后的提示：拆成「一行短摘要」与「完整告警正文」。
