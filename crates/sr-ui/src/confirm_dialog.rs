@@ -66,17 +66,25 @@ impl ConfirmFlow {
     /// 从状态与记忆构造：L3 里已被记忆命中的**直接算已允许**，不再进队列。
     ///
     /// 记忆命中数通过 [`Self::remembered_skipped`] 读出，供界面提示。
-    pub fn build(state: &AppState, is_remembered: impl Fn(&str) -> bool) -> Self {
+    /// `session_confirmed`（本次会话里用户勾选时已当场确认过的 L3 id）里的规则
+    /// 也直接算已允许 —— 点「清理」时不再对同一轮里问过一次的 L3 重复弹窗。
+    pub fn build(
+        state: &AppState,
+        is_remembered: impl Fn(&str) -> bool,
+        session_confirmed: &std::collections::HashSet<String>,
+    ) -> Self {
         let mut l3 = Vec::new();
         let mut safe = Vec::new();
         let mut l3_allowed = Vec::new();
         for r in &state.rules {
-            if !r.checked.is_checked() || r.size_bytes == 0 {
+            // 0.09：只看勾选，不看 `size_bytes`（尺寸仅用于显示）。扫描未回填
+            // 尺寸的勾选项也必须进确认流程，否则弹窗队列为空、什么都不问。
+            if !r.checked.is_checked() {
                 continue;
             }
             if r.level == Level::L3 {
-                if is_remembered(&r.id) {
-                    // 记忆命中：视为已允许，不再弹窗。
+                if is_remembered(&r.id) || session_confirmed.contains(&r.id) {
+                    // 记忆命中 / 本会话已确认：视为已允许，不再弹窗。
                     l3_allowed.push(r.id.clone());
                 } else {
                     l3.push(r.id.clone());
@@ -93,10 +101,24 @@ impl ConfirmFlow {
         }
     }
 
+    /// 勾选那一刻的单条确认队列：只有一条 L3（`id`），问完即 `Ready`。
+    ///
+    /// 与 [`Self::build`] 的区别：不读状态、不分组，专供列表里「勾上一条 L3」
+    /// 当场弹窗的路径（[`crate::app_view::AppView`] 的 `toggle_row`）。
+    pub fn for_single_l3(id: &str) -> Self {
+        Self {
+            l3: vec![id.to_string()],
+            safe: Vec::new(),
+            cursor: 0,
+            l3_allowed: Vec::new(),
+        }
+    }
+
     /// 构造后即用的便捷入口（内部从磁盘读记忆）。
     pub fn build_with_memory(state: &AppState) -> Self {
         let mem = crate::confirm_memory::load();
-        Self::build(state, |id| mem.is_remembered(id))
+        let none = std::collections::HashSet::new();
+        Self::build(state, |id| mem.is_remembered(id), &none)
     }
 
     /// 当前待问的 L3 规则 id（`cursor` 位置），问完返回 `None`。

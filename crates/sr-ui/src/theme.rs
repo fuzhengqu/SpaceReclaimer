@@ -227,6 +227,28 @@ impl Theme {
         }
     }
 
+    /// 整行底色（Dism++ 风格，0.09 起）：**只有 L3 给饱和红底 + 白字**，
+    /// L0/L1/L2 一律 `None`（保持素净，连原来的绿/琥珀色带也去掉）。
+    ///
+    /// 返回 `Some(bg)` 时该行应整行铺这个底、文字/勾选框/图标换成
+    /// [`Self::row_tint_fg`]（白字），形成「整条都是强调色」的高风险视觉。
+    pub fn row_tint(&self, level: Level) -> Option<Hsla> {
+        match level {
+            Level::L0 | Level::L1 | Level::L2 => None,
+            Level::L3 => Some(self.status_danger()),
+        }
+    }
+
+    /// 整行强调色底上的前景色（白字）。
+    pub fn row_tint_fg(&self) -> Hsla {
+        rgb(0xFFFFFF).into()
+    }
+
+    /// 整行强调色底上的弱化前景（白字降透明，用于路径/占用等次要文字）。
+    pub fn row_tint_fg_muted(&self) -> Hsla {
+        gpui::hsla(0.0, 0.0, 1.0, 0.82)
+    }
+
     /// 半透明黑，用于遮罩等派生色。
     pub fn overlay(&self, alpha: f32) -> Hsla {
         gpui::hsla(0.0, 0.0, 0.0, alpha)

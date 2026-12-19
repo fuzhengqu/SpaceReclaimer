@@ -219,12 +219,14 @@ pub enum CleanGate {
 
 /// 清理判定：勾选集合 → 要清的规则 id。
 ///
-/// 只取「勾选且 `size_bytes > 0`」的规则：`size_bytes == 0` 的规则扫描后就是
-/// 空的，传进去只会白跑一遍枚举。
+/// **0.09 起只看勾选**：`size_bytes` 仅用于显示，不再参与准入判定。曾经的
+/// `size_bytes > 0` 双重门槛会把扫描未回填尺寸（每行 0 B）的整批勾选项误判成
+/// 「无可清理」，导致确认弹窗永不出现（用户实测问题 1/3 的真正根因）。用户已
+/// 明确「勾选即算待清理」——勾了就该进确认流程，尺寸显示是另一回事。
 pub fn clean_gate(rules: &[RuleRow]) -> CleanGate {
     let mut ids = Vec::new();
     for r in rules {
-        if r.checked.is_checked() && r.size_bytes > 0 {
+        if r.checked.is_checked() {
             ids.push(r.id.clone());
         }
     }

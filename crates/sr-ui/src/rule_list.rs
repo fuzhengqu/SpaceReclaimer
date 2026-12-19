@@ -21,8 +21,8 @@ use crate::types::AppState;
 use crate::app_view::AppView;
 use crate::theme::{LIST_MIN_W, Theme};
 use crate::widgets::{
-    BOX_SIZE, ICON_SIZE, SCROLLBAR_GUTTER, ScrollControl, numeric_cell, risk_badge, row_icon,
-    text_tooltip, tri_checkbox, v_scrollbar,
+    BOX_SIZE, ICON_SIZE, SCROLLBAR_GUTTER, ScrollControl, numeric_cell, risk_badge_tinted,
+    row_icon_tinted, text_tooltip, tri_checkbox_tinted, v_scrollbar,
 };
 
 /// 大小列宽（右对齐）。
@@ -34,6 +34,7 @@ pub fn rule_list(
     state: &AppState,
     theme: &Theme,
     scroll: &ScrollControl,
+    remembered_auto: &std::collections::HashSet<String>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -84,7 +85,7 @@ pub fn rule_list(
         );
     } else {
         for &idx in visible.iter() {
-            body = body.child(row(state, theme, idx, cx));
+            body = body.child(row(state, theme, idx, remembered_auto, cx));
         }
     }
 
@@ -121,18 +122,40 @@ fn row(
     state: &AppState,
     theme: &Theme,
     idx: usize,
+    remembered_auto: &std::collections::HashSet<String>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let r = &state.rules[idx];
     let focused = state.focused == Some(idx);
     let row_h = theme.line_height + theme.row_pad_y * 2.0;
-    let bg = if focused { theme.row_selected } else { theme.row_bg };
-    let fg = theme.text;
+    // 整行强调底色（Dism++ 风格）：**只有 L3** 给饱和红底 + 白字，
+    // L0/L1/L2 一律走素净的 `row_bg`（连原来的 3px 绿/琥珀色带也去掉）。
+    let tint = theme.row_tint(r.level);
+    let bg = match tint {
+        Some(c) => c,
+        None if focused => theme.row_selected,
+        None => theme.row_bg,
+    };
+    let fg = match tint {
+        Some(_) => theme.row_tint_fg(),
+        None => theme.text,
+    };
+    let muted_fg = match tint {
+        Some(_) => theme.row_tint_fg_muted(),
+        None => theme.text_muted,
+    };
+    let faint_fg = match tint {
+        Some(_) => theme.row_tint_fg_muted(),
+        None => theme.text_faint,
+    };
     let title = r.title.clone();
     let checked = r.checked;
     let risky = r.risky;
     let size_label = r.size_label();
     let count_label = format!("{}", r.item_count);
+    // 命中持久记忆的 L3：扫描后自动勾上，用一个小标注提示「这是按记忆选的」。
+    let remembered_auto = tint.is_some() && checked.is_checked() && remembered_auto.contains(&r.id);
+    let auto_tag = t(state.lang, "list.remembered_auto");
 
     div()
         .id(("rule-row", idx))
@@ -147,7 +170,10 @@ fn row(
                 .my(px(theme.row_gap * 0.5))
                 .rounded(px(theme.radius))
                 .border_1()
-                .border_color(theme.border_weak)
+                .border_color(match tint {
+                    Some(c) => c,
+                    None => theme.border_weak,
+                })
         })
         .when(theme.row_gap == 0.0, |d| {
             d.border_b_1().border_color(theme.border_weak)
@@ -158,22 +184,12 @@ fn row(
         .bg(bg)
         .text_color(fg)
         .cursor_pointer()
-        .hover(move |s| s.bg(theme.row_hover))
-        .on_click(cx.listener(move |this, _, _, cx| this.focus_row(idx, cx)))
-        // 左侧语义色带（Dism++ 风格）：按风险等级给绿/琥珀/红，
-        // 用负外边距贴到卡片左缘，L0 无色带（减噪）。
-        .when_some(theme.row_band(r.level), |d, color| {
-            d.child(
-                div()
-                    .flex_none()
-                    .w(px(theme.band_w))
-                    .h(px(row_h))
-                    .ml(px(-theme.row_pad_x))
-                    .mr(px(-4.0))
-                    .rounded_l(px(theme.radius))
-                    .bg(color),
-            )
+        // 红底行悬停保持红底（略亮一点），避免悬停把强调色洗掉。
+        .hover(move |s| match tint {
+            Some(c) => s.bg(c.opacity(0.88)),
+            None => s.bg(theme.row_hover),
         })
+        .on_click(cx.listener(move |this, _, _, cx| this.focus_row(idx, cx)))
         // 勾选框（点它 = 切换勾选，不改变详情焦点）
         .child(
             div()
@@ -183,13 +199,13 @@ fn row(
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.toggle_row(idx, cx);
                 }))
-                .child(tri_checkbox(checked, theme)),
+                .child(tri_checkbox_tinted(checked, theme, tint.map(|_| fg))),
         )
         // 行前图标：程序图标占位 / 分类线条图标
-        .child(row_icon(&r.icon, r.category, theme))
+        .child(row_icon_tinted(&r.icon, r.category, theme, tint.map(|_| fg)))
         // 风险标记位（占位保证列对齐）
         .child(if risky {
-            risk_badge(theme).into_any_element()
+            risk_badge_tinted(theme, tint.map(|_| fg)).into_any_element()
         } else {
             div().flex_none().w(px(14.0)).into_any_element()
         })
@@ -215,10 +231,23 @@ fn row(
                         .text_color(fg)
                         .tooltip(text_tooltip(title.clone(), theme))
                         .child(SharedString::from(title)),
-                ),
+                )
+                .when(remembered_auto, |d| {
+                    d.child(
+                        div()
+                            .flex_none()
+                            .rounded_full()
+                            .px(px(6.0))
+                            .py(px(1.0))
+                            .bg(gpui::hsla(0.0, 0.0, 1.0, 0.22))
+                            .text_color(fg)
+                            .text_size(px(theme.font_size - 2.0))
+                            .child(SharedString::from(auto_tag)),
+                    )
+                }),
         )
         // 大小：右对齐
-        .child(numeric_cell(size_label, SIZE_COL_W, theme, theme.text_muted))
+        .child(numeric_cell(size_label, SIZE_COL_W, theme, muted_fg))
         // 文件数：右对齐
-        .child(numeric_cell(count_label, COUNT_COL_W, theme, theme.text_faint))
+        .child(numeric_cell(count_label, COUNT_COL_W, theme, faint_fg))
 }

@@ -15,6 +15,7 @@
 - [x] ⑥ 规则内嵌 · 清理接线 · 清单/图标 · 单 exe 绿色发布
 - [x] ⑦ 0.07：L3 行内二次勾选确认 · 移除安装源依赖项 14 条 · 国内 AI 应用与编码 Agent 宿主缓存支持（frag-07）
 - [x] ⑧ 0.08：Dism++ 风格视觉（配色层次 + 强调色阶 + 行语义色带）· 逐条确认弹窗 + 安全项汇总 · 「不再询问此规则」本地记忆
+- [x] ⑨ 0.09：实测反馈三修复（拆 `size_bytes==0` 双重入口拦截 · 整行强调色 · 勾选 L3 即弹确认）
 
 ### 当前实现要点
 
@@ -24,6 +25,24 @@
 - **清理接线**：`data::clean_gate` 单道门（勾选且非空 → `Proceed`）→
   `clean_ids_with_progress`（`std::thread::scope` + 原子取号，每线程独立 `Session`，
   DOP 与扫描同源）→ `apply_clean_outcome` 只扣减真正回收掉的量。
+- **0.09 · 实测反馈三修复**（0.08 真机反馈）：
+  1. **弹窗不出现**——真凶是 `size_bytes == 0` 的双重入口拦截：`clean_gate`
+     只认 `size_bytes > 0`，行尺寸全为 0 时直接显示「无可清理」并返回，永不建
+     `ConfirmFlow`；且 `ConfirmFlow::build` 也对 `size_bytes == 0` 做 `continue`，
+     队列空 → `next_step()` 返回 `Nothing` → 渲染为空 `div`。**两处门槛全拆**：
+     `clean_gate` 与 `ConfirmFlow::build` 改为**只看勾选**，`size_bytes` 仅用于显示。
+  2. **整行强调色**——原来 `row_band` 只画 3px 左竖线，行底仍浅色。现 `rule_list::row`
+     整行 `theme.row_tint(level)` 底色：**只有 L3** 给饱和红底 + 白字（悬停保持红底），
+     L0/L1/L2 全素（连 3px 色带一并去掉）。勾选框 / 图标 / 风险标记 / 次要文字均有
+     `_tinted` 变体跟随前景色。
+  3. **勾选 L3 即弹确认**——`toggle_row` 拦截：勾上未确认的 L3 时**先不置 `Checked`**，
+     挂起 `pending_check` 并弹单条确认窗（`ConfirmFlow::for_single_l3`）；点「允许清理」
+     才真勾上并记入 `session_confirmed`，点「跳过」保持未勾选。点「清理」不再对同一轮里
+     已当场确认过的 L3 重复弹窗（`ConfirmFlow::build` 读 `session_confirmed`）。
+- **0.09 · 记忆语义**：记忆 = 「记住 → 扫描完成后自动勾上」——`finish_phase` 调
+  `autocheck_remembered_l3`，对命中 `confirm_remember.json` 的 L3 行自动置 `Checked`，
+  但仍照常显示整行红底 + 「已按记忆自动选中」小标注（`AppView::remembered_auto`），
+  用户可手动取消（安全阀：手动碰过即移除标注）。
 - **0.08 · 逐条确认弹窗**：顶栏「清理」不再直接动手，而是先建 `ConfirmFlow`
   （`confirm_dialog.rs`）。危险项（L3）**每条一个模态弹窗**（位置 `x/y`），
   安全项（L0/L1/L2）合并成一个汇总确认框；每个 L3 弹窗带「以后不再询问此规则」勾选，
@@ -38,7 +57,7 @@
   清理按钮用 `accent_hover`/`accent_active` 三态。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.8.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.9.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **WinUI 风格自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
   `widgets::v_scrollbar` + `ScrollControl` 用 `canvas` 在滚动区右侧叠加短胶囊滑块
   （`ScrollHandle` + `.track_scroll`），三态显示：默认隐藏 → 指针进入滚动区显示 3px
@@ -54,8 +73,9 @@
   清单只由本仓库提供一份（避免 RT_MANIFEST 重复）。
 - **无头清理测试**：`crates/sr-ui/tests/clean_wiring.rs` 用假 `Recycler` 覆盖
   门禁 / 未知 id / 只扣真实回收量 4 个用例；
-  `crates/sr-ui/tests/confirm_flow.rs` 11 个用例覆盖 L3 跳过不入清单 / 允许才入 /
-  记忆命中直放 / 安全项汇总 / 记忆 JSON 往返 / 坏 JSON 降级 / 转义往返。
+  `crates/sr-ui/tests/confirm_flow.rs` 12 个用例覆盖 L3 跳过不入清单 / 允许才入 /
+  记忆命中直放 / 本会话已确认不重复问 / 0 B 已勾选仍弹窗 / 安全项汇总 / 记忆 JSON 往返 /
+  坏 JSON 降级 / 转义往返。
 
 ## 规则集
 

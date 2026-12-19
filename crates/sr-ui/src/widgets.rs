@@ -28,33 +28,57 @@ pub const ICON_SIZE: f32 = 16.0;
 /// - `Indeterminate`：方框内一条横杠
 /// - `Checked`：实心方框 + 对勾（用两条斜线近似）
 pub fn tri_checkbox(state: TriState, theme: &Theme) -> impl IntoElement {
+    tri_checkbox_tinted(state, theme, None)
+}
+
+/// 带整行强调底色的勾选框（L3 红底行用）。
+///
+/// `on_tint = Some(fg)` 时：未勾选框改用白描边（在红底上可见），已勾选的实心
+/// 方块改用白底 + 红勾（在红底上形成反差）。`None` 时与 [`tri_checkbox`] 一致。
+pub fn tri_checkbox_tinted(state: TriState, theme: &Theme, on_tint: Option<gpui::Hsla>) -> impl IntoElement {
     let size = px(BOX_SIZE);
     let radius = px((theme.radius * 0.5).clamp(1.0, 4.0));
     let fill_accent = state.is_checked();
-    let bg = if fill_accent {
-        theme.accent
-    } else {
-        theme.row_bg
+    let (bg, border) = match on_tint {
+        Some(fg) => {
+            if fill_accent {
+                (fg, fg)
+            } else {
+                (gpui::hsla(0.0, 0.0, 1.0, 0.18), fg)
+            }
+        }
+        None => {
+            if fill_accent {
+                (theme.accent, theme.accent)
+            } else {
+                (theme.row_bg, theme.text_faint)
+            }
+        }
     };
-    let border = if fill_accent {
-        theme.accent
-    } else {
-        theme.text_faint
-    };
-
+    // 勾/横杠的颜色随底色切换（见下）。
     let marker: gpui::AnyElement = match state {
         TriState::Unchecked => div().into_any_element(),
-        TriState::Indeterminate => div()
-            .absolute()
-            .left(px(3.0))
-            .top(px(BOX_SIZE / 2.0 - 1.0))
-            .w(px(BOX_SIZE - 6.0))
-            .h(px(2.0))
-            .rounded_full()
-            .bg(theme.accent)
-            .into_any_element(),
-        // 实心底上画一个白色对勾（短撇 + 长捺），与 Indeterminate 的横杠区分开。
-        TriState::Checked => check_mark(theme.row_bg).into_any_element(),
+        TriState::Indeterminate => {
+            let bar = on_tint.unwrap_or(theme.accent);
+            div()
+                .absolute()
+                .left(px(3.0))
+                .top(px(BOX_SIZE / 2.0 - 1.0))
+                .w(px(BOX_SIZE - 6.0))
+                .h(px(2.0))
+                .rounded_full()
+                .bg(bar)
+                .into_any_element()
+        }
+        // 实心底上画一个对勾（短撇 + 长捺），与 Indeterminate 的横杠区分开。
+        TriState::Checked => {
+            // 红底行：白方块上的勾用红，反差清晰；普通行：强调色方块上的白勾。
+            let check_color = match on_tint {
+                Some(_) => theme.status_danger(),
+                None => theme.row_bg,
+            };
+            check_mark(check_color).into_any_element()
+        }
     };
 
     div()
@@ -106,6 +130,16 @@ pub fn risk_badge(theme: &Theme) -> impl IntoElement {
         .w(px(14.0))
         .text_center()
         .text_color(theme.warn)
+        .child("!")
+}
+
+/// 行尾风险标记（可指定底色上的前景色）。`color = None` 时同 [`risk_badge`]。
+pub fn risk_badge_tinted(theme: &Theme, color: Option<gpui::Hsla>) -> impl IntoElement {
+    div()
+        .flex_none()
+        .w(px(14.0))
+        .text_center()
+        .text_color(color.unwrap_or(theme.warn))
         .child("!")
 }
 
@@ -164,7 +198,16 @@ const ICON_UNIT: f32 = 16.0;
 /// - 旧版本备份：带盖子的归档箱
 /// - 临时文件：时钟
 pub fn category_icon(cat: Category, theme: &Theme, size: f32) -> impl IntoElement {
-    let color = theme.category_color(cat);
+    category_icon_tinted(cat, theme, size, theme.category_color(cat))
+}
+
+/// 分类线条图标（可指定颜色）：L3 红底行用白色前景时走这里。
+pub fn category_icon_tinted(
+    cat: Category,
+    _theme: &Theme,
+    size: f32,
+    color: gpui::Hsla,
+) -> impl IntoElement {
     icon_canvas(color, size, move |b, origin, s| {
         let pt = |x: f32, y: f32| point(origin.x + px(x * s), origin.y + px(y * s));
         match cat {
@@ -275,9 +318,26 @@ pub fn all_icon(theme: &Theme, size: f32) -> impl IntoElement {
 /// 有程序图标引用时先画**占位**（分类色圆角方底 + 程序首字母）；真正从
 /// exe 提取 16×16 位图是 `sr-core` 的事。没有程序图标时回落到分类线条图标。
 pub fn row_icon(icon: &Option<IconRef>, cat: Category, theme: &Theme) -> impl IntoElement {
+    row_icon_tinted(icon, cat, theme, None)
+}
+
+/// 列表行前图标（可指定整行强调底色上的前景色）。
+///
+/// `on_tint = Some(fg)` 时（L3 红底行），程序图标占位底改用半透明白、
+/// 首字母与线条图标改用 `fg`（白），在红底上保持可读。`None` 时同 [`row_icon`]。
+pub fn row_icon_tinted(
+    icon: &Option<IconRef>,
+    cat: Category,
+    theme: &Theme,
+    on_tint: Option<gpui::Hsla>,
+) -> impl IntoElement {
     match icon {
         Some(IconRef::AppIcon { exe_hint }) => {
-            let color = theme.category_color(cat);
+            let color = on_tint.unwrap_or_else(|| theme.category_color(cat));
+            let plate = match on_tint {
+                Some(_) => gpui::hsla(0.0, 0.0, 1.0, 0.22),
+                None => theme.category_color(cat).opacity(0.16),
+            };
             let initial = exe_hint
                 .chars()
                 .next()
@@ -287,7 +347,7 @@ pub fn row_icon(icon: &Option<IconRef>, cat: Category, theme: &Theme) -> impl In
                 .flex_none()
                 .size(px(ICON_SIZE))
                 .rounded(px(4.0))
-                .bg(color.opacity(0.16))
+                .bg(plate)
                 .flex()
                 .items_center()
                 .justify_center()
@@ -299,7 +359,10 @@ pub fn row_icon(icon: &Option<IconRef>, cat: Category, theme: &Theme) -> impl In
                 )
                 .into_any_element()
         }
-        None => category_icon(cat, theme, ICON_SIZE).into_any_element(),
+        None => match on_tint {
+            Some(fg) => category_icon_tinted(cat, theme, ICON_SIZE, fg).into_any_element(),
+            None => category_icon(cat, theme, ICON_SIZE).into_any_element(),
+        },
     }
 }
 

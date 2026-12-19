@@ -21,6 +21,26 @@ fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, level: Level) {
     row.level = level;
 }
 
+/// 干净起点：`initial_state` 会按规则元数据预勾一批安全项，这里清空全部勾选，
+/// 让每个用例只面对自己 arm 的行。
+fn fresh() -> sr_ui::AppState {
+    let mut s = initial_state();
+    uncheck_all(&mut s);
+    s
+}
+
+/// 把全部勾选清掉。
+fn uncheck_all(state: &mut sr_ui::AppState) {
+    for r in state.rules.iter_mut() {
+        r.checked = TriState::Unchecked;
+    }
+}
+
+/// 空的「本次会话已确认」集合：多数用例不关心会话去重，统一用它。
+fn no_session() -> std::collections::HashSet<String> {
+    std::collections::HashSet::new()
+}
+
 /// 找一条真实规则（按 level 有没有都行），返回它的 id 与下标。
 fn pick(state: &sr_ui::AppState, level: Level, nth: usize) -> (usize, String) {
     let mut seen = 0;
@@ -37,12 +57,12 @@ fn pick(state: &sr_ui::AppState, level: Level, nth: usize) -> (usize, String) {
 
 #[test]
 fn l3_must_be_allowed_before_it_reaches_clean() {
-    let mut state = initial_state();
+    let mut state = fresh();
     let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
     arm(&mut state, l3_idx, 4096, Level::L3);
 
     // 构造后第一步就是问这条 L3。
-    let mut flow = ConfirmFlow::build(&state, |_| false);
+    let mut flow = ConfirmFlow::build(&state, |_| false, &no_session());
     match flow.next_step() {
         ConfirmStep::AskL3 { index, total } => {
             assert_eq!((index, total), (1, 1), "唯一的 L3 应是「第 1 / 1 项」");
@@ -65,7 +85,7 @@ fn l3_must_be_allowed_before_it_reaches_clean() {
 
 #[test]
 fn l3_allowed_enters_clean_but_skipped_does_not() {
-    let mut state = initial_state();
+    let mut state = fresh();
     let (a_idx, a_id) = pick(&state, Level::L3, 0);
     let (b_idx, b_id) = pick(&state, Level::L3, 1);
     // 让 b 在列表里排在 a 后面（跟随列表顺序）。
@@ -77,7 +97,7 @@ fn l3_allowed_enters_clean_but_skipped_does_not() {
     arm(&mut state, first.0, 100, Level::L3);
     arm(&mut state, second.0, 200, Level::L3);
 
-    let mut flow = ConfirmFlow::build(&state, |_| false);
+    let mut flow = ConfirmFlow::build(&state, |_| false, &no_session());
     assert_eq!(flow.l3_total(), 2);
     // 第一条允许，第二条跳过。
     assert_eq!(flow.current_l3(), Some(first.1.as_str()));
@@ -94,13 +114,13 @@ fn l3_allowed_enters_clean_but_skipped_does_not() {
 
 #[test]
 fn safe_rows_go_through_one_summary_not_per_row() {
-    let mut state = initial_state();
+    let mut state = fresh();
     let (s1, _) = pick(&state, Level::L1, 0);
     let (s2, _) = pick(&state, Level::L2, 0);
     arm(&mut state, s1, 512, Level::L1);
     arm(&mut state, s2, 256, Level::L2);
 
-    let flow = ConfirmFlow::build(&state, |_| false);
+    let flow = ConfirmFlow::build(&state, |_| false, &no_session());
     // 没有 L3 → 直接给一个汇总确认（两条安全项），不是逐条。
     match flow.next_step() {
         ConfirmStep::AskSafe { count } => assert_eq!(count, 2),
@@ -112,31 +132,61 @@ fn safe_rows_go_through_one_summary_not_per_row() {
 
 #[test]
 fn no_selection_is_nothing() {
-    let state = initial_state(); // 全未勾选
-    let flow = ConfirmFlow::build(&state, |_| false);
+    let state = fresh(); // 全未勾选
+    let flow = ConfirmFlow::build(&state, |_| false, &no_session());
     assert_eq!(flow.next_step(), ConfirmStep::Nothing);
 }
 
 #[test]
-fn empty_rows_are_ignored_even_if_checked() {
-    let mut state = initial_state();
-    // 勾选但零大小 → 不参与（白跑一遍枚举没意义）。
-    let row = &mut state.rules[0];
+fn checked_rows_count_even_with_zero_size() {
+    let mut state = fresh();
+    // 0.09 起：只认勾选状态，`size_bytes` 只用于显示 —— 勾上即算待清理，
+    // 不再因「0 B」被静默跳过（这正是 0.08 实测「没弹窗」的真凶）。
+    let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
+    let row = &mut state.rules[l3_idx];
     row.checked = TriState::Checked;
     row.size_bytes = 0;
     row.item_count = 0;
-    let flow = ConfirmFlow::build(&state, |_| false);
-    assert_eq!(flow.next_step(), ConfirmStep::Nothing);
+    row.level = Level::L3;
+
+    let mut flow = ConfirmFlow::build(&state, |_| false, &no_session());
+    match flow.next_step() {
+        ConfirmStep::AskL3 { index, total } => assert_eq!((index, total), (1, 1)),
+        other => panic!("0 B 的已勾选 L3 仍应弹窗，实际 {other:?}"),
+    }
+    flow.advance(true);
+    let ConfirmStep::Ready { allowed } = flow.next_step() else {
+        panic!("允许后应就绪");
+    };
+    assert!(allowed.contains(&l3_id), "0 B 的已勾选 L3 允许后应进清理");
+}
+
+#[test]
+fn session_confirmed_l3_is_not_asked_again() {
+    let mut state = fresh();
+    let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
+    arm(&mut state, l3_idx, 4096, Level::L3);
+
+    // 这条 L3 在「勾选那一刻」已经确认过 → 清理前不再重复问。
+    let mut session = std::collections::HashSet::new();
+    session.insert(l3_id.clone());
+    let flow = ConfirmFlow::build(&state, |_| false, &session);
+    assert_eq!(flow.l3_total(), 0, "本会话已确认的 L3 不再进队列");
+    let step = flow.next_step();
+    let ConfirmStep::Ready { allowed } = step else {
+        panic!("本会话已确认且无安全项时应直接就绪，实际 {step:?}");
+    };
+    assert!(allowed.contains(&l3_id), "本会话已确认的 L3 应算允许");
 }
 
 #[test]
 fn remembered_l3_is_skipped_and_counts_as_allowed() {
-    let mut state = initial_state();
+    let mut state = fresh();
     let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
     arm(&mut state, l3_idx, 4096, Level::L3);
 
     // 记忆里已有这条 → 不再逐条问，直接算允许。
-    let flow = ConfirmFlow::build(&state, |id| id == l3_id);
+    let flow = ConfirmFlow::build(&state, |id| id == l3_id, &no_session());
     assert_eq!(flow.remembered_skipped(), 1, "记忆命中数应被统计");
     assert_eq!(flow.l3_total(), 0, "记忆命中的 L3 不再进队列");
     let step = flow.next_step();
@@ -148,7 +198,7 @@ fn remembered_l3_is_skipped_and_counts_as_allowed() {
 
 #[test]
 fn skip_and_allow_all_only_touch_the_queue() {
-    let mut state = initial_state();
+    let mut state = fresh();
     let (a_idx, _) = pick(&state, Level::L3, 0);
     let (b_idx, _) = pick(&state, Level::L3, 1);
     let (c_idx, _) = pick(&state, Level::L3, 2);
@@ -157,7 +207,7 @@ fn skip_and_allow_all_only_touch_the_queue() {
     arm(&mut state, c_idx, 30, Level::L3);
 
     // 「全部允许」→ 三条都进允许清单。
-    let mut allow = ConfirmFlow::build(&state, |_| false);
+    let mut allow = ConfirmFlow::build(&state, |_| false, &no_session());
     allow.allow_all_l3();
     let ConfirmStep::Ready { allowed } = allow.next_step() else {
         panic!("全部允许后应就绪");
@@ -165,7 +215,7 @@ fn skip_and_allow_all_only_touch_the_queue() {
     assert_eq!(allowed.len(), 3);
 
     // 「全部跳过」→ 一条都别想进。
-    let mut skip = ConfirmFlow::build(&state, |_| false);
+    let mut skip = ConfirmFlow::build(&state, |_| false, &no_session());
     skip.skip_all_l3();
     let ConfirmStep::Ready { allowed } = skip.next_step() else {
         panic!("全部跳过后应就绪（无安全项）");

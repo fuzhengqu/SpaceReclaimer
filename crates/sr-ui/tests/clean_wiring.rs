@@ -67,19 +67,30 @@ fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, items: u32, level: L
     row.level = level;
 }
 
+/// 把全部勾选清掉，得到「什么都没勾」的干净起点。
+fn uncheck_all(state: &mut sr_ui::AppState) {
+    for r in state.rules.iter_mut() {
+        r.checked = TriState::Unchecked;
+    }
+}
+
 #[test]
 fn gate_nothing_when_nothing_checked() {
-    let state = initial_state();
-    // 刚启动：167 条规则、全 0、全未勾选。
+    let mut state = initial_state();
+    // `initial_state` 会按规则元数据预勾选一批**安全**项（默认选中），所以先把
+    // 勾选全清，才是真正的「什么都没勾」。
+    uncheck_all(&mut state);
     assert_eq!(clean_gate(&state.rules), CleanGate::Nothing);
 }
 
 #[test]
-fn gate_ignores_unchecked_and_empty_rows() {
+fn gate_counts_checked_rows_regardless_of_size() {
     let mut state = initial_state();
+    uncheck_all(&mut state);
     // 第 0 条：勾选且有内容 → 应被清。
     arm(&mut state, 0, 1024, 3, Level::L1);
-    // 第 1 条：勾选但为空（扫描后没东西）→ 不参与，白跑一遍枚举没意义。
+    // 第 1 条：勾选但零大小（0.09 起：勾上即算待清理，`size_bytes` 只用于显示）
+    // → 同样应被清。
     state.rules[1].checked = TriState::Checked;
     state.rules[1].size_bytes = 0;
     state.rules[1].item_count = 0;
@@ -91,7 +102,11 @@ fn gate_ignores_unchecked_and_empty_rows() {
     let CleanGate::Proceed { ids } = clean_gate(&state.rules) else {
         panic!("应直接进入清理");
     };
-    assert_eq!(ids, vec![state.rules[0].id.clone()], "只应包含勾选且非空的那一条");
+    assert_eq!(
+        ids,
+        vec![state.rules[0].id.clone(), state.rules[1].id.clone()],
+        "勾选的两条都应收录（0 B 的勾选项不再被跳过）"
+    );
 }
 
 #[test]
@@ -100,6 +115,7 @@ fn gate_still_proceeds_with_l3_selected() {
     // 不再由 `clean_gate` 拦。勾到 L3 时 `clean_gate` 照常返回 Proceed；
     // 「L3 未确认绝不清理」这条不变量现在由 `tests/confirm_flow.rs` 保证。
     let mut state = initial_state();
+    uncheck_all(&mut state);
     let l3_idx = state
         .rules
         .iter()
