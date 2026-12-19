@@ -311,3 +311,112 @@ fn escapes_survive_a_round_trip() {
     let back = parse(&serialize(&mem));
     assert_eq!(back, mem);
 }
+
+// ─────────────────── 0.1：勾选状态持久化（id → bool） ───────────────────
+
+/// 新格式 `{"checked":{...}}` 能存 `true` 与 `false` 两种状态，往返一致。
+#[test]
+fn checked_state_round_trips_true_and_false() {
+    let mut mem = ConfirmMemory::new();
+    mem.set_checked("rule-on", true);
+    mem.set_checked("rule-off", false);
+    assert_eq!(mem.is_checked("rule-on"), Some(true));
+    assert_eq!(mem.is_checked("rule-off"), Some(false));
+    assert_eq!(mem.is_checked("rule-none"), None);
+
+    let back = parse(&serialize(&mem));
+    assert_eq!(back, mem, "勾选状态往返应一致");
+    assert_eq!(back.is_checked("rule-on"), Some(true));
+    assert_eq!(back.is_checked("rule-off"), Some(false));
+}
+
+/// `is_remembered` 只认 `Some(true)` —— 明确取消勾（`false`）与无记录都算「没记住」。
+#[test]
+fn is_remembered_only_for_checked_true() {
+    let mut mem = ConfirmMemory::new();
+    mem.set_checked("y", true);
+    mem.set_checked("n", false);
+    assert!(mem.is_remembered("y"));
+    assert!(!mem.is_remembered("n"), "取消勾过的项不应算作已记住");
+    assert!(!mem.is_remembered("missing"));
+}
+
+/// 旧格式（0.09 及更早的 `{"remembered":["a","b"]}`）升级后一律视为**已勾选**，
+/// 避免升级到 0.1 后把用户先前的确认丢掉。
+#[test]
+fn legacy_remembered_array_migrates_to_checked_true() {
+    let old = "{\n  \"remembered\": [\n    \"rule-a\",\n    \"rule-b\"\n  ]\n}\n";
+    let mem = parse(old);
+    assert_eq!(mem.is_checked("rule-a"), Some(true));
+    assert_eq!(mem.is_checked("rule-b"), Some(true));
+    assert!(mem.is_remembered("rule-a"));
+    // 迁移后按新格式再写一遍，仍是已勾选。
+    let back = parse(&serialize(&mem));
+    assert_eq!(back.is_checked("rule-a"), Some(true));
+    assert_eq!(back.len(), 2);
+}
+
+/// 新格式优先于旧格式：文件里同时存在两个键时认 `checked`。
+#[test]
+fn checked_object_wins_over_remembered_array() {
+    let text = "{\"checked\":{\"a\":false},\"remembered\":[\"a\",\"b\"]}";
+    let mem = parse(text);
+    assert_eq!(mem.is_checked("a"), Some(false), "新格式应优先");
+    assert_eq!(mem.is_checked("b"), None, "旧键不应再被读取");
+}
+
+// ─────────────────── 0.1：勾选那一刻的逐条确认队列 ───────────────────
+
+/// 勾选那一刻的确认队列（勾单条 / 勾整个分类都走它）：按给定顺序逐条问，
+/// **未经确认的 L3 绝不进允许清单**；全部问完即就绪。
+#[test]
+fn per_click_queue_asks_each_l3_in_order() {
+    let ids = vec!["l3-a".to_string(), "l3-b".to_string(), "l3-c".to_string()];
+    let mut flow = ConfirmFlow::for_l3_ids(&ids);
+
+    // 从头问起，不能一开始就把任何一条算作允许。
+    assert_eq!(flow.l3_total(), 3);
+    assert_eq!(flow.current_l3(), Some("l3-a"));
+    assert!(
+        flow.allowed_ids().is_empty(),
+        "还没确认任何一条，允许清单应为空"
+    );
+
+    // 逐条「确定」推进；每推进一条，该条才进入允许清单。
+    for (i, want) in ids.iter().enumerate() {
+        match flow.next_step() {
+            ConfirmStep::AskL3 { index, total } => {
+                assert_eq!((index, total), (i + 1, 3), "应问第 {} / 3 项", i + 1);
+            }
+            other => panic!("应继续逐条问，实际 {other:?}"),
+        }
+        assert_eq!(flow.current_l3(), Some(want.as_str()));
+        flow.advance();
+        assert!(
+            flow.allowed_ids().contains(want),
+            "确认过的 {want} 应进入允许清单"
+        );
+    }
+    let ConfirmStep::Ready { allowed } = flow.next_step() else {
+        panic!("三条都确认后应就绪");
+    };
+    assert_eq!(allowed, ids, "允许清单应等于确认顺序");
+}
+
+/// 中途「取消」（整轮停止）语义的纯逻辑证据：`ConfirmFlow` 本身不推进游标，
+/// 未确认的 L3 仍留在允许清单外 —— 调用方只需丢弃该 flow 即可。
+#[test]
+fn unconfirmed_l3_stays_out_when_queue_interrupted() {
+    let ids = vec!["l3-a".to_string(), "l3-b".to_string()];
+    let mut flow = ConfirmFlow::for_l3_ids(&ids);
+    // 只确认第一条就停。
+    flow.advance();
+    assert!(flow.allowed_ids().contains(&ids[0]));
+    assert!(
+        !flow.allowed_ids().contains(&ids[1]),
+        "中途停止时未确认的 L3 不得进入清理"
+    );
+    // 剩下一条仍在等确认（仍未就绪）。
+    assert_eq!(flow.current_l3(), Some("l3-b"));
+    assert!(matches!(flow.next_step(), ConfirmStep::AskL3 { .. }));
+}

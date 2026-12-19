@@ -141,19 +141,35 @@ impl Theme {
 
     // ─────────────────────── 语义色 ───────────────────────
 
-    /// 五个清理分类的语义色。
+    /// 各清理分类的语义色（0.1 起 13 个细分类）。
     pub fn category_color(&self, cat: Category) -> Hsla {
         match cat {
-            // 系统垃圾 —— 橙
-            Category::SystemJunk => rgb(0xE07B39).into(),
-            // 应用缓存 —— 蓝
-            Category::AppCache => rgb(0x2E7CD6).into(),
-            // 日志文件 —— 紫
-            Category::Logs => rgb(0x7A5EC9).into(),
+            // 过期文件 —— 橙
+            Category::Obsolete => rgb(0xE07B39).into(),
+            // 系统文件 —— 灰蓝
+            Category::System => rgb(0x5A6B7B).into(),
             // 旧版本备份 —— 青
-            Category::OldVersions => rgb(0x159B9B).into(),
-            // 临时文件 —— 绿
-            Category::Temp => rgb(0x3E9C5D).into(),
+            Category::OldVersionBackup => rgb(0x159B9B).into(),
+            // Win11 扩展 —— 靛
+            Category::Win11 => rgb(0x4A6FD4).into(),
+            // 驱动缓存 —— 钢蓝
+            Category::DriverCache => rgb(0x3E7FA8).into(),
+            // 社交聊天 —— 绿
+            Category::ChatOffice => rgb(0x3E9C5D).into(),
+            // AI Agent —— 紫
+            Category::AiAgent => rgb(0x7A5EC9).into(),
+            // 开发工具 —— 深青
+            Category::DevTools => rgb(0x2E8B8B).into(),
+            // 浏览器 —— 蓝
+            Category::Browser => rgb(0x2E7CD6).into(),
+            // 办公协作 —— 品蓝
+            Category::OfficeCollab => rgb(0x2D6BA6).into(),
+            // 影音下载 —— 玫红
+            Category::Media => rgb(0xC0508A).into(),
+            // 安全软件 —— 砖红
+            Category::Security => rgb(0xB85B3E).into(),
+            // 其他软件 —— 中性灰
+            Category::ThirdParty => rgb(0x8A8F98).into(),
         }
     }
 
@@ -227,29 +243,29 @@ impl Theme {
         }
     }
 
-    /// 整行底色（Dism++ 风格，0.09 起）：**只有 L3 给琥珀黄底 + 深字**，
-    /// L0/L1/L2 一律 `None`（保持素净，连原来的绿/琥珀色带也去掉）。
+    /// 整行底色（Dism++ 风格）：**只有 L3 给浅红底 + 深红字**，
+    /// L0/L1/L2 一律 `None`（保持素净）。
     ///
-    /// 0.09 修订：L3 原为饱和红底 + 白字，观感过重，改为「弱一级的黄色」
-    /// （琥珀底 `#C98A1E`），文字用深棕 [`Self::risky_fg`] 保证对比度。
-    /// 返回 `Some(bg)` 时该行应整行铺这个底、文字/勾选框/图标换成
-    /// [`Self::row_tint_fg`]，形成「整条都是强调色」的提醒视觉。
+    /// 0.1 修订：L3 由琥珀底改为**浅红底** [`Self::danger_tint`]（`#FBE4E2`），
+    /// 文字用深红 [`Self::danger_fg`] 保证对比度 —— 风险一律红系，与「强调色用蓝」
+    /// 的整体配色一致。返回 `Some(bg)` 时该行应整行铺这个底、文字/勾选框/图标换成
+    /// [`Self::row_tint_fg`]，形成「整条都是危险色」的提醒视觉。
     pub fn row_tint(&self, level: Level) -> Option<Hsla> {
         match level {
             Level::L0 | Level::L1 | Level::L2 => None,
-            Level::L3 => Some(self.status_risky()),
+            Level::L3 => Some(self.danger_tint()),
         }
     }
 
-    /// 整行强调色底上的前景色（深棕，琥珀底上对比度达标）。
+    /// 整行强调色底上的前景色（深红，浅红底上对比度达标）。
     pub fn row_tint_fg(&self) -> Hsla {
-        self.risky_fg()
+        self.danger_fg()
     }
 
-    /// 整行强调色底上的弱化前景（深棕降透明，用于路径/占用等次要文字）。
+    /// 整行强调色底上的弱化前景（深红降透明，用于路径/占用等次要文字）。
     pub fn row_tint_fg_muted(&self) -> Hsla {
-        // 深琥珀 `#8A5A10` 降透明：琥珀底上仍可辨，弱于主前景。
-        gpui::hsla(0.09, 0.79, 0.30, 0.78)
+        // 深红 `#9E2B26` 降透明：浅红底上仍可辨，弱于主前景。
+        gpui::hsla(0.003, 0.61, 0.39, 0.78)
     }
 
     /// 半透明黑，用于遮罩等派生色。

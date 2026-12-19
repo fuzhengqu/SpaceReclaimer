@@ -114,10 +114,25 @@ mod integration_tests {
     #[test]
     fn all_categories_are_known_and_bucketable() {
         let (doc, _) = load_directory(&workspace_rules_dir());
-        let known_buckets = ["system_junk", "app_cache", "logs", "old_versions", "temp"];
+        // 0.1 起 UI 契约解冻为 13 个真实大类（细分类 key）。
+        let known_keys = [
+            "obsolete",
+            "system",
+            "old_versions",
+            "win11",
+            "driver_cache",
+            "chat_office",
+            "ai_agent",
+            "dev_tools",
+            "browser",
+            "office_collab",
+            "media",
+            "security",
+            "third_party",
+        ];
         for it in &doc.items {
-            let b = it.category.ui_bucket();
-            assert!(known_buckets.contains(&b), "规则 {} 桶非法: {b}", it.id);
+            let k = it.category.ui_category_key();
+            assert!(known_keys.contains(&k), "规则 {} 分类 key 非法: {k}", it.id);
         }
     }
 

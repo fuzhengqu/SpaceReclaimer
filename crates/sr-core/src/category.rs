@@ -1,9 +1,9 @@
 //! 规则分类 —— 12 个用途分类词汇与顶层分类聚合。
 //!
-//! `rules/*.xml` 实际使用 **12 个** `Category` 值，而 UI 契约
-//! （`sr-ui::types::Category`）只有 5 个粗桶。`sr-core` 保留 **12 值原貌**，
-//! 通过 [`RuleCategory::ui_bucket`] 映射到 UI 的 5 桶 —— 引擎忠实于规则，
-//! `sr-ui` 只认粗桶。未来若要放大分类粒度，只需改 `ui_bucket`，不必动解析。
+//! `rules/*.xml` 实际使用 **12 个** `Category` 值。0.1 起 UI 契约
+//! （`sr-ui::types::Category`）已**解冻为 13 个真实大类**（12 个 + 应用组里的
+//! `Security` 归应用），由 [`RuleCategory::ui_category_key`] 一一对应投影。
+//! 粗桶映射 [`RuleCategory::ui_bucket`] 保留以兼容旧调用方，不再用于界面。
 
 /// 顶层分类：系统 / 应用。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,6 +79,9 @@ impl RuleCategory {
 
     /// 映射到 UI 契约（`sr-ui::types::Category`）的 5 个粗桶。
     ///
+    /// 0.1 起 UI 契约已解冻为 12 个真实大类，新代码请用 [`Self::ui_category_key`]；
+    /// 本方法保留以兼容旧调用方与测试。
+    ///
     /// 映射规则（保持 UI 契约稳定）：
     /// - `SystemJunk`  ← Obsolete / System / Win11 / DriverCache / Security
     /// - `AppCache`    ← Browser / ChatOffice / OfficeCollab / AiAgent / DevTools / Media
@@ -102,6 +105,27 @@ impl RuleCategory {
             | RuleCategory::AiAgent
             | RuleCategory::DevTools
             | RuleCategory::Media => "app_cache",
+        }
+    }
+
+    /// 映射到 UI 契约的**细分类 key**（0.1 起：12 个真实大类，一一对应）。
+    ///
+    /// 与 `sr-ui::types::Category::key()` 的稳定字符串完全一致。
+    pub fn ui_category_key(self) -> &'static str {
+        match self {
+            RuleCategory::Obsolete => "obsolete",
+            RuleCategory::System => "system",
+            RuleCategory::OldVersionBackup => "old_versions",
+            RuleCategory::Win11 => "win11",
+            RuleCategory::DriverCache => "driver_cache",
+            RuleCategory::ChatOffice => "chat_office",
+            RuleCategory::AiAgent => "ai_agent",
+            RuleCategory::DevTools => "dev_tools",
+            RuleCategory::Browser => "browser",
+            RuleCategory::OfficeCollab => "office_collab",
+            RuleCategory::Media => "media",
+            RuleCategory::Security => "security",
+            RuleCategory::ThirdParty => "third_party",
         }
     }
 
@@ -172,5 +196,47 @@ mod tests {
         ] {
             assert!(known.contains(&c.ui_bucket()), "{c:?} 桶非法");
         }
+    }
+
+    #[test]
+    fn category_keys_are_known_ui_keys() {
+        // 0.1 起 UI 契约解冻为 13 个细分类 key，每个 RuleCategory 都有唯一 key。
+        let known = [
+            "obsolete",
+            "system",
+            "old_versions",
+            "win11",
+            "driver_cache",
+            "chat_office",
+            "ai_agent",
+            "dev_tools",
+            "browser",
+            "office_collab",
+            "media",
+            "security",
+            "third_party",
+        ];
+        let all = [
+            RuleCategory::Obsolete,
+            RuleCategory::System,
+            RuleCategory::OldVersionBackup,
+            RuleCategory::Win11,
+            RuleCategory::DriverCache,
+            RuleCategory::ChatOffice,
+            RuleCategory::AiAgent,
+            RuleCategory::DevTools,
+            RuleCategory::Browser,
+            RuleCategory::OfficeCollab,
+            RuleCategory::Media,
+            RuleCategory::Security,
+            RuleCategory::ThirdParty,
+        ];
+        let mut seen = std::collections::HashSet::new();
+        for c in all {
+            let k = c.ui_category_key();
+            assert!(known.contains(&k), "{c:?} 分类 key 非法: {k}");
+            assert!(seen.insert(k), "{c:?} 分类 key 重复: {k}");
+        }
+        assert_eq!(seen.len(), 13);
     }
 }

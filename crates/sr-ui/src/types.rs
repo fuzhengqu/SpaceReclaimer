@@ -6,33 +6,115 @@
 
 use std::fmt;
 
-/// 规则分类 —— 对应左侧导航树。
+/// 顶层分组 —— 导航树的两级标题（系统 / 应用）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TopCategory {
+    /// 系统自带 / 系统级清理。
+    System,
+    /// 第三方软件 / 应用缓存。
+    Application,
+}
+
+impl TopCategory {
+    /// 两组的稳定 id，用于语言文件键名（`nav.group.system` 等）。
+    pub fn key(self) -> &'static str {
+        match self {
+            TopCategory::System => "system",
+            TopCategory::Application => "application",
+        }
+    }
+
+    /// 该分组下的分类（保持与 [`Category::ALL`] 一致的固定顺序）。
+    pub fn categories(self) -> Vec<Category> {
+        Category::ALL
+            .iter()
+            .copied()
+            .filter(|c| c.top() == self)
+            .collect()
+    }
+}
+
+/// 规则分类 —— 对应左侧导航树（0.1 起解冻：5 桶 → 12 个真实大类）。
+///
+/// 12 值与 `rules/*.xml` 的 `Category` 属性一一对应，由 `sr-core` 的
+/// `RuleCategory` 原样投影过来（不再压成 5 个粗桶）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Category {
-    SystemJunk,
-    AppCache,
-    Logs,
-    OldVersions,
-    Temp,
+    /// 过期文件 / 系统组件存储。
+    Obsolete,
+    /// 系统自带 / 系统级清理（日志、还原点、更新缓存等）。
+    System,
+    /// 老版本备份。
+    OldVersionBackup,
+    /// Windows 11 深度清理扩展。
+    Win11,
+    /// 驱动安装源缓存。
+    DriverCache,
+    /// 聊天 / 社交（白名单式，仅清缓存子目录）。
+    ChatOffice,
+    /// AI Agent 相关应用（仅清缓存/临时，绝不动模型与输出）。
+    AiAgent,
+    /// 开发工具链缓存。
+    DevTools,
+    /// 浏览器。
+    Browser,
+    /// 办公协作。
+    OfficeCollab,
+    /// 影音播放 / 下载。
+    Media,
+    /// 安全软件。
+    Security,
+    /// 其他第三方软件。
+    ThirdParty,
 }
 
 impl Category {
-    pub const ALL: [Category; 5] = [
-        Category::SystemJunk,
-        Category::AppCache,
-        Category::Logs,
-        Category::OldVersions,
-        Category::Temp,
+    pub const ALL: [Category; 13] = [
+        // 系统组
+        Category::Obsolete,
+        Category::System,
+        Category::OldVersionBackup,
+        Category::Win11,
+        Category::DriverCache,
+        // 应用组
+        Category::ChatOffice,
+        Category::AiAgent,
+        Category::DevTools,
+        Category::Browser,
+        Category::OfficeCollab,
+        Category::Media,
+        Category::Security,
+        Category::ThirdParty,
     ];
 
-    /// 分类的稳定 id，用于语言文件键名（`nav.system_junk` 等）。
+    /// 分类的稳定 id，用于语言文件键名（`nav.obsolete` 等）。
     pub fn key(self) -> &'static str {
         match self {
-            Category::SystemJunk => "system_junk",
-            Category::AppCache => "app_cache",
-            Category::Logs => "logs",
-            Category::OldVersions => "old_versions",
-            Category::Temp => "temp",
+            Category::Obsolete => "obsolete",
+            Category::System => "system",
+            Category::OldVersionBackup => "old_versions",
+            Category::Win11 => "win11",
+            Category::DriverCache => "driver_cache",
+            Category::ChatOffice => "chat_office",
+            Category::AiAgent => "ai_agent",
+            Category::DevTools => "dev_tools",
+            Category::Browser => "browser",
+            Category::OfficeCollab => "office_collab",
+            Category::Media => "media",
+            Category::Security => "security",
+            Category::ThirdParty => "third_party",
+        }
+    }
+
+    /// 顶层归属（系统 / 应用）—— 导航树的两级分组。
+    pub fn top(self) -> TopCategory {
+        match self {
+            Category::Obsolete
+            | Category::System
+            | Category::OldVersionBackup
+            | Category::Win11
+            | Category::DriverCache => TopCategory::System,
+            _ => TopCategory::Application,
         }
     }
 }

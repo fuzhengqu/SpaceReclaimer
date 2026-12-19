@@ -102,13 +102,15 @@ impl ConfirmFlow {
         }
     }
 
-    /// 勾选那一刻的单条确认队列：只有一条 L3（`id`），问完即 `Ready`。
+    /// 勾选那一刻的逐条确认队列：只有给定的这些 L3（`ids`，按列表顺序），
+    /// 从第一条问起，逐条推进，问完即 `Ready`。
     ///
     /// 与 [`Self::build`] 的区别：不读状态、不分组，专供列表里「勾上一条 L3」
-    /// 当场弹窗的路径（[`crate::app_view::AppView`] 的 `toggle_row`）。
-    pub fn for_single_l3(id: &str) -> Self {
+    /// 或「勾整个分类触发多条 L3」当场弹窗的路径
+    /// （[`crate::app_view::AppView`] 的 `toggle_row` / `toggle_category`）。
+    pub fn for_l3_ids(ids: &[String]) -> Self {
         Self {
-            l3: vec![id.to_string()],
+            l3: ids.to_vec(),
             safe: Vec::new(),
             cursor: 0,
             l3_allowed: Vec::new(),
@@ -372,7 +374,7 @@ pub fn l3_dialog(
     card = card.child(title_row(
         theme,
         t(lang, "confirm.l3_title"),
-        theme.status_risky(),
+        theme.danger_fg(),
         cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
     ));
     card = card.child(
@@ -392,7 +394,7 @@ pub fn l3_dialog(
                         div()
                             .flex_none()
                             .text_size(px(theme.font_size + 4.0))
-                            .text_color(theme.status_risky())
+                            .text_color(theme.danger_fg())
                             .child("⚠"),
                     )
                     .child(
@@ -421,9 +423,12 @@ pub fn l3_dialog(
                     .child(SharedString::from(t(lang, "confirm.l3_ask"))),
             ),
     );
-    // 底部按钮：Dism++ 风格 —— 「确定」+「取消」两个按钮。
+    // 底部按钮：0.1 修订 —— 「确定」在**左**、「取消」在**右**（Windows 习惯序）。
     // 「确定」= 允许清理并**永久记住**这条规则（下次不再弹窗）；
     // 「取消」（以及右上 × / 遮罩 / Esc）= 整轮不清（走 [`crate::app_view::AppView::cancel_confirm`]）。
+    //
+    // 0.1 配色：主按钮由琥珀 `status_risky` 改为**蓝** `accent`（强调色统一回蓝系，
+    // 风险色只保留在整行红底与警告图标上）。
     card = card.child(
         div()
             .flex()
@@ -434,20 +439,20 @@ pub fn l3_dialog(
             .py(px(12.0))
             .border_t_1()
             .border_color(theme.border_weak)
+            .child(primary_button(
+                "confirm-accept",
+                SharedString::from(t(lang, "confirm.ok")),
+                theme.accent,
+                theme.accent_fg,
+                theme.accent_hover,
+                theme,
+                cx.listener(|this, _, _, cx| this.confirm_accept(cx)),
+            ))
             .child(ghost_button(
                 "confirm-cancel",
                 SharedString::from(t(lang, "confirm.cancel")),
                 theme,
                 cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
-            ))
-            .child(primary_button(
-                "confirm-accept",
-                SharedString::from(t(lang, "confirm.ok")),
-                theme.status_risky(),
-                theme.risky_fg(),
-                theme.warn,
-                theme,
-                cx.listener(|this, _, _, cx| this.confirm_accept(cx)),
             )),
     );
     shell(

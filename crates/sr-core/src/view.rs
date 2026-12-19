@@ -22,7 +22,8 @@ pub struct RuleView {
     pub impact: String,
     /// 路径模式（详情面板展示）。
     pub path_pattern: String,
-    /// 分类桶 key（`system_junk` / `app_cache` / `logs` / `old_versions` / `temp`）。
+    /// 分类 key（0.1 起为 12 个真实大类：`obsolete` / `system` / ... 见
+    /// [`crate::category::RuleCategory::ui_category_key`]）。
     pub category_key: &'static str,
     /// 级别 key（`l0` / `l1` / `l2` / `l3`）。
     pub level_key: &'static str,
@@ -50,7 +51,7 @@ pub fn rule_view(item: &RuleItem) -> RuleView {
             .filter(|w| !w.trim().is_empty())
             .unwrap_or_else(|| item.description.clone()),
         path_pattern: primary_pattern(item),
-        category_key: item.category.ui_bucket(),
+        category_key: item.category.ui_category_key(),
         level_key: level_key(item.level),
         size_bytes: 0,
         item_count: 0,
@@ -142,18 +143,34 @@ where
     summary
 }
 
-/// 按分类桶汇总：(桶, 字节, 条目)。桶顺序固定为 UI 的 5 桶。
+/// 按分类桶汇总：(桶, 字节, 条目)。桶顺序固定为 UI 的 13 个细分类。
+///
+/// 0.1 起 UI 契约解冻为 13 个真实大类（与 `sr-ui::types::Category::ALL` 一致）。
 fn summarize_categories(
     items: &[RuleItem],
     per_rule: &[ScanItemView],
 ) -> Vec<(&'static str, u64, u32)> {
-    const BUCKETS: [&str; 5] = ["system_junk", "app_cache", "logs", "old_versions", "temp"];
+    const BUCKETS: [&str; 13] = [
+        "obsolete",
+        "system",
+        "old_versions",
+        "win11",
+        "driver_cache",
+        "chat_office",
+        "ai_agent",
+        "dev_tools",
+        "browser",
+        "office_collab",
+        "media",
+        "security",
+        "third_party",
+    ];
     let mut sums: std::collections::HashMap<&'static str, (u64, u32)> =
         std::collections::HashMap::new();
     let by_id: std::collections::HashMap<&str, &ScanItemView> =
         per_rule.iter().map(|s| (s.rule_id.as_str(), s)).collect();
     for item in items {
-        let bucket = item.category.ui_bucket();
+        let bucket = item.category.ui_category_key();
         let entry = sums.entry(bucket).or_insert((0, 0));
         if let Some(s) = by_id.get(item.id.as_str()) {
             entry.0 += s.size_bytes;
@@ -200,7 +217,7 @@ mod tests {
     #[test]
     fn rule_view_shapes() {
         let v = rule_view(&item_with(RuleCategory::ThirdParty, Level::L1));
-        assert_eq!(v.category_key, "temp");
+        assert_eq!(v.category_key, "third_party");
         assert_eq!(v.level_key, "l1");
         assert!(v.default_checked);
         assert!(!v.risky);
@@ -220,6 +237,6 @@ mod tests {
         it.paths[0].root_path = r"Z:\definitely\not\here".into();
         let s = scan_all(&[it], ScanScope::CurrentUser);
         assert_eq!(s.total_bytes, 0);
-        assert_eq!(s.by_category.len(), 5);
+        assert_eq!(s.by_category.len(), 13);
     }
 }

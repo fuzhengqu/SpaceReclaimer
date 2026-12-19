@@ -3,16 +3,18 @@
 //! 刻意不用系统 TreeView：选中态完全由我们自己的 `AppState::filter` 决定，
 //! **单击即切换**，不存在系统控件绑定延迟。
 //!
-//! 结构：
+//! 结构（0.1 起两级分组）：
 //! ```text
-//! 分类
+//! 清理分类
 //! ────────────
 //! ▣ 全部           12.4 GB
-//! ▣ 系统垃圾        3.1 GB
-//! ▣ 应用缓存        5.2 GB
-//! ▣ 日志文件        0.4 GB
-//! ▣ 旧版本备份      3.6 GB
-//! ▣ 临时文件        0.1 GB
+//! ▸ 系统
+//!   ▣ 过期文件       1.1 GB
+//!   ▣ 系统文件       3.0 GB
+//!   ...
+//! ▸ 应用
+//!   ▣ 社交聊天       0.8 GB
+//!   ...
 //! ```
 
 use gpui::{
@@ -20,7 +22,7 @@ use gpui::{
     prelude::*, px,
 };
 use crate::i18n::t;
-use crate::types::{AppState, Category, TriState, format_bytes};
+use crate::types::{AppState, Category, TopCategory, TriState, format_bytes};
 
 use crate::app_view::AppView;
 use crate::theme::{NAV_MIN_W, Theme};
@@ -70,33 +72,39 @@ pub fn nav_tree(
         cx,
     ));
 
-    // 各分类
-    for cat in Category::ALL {
-        let active = state.filter == Some(cat);
-        let cat_bytes: u64 = state
-            .rules
-            .iter()
-            .filter(|r| r.category == cat)
-            .map(|r| r.size_bytes)
-            .sum();
-        let empty = state.rules.iter().all(|r| r.category != cat);
-        // 「日志文件」是 5 桶 UI 契约里恒空的遗留假桶（`sr_core` 的
-        // `ui_bucket()` 没有任何规则大类映射到 `logs`），永远不会有内容。
-        // 与其让用户看到恒为 `0 B` 的一行，不如在它为空时直接不渲染。
-        // 其余分类即使本次为 0 B 也照常显示，保持导航结构稳定、位置不跳动。
-        if cat == Category::Logs && empty {
-            continue;
+    // 两级分组：系统 / 应用。
+    for top in [TopCategory::System, TopCategory::Application] {
+        // 组标题（不可点，纯分隔）。
+        col = col.child(
+            div()
+                .px(px(theme.row_pad_x))
+                .pt(px(10.0))
+                .pb(px(4.0))
+                .text_size(px(theme.font_small))
+                .text_color(theme.text_faint)
+                .child(t(lang, &format!("nav.group.{}", top.key()))),
+        );
+
+        for cat in top.categories() {
+            let active = state.filter == Some(cat);
+            let cat_bytes: u64 = state
+                .rules
+                .iter()
+                .filter(|r| r.category == cat)
+                .map(|r| r.size_bytes)
+                .sum();
+            let empty = state.rules.iter().all(|r| r.category != cat);
+            let tri = state.category_tri_state(cat);
+            col = col.child(nav_row(
+                Some(cat),
+                t(lang, &format!("nav.{}", cat.key())),
+                cat_bytes,
+                active,
+                Some((tri, empty)),
+                theme,
+                cx,
+            ));
         }
-        let tri = state.category_tri_state(cat);
-        col = col.child(nav_row(
-            Some(cat),
-            t(lang, &format!("nav.{}", cat.key())),
-            cat_bytes,
-            active,
-            Some((tri, empty)),
-            theme,
-            cx,
-        ));
     }
 
     col

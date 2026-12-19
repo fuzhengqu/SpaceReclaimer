@@ -206,9 +206,10 @@ pub fn category_icon_tinted(
 ) -> impl IntoElement {
     icon_canvas(color, size, move |b, origin, s| {
         let pt = |x: f32, y: f32| point(origin.x + px(x * s), origin.y + px(y * s));
+        // 13 个细分类共用一个「形状族」：按用途挑选最贴切的线条图标。
         match cat {
-            // 垃圾桶
-            Category::SystemJunk => {
+            // 垃圾桶：过期文件 / 系统文件 / 其他软件（兜底）
+            Category::Obsolete | Category::System | Category::ThirdParty => {
                 b.move_to(pt(3.6, 4.4));
                 b.line_to(pt(12.4, 4.4));
                 b.move_to(pt(6.2, 4.4));
@@ -224,8 +225,8 @@ pub fn category_icon_tinted(
                 b.move_to(pt(9.1, 7.0));
                 b.line_to(pt(8.9, 11.4));
             }
-            // 分层方块
-            Category::AppCache => {
+            // 分层方块：AI Agent / 开发工具 / 办公协作
+            Category::AiAgent | Category::DevTools | Category::OfficeCollab => {
                 b.move_to(pt(8.0, 2.4));
                 b.line_to(pt(13.4, 5.3));
                 b.line_to(pt(8.0, 8.2));
@@ -238,8 +239,8 @@ pub fn category_icon_tinted(
                 b.line_to(pt(8.0, 14.0));
                 b.line_to(pt(13.4, 11.1));
             }
-            // 文档
-            Category::Logs => {
+            // 文档：驱动缓存 / 影音下载
+            Category::DriverCache | Category::Media => {
                 b.move_to(pt(4.2, 2.2));
                 b.line_to(pt(9.6, 2.2));
                 b.line_to(pt(11.8, 4.4));
@@ -256,8 +257,8 @@ pub fn category_icon_tinted(
                 b.move_to(pt(6.4, 12.2));
                 b.line_to(pt(8.4, 12.2));
             }
-            // 归档箱
-            Category::OldVersions => {
+            // 归档箱：老版本备份 / Win11 扩展
+            Category::OldVersionBackup | Category::Win11 => {
                 b.move_to(pt(2.4, 2.8));
                 b.line_to(pt(13.6, 2.8));
                 b.line_to(pt(13.6, 5.6));
@@ -270,8 +271,8 @@ pub fn category_icon_tinted(
                 b.move_to(pt(6.4, 8.2));
                 b.line_to(pt(9.6, 8.2));
             }
-            // 时钟
-            Category::Temp => {
+            // 时钟：社交聊天 / 安全软件（用时钟占位，保持形状族简单）
+            Category::ChatOffice | Category::Security => {
                 b.move_to(pt(8.0, 2.4));
                 b.arc_to(
                     point(px(5.6 * s), px(5.6 * s)),
@@ -290,6 +291,28 @@ pub fn category_icon_tinted(
                 b.move_to(pt(8.0, 5.4));
                 b.line_to(pt(8.0, 8.2));
                 b.line_to(pt(10.4, 9.6));
+            }
+            // 地球/浏览器：浏览器
+            Category::Browser => {
+                b.move_to(pt(8.0, 2.4));
+                b.arc_to(
+                    point(px(5.6 * s), px(5.6 * s)),
+                    px(0.0),
+                    false,
+                    true,
+                    pt(8.0, 13.6),
+                );
+                b.arc_to(
+                    point(px(5.6 * s), px(5.6 * s)),
+                    px(0.0),
+                    false,
+                    true,
+                    pt(8.0, 2.4),
+                );
+                b.move_to(pt(2.6, 8.0));
+                b.line_to(pt(13.4, 8.0));
+                b.move_to(pt(8.0, 2.4));
+                b.line_to(pt(8.0, 13.6));
             }
         }
     })

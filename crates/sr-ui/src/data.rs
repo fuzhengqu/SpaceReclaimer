@@ -82,14 +82,30 @@ fn row_from_view(v: &RuleView) -> RuleRow {
     }
 }
 
-/// 分类桶 key → `Category`（未知 key 回落 `SystemJunk`，永不 panic）。
+/// 分类 key → `Category`（未知 key 回落 `Obsolete`，永不 panic）。
+///
+/// 0.1 起契约与 `sr-core::RuleCategory::ui_category_key()` 的一一对应。
 fn category_from_key(key: &str) -> Category {
     match key {
-        "app_cache" => Category::AppCache,
-        "logs" => Category::Logs,
-        "old_versions" => Category::OldVersions,
-        "temp" => Category::Temp,
-        _ => Category::SystemJunk,
+        "obsolete" => Category::Obsolete,
+        "system" => Category::System,
+        "old_versions" => Category::OldVersionBackup,
+        "win11" => Category::Win11,
+        "driver_cache" => Category::DriverCache,
+        "chat_office" => Category::ChatOffice,
+        "ai_agent" => Category::AiAgent,
+        "dev_tools" => Category::DevTools,
+        "browser" => Category::Browser,
+        "office_collab" => Category::OfficeCollab,
+        "media" => Category::Media,
+        "security" => Category::Security,
+        "third_party" => Category::ThirdParty,
+        // 兼容旧 5 桶 key（历史记忆 / 旧数据），映射到最贴近的细分类。
+        "system_junk" => Category::System,
+        "app_cache" => Category::ThirdParty,
+        "logs" => Category::System,
+        "temp" => Category::ThirdParty,
+        _ => Category::Obsolete,
     }
 }
 
@@ -396,12 +412,10 @@ pub(crate) fn build_result(rules: &[RuleRow]) -> ScanResult {
     let total_bytes = rules.iter().map(|r| r.size_bytes).sum();
     let total_items = rules.iter().map(|r| r.item_count).sum();
 
-    // 分类汇总：只列**真实命中**的桶（有字节或有条目）。
+    // 分类汇总：只列**真实命中**的分类（有字节或有条目）。
     //
-    // UI 契约的 `Category` 有 5 个值，但底层 `ui_bucket()` 只产出 4 个
-    // （`system_junk` / `old_versions` / `temp` / `app_cache`）——`logs`
-    // 是恒空的历史遗留桶。这里过滤掉空桶，既不再出现「logs 恒为 0」的
-    // 假桶，也让「分类汇总加总 == total」一眼可见。
+    // UI 契约的 `Category` 有 13 个细分类；这里过滤掉空分类，既不再出现
+    // 恒为 0 的假行，也让「分类汇总加总 == total」一眼可见。
     let mut by_category: Vec<(Category, u64, u32)> = Category::ALL
         .iter()
         .map(|c| {
@@ -488,13 +502,13 @@ mod tests {
             r.size_bytes = 0;
             r.item_count = 0;
         }
-        rules[0].category = Category::SystemJunk;
+        rules[0].category = Category::System;
         rules[0].size_bytes = 100;
         rules[0].item_count = 2;
-        rules[1].category = Category::SystemJunk;
+        rules[1].category = Category::System;
         rules[1].size_bytes = 30;
         rules[1].item_count = 1;
-        rules[2].category = Category::AppCache;
+        rules[2].category = Category::ThirdParty;
         rules[2].size_bytes = 70;
         rules[2].item_count = 3;
 
@@ -504,13 +518,13 @@ mod tests {
         // 分类加总必须等于 total（问题 1 的核对口径）。
         let cat_sum: u64 = res.by_category.iter().map(|(_, b, _)| *b).sum();
         assert_eq!(cat_sum, res.total_bytes, "分类加总应等于 total");
-        // 没有命中的桶（logs / old_versions / temp）不应出现。
+        // 没有命中的分类不应出现。
         assert!(
             res.by_category.iter().all(|(_, b, n)| *b > 0 || *n > 0),
-            "不应出现空桶: {:?}",
+            "不应出现空分类: {:?}",
             res.by_category
         );
-        assert_eq!(res.by_category.len(), 2, "只应有 system_junk + app_cache");
+        assert_eq!(res.by_category.len(), 2, "只应有 system + third_party");
         // Top 项只列有命中的规则。
         assert!(res.top_items.iter().all(|r| r.size_bytes > 0));
         assert_eq!(res.top_items.len(), 3);
