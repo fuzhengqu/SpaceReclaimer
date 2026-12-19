@@ -16,6 +16,7 @@
 - [x] ⑦ 0.07：L3 行内二次勾选确认 · 移除安装源依赖项 14 条 · 国内 AI 应用与编码 Agent 宿主缓存支持（frag-07）
 - [x] ⑧ 0.08：Dism++ 风格视觉（配色层次 + 强调色阶 + 行语义色带）· 逐条确认弹窗 + 安全项汇总 · 「不再询问此规则」本地记忆
 - [x] ⑨ 0.09：实测反馈三修复（拆 `size_bytes==0` 双重入口拦截 · 整行强调色 · 勾选 L3 即弹确认）· 视觉/弹窗二修（琥珀强调色 · Dism++ 单按钮弹窗「确认即永久记住」）· 弹窗三修（Dism++ 原图两按钮排版 · 名称/原因改真实数据字段修 `???`）
+- [x] ⑩ 0.1：弹窗按钮顺序（确定左 / 取消右）· 所有 L3 每次勾都逐条确认（勾单条 / 勾分类统一队列）· 勾选状态持久化（含取消勾，启动即预勾）· 主色回到系统蓝 + L3 红底 · 契约解冻采用 sr-core 真实 13 分类两级导航
 
 ### 当前实现要点
 
@@ -58,10 +59,31 @@
      改 `theme.text`（普通深色，对齐原图）。×/遮罩/Esc 仍走 `cancel_confirm`（整轮不清）。
      i18n 六语言：改 `confirm.l3_title`=温馨提示、新增 `confirm.l3_warn_prefix`/`l3_ask`/`cancel`，
      删弃用的 `confirm.l3_body` 及孤儿键 `confirm.row_risk`/`row_path`/`row_size`/`item_of`。
+- **0.1 · 四项用户反馈 + 契约解冻**（0.1 真机反馈，一次性发版）：
+  1. **弹窗按钮顺序**——L3 确认弹窗底部对调：**确定（`confirm-accept`）左、取消（`confirm-cancel`）右**
+     （`safe_dialog` 单按钮不动）。
+  2. **勾选即逐条确认（所有 L3 每次勾都弹）**——`toggle_row` 勾单条 L3、
+     `toggle_category` 勾整个分类，统一走 `ConfirmFlow::for_l3_ids`（取代 `for_single_l3`）：
+     勾分类按 `state.rules` 列表顺序把该分类下 L3 收进 `pending_queue: VecDeque<usize>`，
+     一条条弹，中途取消即整轮停止（已确认的保留）。`confirm_accept` 按 **id 校验**逐条推进
+     （防行号漂移），`cancel_confirm` 清队。非 L3 / 已豁免 L3 直接勾选并落盘。
+  3. **勾选状态持久化（含取消勾）**——`confirm_memory.rs` 由 `BTreeSet` 升级为
+     **`BTreeMap<id, bool>`**（是否勾选），覆盖 **所有级别** L0/L1/L2/L3：
+     新格式 `{"checked":{...}}`；旧格式 `{"remembered":[...]}` 向后兼容、一律视为**已勾选（true）**。
+     `AppView::apply_saved_selection` 在**启动构造后 + 扫描完成后**各调一次：记 `true` 的行勾上、
+     记 `false` 的行不勾、无记录不动（取代旧 `autocheck_remembered_l3`，预勾不依赖扫描）。
+  4. **配色**——**主色回到系统蓝**（`accent`=`0x0078D4`），风险才用黄/红；**L3 整行底色改红**
+     （浅红底 `danger_tint`=`#FBE4E2` + 深红字 `danger_fg`=`#9E2B26`，Dism++ 同款）；
+     弹窗标题色条与警告 ⚠ 图标改 `danger_fg`，主按钮由琥珀 `warn` 改蓝 `accent`。
+  5. **契约解冻 · 真实分类**——正式解冻 `sr-ui/src/types.rs`：采用 `sr-core` 已有 **13 个真实分类**
+     （`Obsolete`/`System`/`OldVersionBackup`/`Win11`/`DriverCache`/`ChatOffice`/`AiAgent`/`DevTools`/
+     `Browser`/`OfficeCollab`/`Media`/`Security`/`ThirdParty`），导航改**两级分组：系统 / 应用**
+     （`TopCategory`）。`sr-core::category::ui_category_key` 输出 13 细 key；`data::category_from_key`
+     兼容旧 5 桶 key；`theme` 13 色、`widgets` 13 图标、`i18n` 6 语言全替换为新 nav 键 + 组名。
 - **0.09 · 记忆语义**：记忆 = **「确认即永久记住」**——点一次「允许清理」即把该规则 id
-  写进 `confirm_remember.json`（无需额外勾选）；`finish_phase` 调 `autocheck_remembered_l3`，
-  命中记忆的 L3 行下次启动自动勾上，但仍照常显示整行强调底色 + 「已按记忆自动选中」小标注
-  （`AppView::remembered_auto`），用户可手动取消（安全阀：手动碰过即移除标注）。
+  写进 `confirm_remember.json`（无需额外勾选）；**0.1 起该 `autocheck_remembered_l3` 被
+  `apply_saved_selection` 取代**（见上，覆盖所有级别且含取消勾），但仍照常显示整行强调底色 +
+  「已按记忆自动选中」小标注（`AppView::remembered_auto`），用户可手动取消（安全阀：手动碰过即移除标注）。
 - **0.09 · 逐条确认弹窗**：顶栏「清理」不再直接动手，而是先建 `ConfirmFlow`
   （`confirm_dialog.rs`）。危险项（L3）**每条一个模态弹窗**（位置 `x/y`），
   安全项（L0/L1/L2）合并成一个汇总确认框；L3 弹窗为「温馨提示」两按钮式
