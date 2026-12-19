@@ -293,31 +293,6 @@ fn title_row(
         )
 }
 
-/// 键值信息行（标签 + 值）。
-fn info_row(theme: &Theme, label: &str, value: SharedString) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_row()
-        .items_start()
-        .gap(px(10.0))
-        .py(px(3.0))
-        .child(
-            div()
-                .flex_none()
-                .w(px(64.0))
-                .text_size(px(theme.font_small))
-                .text_color(theme.text_faint)
-                .child(SharedString::from(label.to_string())),
-        )
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .text_color(theme.text_muted)
-                .child(value),
-        )
-}
-
 /// 弹窗主操作按钮（实心强调色）。
 fn primary_button(
     id: &'static str,
@@ -343,13 +318,37 @@ fn primary_button(
         .child(label)
 }
 
+/// 弹窗次要操作按钮（描边幽灵按钮）—— 用于「取消」。
+fn ghost_button(
+    id: &'static str,
+    label: SharedString,
+    theme: &Theme,
+    on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+) -> impl IntoElement {
+    div()
+        .id(id)
+        .px(px(14.0))
+        .h(px(30.0))
+        .flex()
+        .items_center()
+        .rounded(px(theme.radius))
+        .border_1()
+        .border_color(theme.border_strong)
+        .text_color(theme.text)
+        .hover(|s| s.bg(theme.row_hover))
+        .cursor_pointer()
+        .on_click(on_click)
+        .child(label)
+}
+
 /// 渲染**危险项（L3）逐条确认**弹窗。
 ///
-/// Dism++ 风格：只问一条规则，题干说清「是什么 / 删了会怎样 / 占多大 / 在哪」。
-/// 只留「允许清理」一个按钮 —— 允许即**永久记住**这条规则（下次不再弹窗）。
-/// 想放弃则点右上角 × / 遮罩 / Esc（整轮不清）。
+/// Dism++ 风格：只问一条规则，标题「温馨提示」，正文「关于「<规则名>」的警告：」，
+/// 接产生原因，再接「您确定要清理么？」，底部「确定」与「取消」两个按钮。
+/// 「确定」= 允许清理并**永久记住**这条规则（下次不再弹窗）；
+/// 「取消」/ 右上 × / 遮罩 / Esc = 整轮不清。
 ///
-/// - `flow`：当前流程（决定题干是哪一条、第几项）。
+/// - `flow`：当前流程（决定题干是哪一条）。
 pub fn l3_dialog(
     state: &AppState,
     theme: &Theme,
@@ -359,27 +358,15 @@ pub fn l3_dialog(
     let lang = state.lang;
     let id = flow.current_l3().unwrap_or_default().to_string();
     let rule = find_rule(state, &id);
+    // 名称/说明取自规则真实数据字段（列表与详情面板同源），
+    // 不再查不存在的 i18n 键 `rule.<id>.name` / `rule.<id>.reason`（那会回落 "???"）。
     let name = rule
-        .map(|r| t(lang, &format!("rule.{}.name", r.id)))
-        .unwrap_or("???")
-        .to_string();
-    let reason = rule
-        .map(|r| t(lang, &format!("rule.{}.reason", r.id)))
-        .unwrap_or("")
-        .to_string();
-    let pattern = rule.map(|r| r.path_pattern.clone()).unwrap_or_default();
-    let size = rule.map(|r| r.size_bytes).unwrap_or(0);
-    let items = rule.map(|r| r.item_count).unwrap_or(0);
+        .map(|r| r.title.clone())
+        .unwrap_or_else(|| t(lang, "confirm.l3_title").to_string());
+    let reason = rule.map(|r| r.generated_by.clone()).unwrap_or_default();
 
-    let position = format!(
-        "{} · {}",
-        crate::i18n::tf(
-            lang,
-            "confirm.item_of",
-            &[&flow.l3_position().to_string(), &flow.l3_total().to_string()],
-        ),
-        t(lang, "level.l3"),
-    );
+    // Dism++ 原图排版：标题「温馨提示」+「关于「<规则名>」的警告：」+ 说明 +「您确定要清理么？」。
+    let warn = crate::i18n::tf(lang, "confirm.l3_warn_prefix", &[&name]);
 
     let mut card = div().flex().flex_col();
     card = card.child(title_row(
@@ -393,23 +380,34 @@ pub fn l3_dialog(
             .flex()
             .flex_col()
             .px(px(18.0))
-            .py(px(14.0))
+            .py(px(16.0))
             .gap(px(10.0))
             .child(
                 div()
-                    .text_size(px(theme.font_small))
-                    .text_color(theme.text_faint)
-                    .child(SharedString::from(position)),
-            )
-            .child(
-                div()
-                    .text_size(px(theme.font_size + 1.0))
-                    .text_color(theme.text)
-                    .child(SharedString::from(name)),
+                    .flex()
+                    .flex_row()
+                    .items_start()
+                    .gap(px(8.0))
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(px(theme.font_size + 4.0))
+                            .text_color(theme.status_risky())
+                            .child("⚠"),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(0.0))
+                            .text_size(px(theme.font_size))
+                            .text_color(theme.text)
+                            .child(SharedString::from(warn)),
+                    ),
             )
             .when(!reason.is_empty(), |s| {
                 s.child(
                     div()
+                        .pl(px(28.0))
                         .text_size(px(theme.font_small))
                         .text_color(theme.text_muted)
                         .child(SharedString::from(reason)),
@@ -417,36 +415,15 @@ pub fn l3_dialog(
             })
             .child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.0))
-                    .p(px(10.0))
-                    .rounded(px(theme.radius))
-                    .bg(theme.sunken)
-                    .child(info_row(
-                        theme,
-                        t(lang, "confirm.row_path"),
-                        SharedString::from(pattern),
-                    ))
-                    .child(info_row(
-                        theme,
-                        t(lang, "confirm.row_size"),
-                        SharedString::from(format!(
-                            "{} · {}",
-                            format_bytes(size),
-                            crate::i18n::tf(lang, "detail.items", &[&items.to_string()])
-                        )),
-                    )),
-            )
-            .child(
-                div()
-                    .text_size(px(theme.font_small))
-                    .text_color(theme.status_risky())
-                    .child(SharedString::from(t(lang, "confirm.l3_body"))),
+                    .pl(px(28.0))
+                    .text_size(px(theme.font_size))
+                    .text_color(theme.text)
+                    .child(SharedString::from(t(lang, "confirm.l3_ask"))),
             ),
     );
-    // 底部按钮：Dism++ 风格 —— 只留「允许清理」一个按钮。允许即永久记住这条规则。
-    // 想放弃则点右上角 × / 遮罩 / Esc（走 [`crate::app_view::AppView::cancel_confirm`]）。
+    // 底部按钮：Dism++ 风格 —— 「确定」+「取消」两个按钮。
+    // 「确定」= 允许清理并**永久记住**这条规则（下次不再弹窗）；
+    // 「取消」（以及右上 × / 遮罩 / Esc）= 整轮不清（走 [`crate::app_view::AppView::cancel_confirm`]）。
     card = card.child(
         div()
             .flex()
@@ -457,9 +434,15 @@ pub fn l3_dialog(
             .py(px(12.0))
             .border_t_1()
             .border_color(theme.border_weak)
+            .child(ghost_button(
+                "confirm-cancel",
+                SharedString::from(t(lang, "confirm.cancel")),
+                theme,
+                cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
+            ))
             .child(primary_button(
                 "confirm-accept",
-                SharedString::from(t(lang, "confirm.accept")),
+                SharedString::from(t(lang, "confirm.ok")),
                 theme.status_risky(),
                 theme.risky_fg(),
                 theme.warn,
