@@ -88,12 +88,10 @@ pub struct AppView {
     /// 危险项（L3）逐条弹窗问、安全项（L0/L1/L2）合并成一张汇总卡。
     /// `None` = 没有进行中的确认流程。未确认前**绝不**进入清理。
     confirm: Option<ConfirmFlow>,
-    /// 确认记忆（「以后不再询问此规则」的规则 id 集合），
+    /// 确认记忆（已验证过的 L3 规则 id 集合），
     /// 存 `%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`。
     /// 读取失败一律按空集处理（静默降级，不阻断清理）。
     confirm_memory: ConfirmMemory,
-    /// 当前 L3 弹窗里「以后不再询问此规则」的勾选态（每张卡默认不勾）。
-    confirm_remember: bool,
     /// 本次会话中，用户**在勾选那一刻已经确认过**的 L3 规则 id（内存态，不落盘）。
     ///
     /// 用户选定：点/勾选 L3 风险项时当场弹确认窗；点「清理」时**不再重复问**
@@ -103,7 +101,7 @@ pub struct AppView {
     /// 挂起的待确认勾选：用户在列表里勾上一条 L3，弹窗正在问它，
     /// 点「允许清理」后才真正置 `Checked`。`Some(idx)` = 有一张挂起确认。
     pending_check: Option<usize>,
-    /// 本次扫描后**按记忆自动勾上**的 L3 规则 id：这些行照常显示整行红底，
+    /// 本次扫描后**按记忆自动勾上**的 L3 规则 id：这些行照常显示整行强调底色，
     /// 另加一个小标注「已按记忆自动选中」，用户手动一碰就移除标注。
     remembered_auto: std::collections::HashSet<String>,
     /// 清理一行短摘要（进度行显示）。
@@ -138,7 +136,6 @@ impl AppView {
             scan_progress: 0.0,
             confirm: None,
             confirm_memory: crate::confirm_memory::load(),
-            confirm_remember: false,
             session_confirmed: std::collections::HashSet::new(),
             pending_check: None,
             remembered_auto: std::collections::HashSet::new(),
@@ -154,8 +151,8 @@ impl AppView {
     ///
     /// 0.09 起 L3 高风险项的确认搬到**勾选那一刻**：用户把一条未勾选的 L3
     /// 勾上时，先不置 `Checked`，而是挂起 [`Self::pending_check`] 并弹确认窗；
-    /// 点「允许清理」才真正勾上并记入 [`Self::session_confirmed`]，点「跳过」
-    /// 保持未勾选。取消勾选（勾 → 未勾）不弹窗。
+    /// 点「允许清理」才真正勾上并记入 [`Self::session_confirmed`]。取消勾选
+    /// （勾 → 未勾）不弹窗。想放弃则点弹窗右上 × / 遮罩 / Esc（保持未勾选）。
     ///
     /// 处罚「记住过 / 本次会话已确认」的 L3 直接勾上（不再重复打断）：
     /// - 持久记忆命中（`confirm_remember.json`）→ 已是用户明知风险的选择；
@@ -207,8 +204,6 @@ impl AppView {
         let id = row.id.clone();
         let flow = ConfirmFlow::for_single_l3(&id);
         self.pending_check = Some(idx);
-        // 单条确认：清掉「记住」预勾（默认不勾）。
-        self.confirm_remember = false;
         self.confirm = Some(flow);
         self.clean_note = None;
         cx.notify();
@@ -368,7 +363,6 @@ impl AppView {
         self.path_hint = None;
         // 新一次扫描从干净状态开始：上一次的清理提示/待确认态不再成立。
         self.confirm = None;
-        self.confirm_remember = false;
         self.clean_note = None;
         self.alert_expanded = false;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
@@ -423,7 +417,7 @@ impl AppView {
             let outcome = scan.await;
             let _ = this.update(cx, |this, cx| {
                 apply_outcome(&mut this.state, &outcome);
-                // 扫描完成后按记忆自动勾上命中的 L3（保留红底 + 标注，用户可取消）。
+                // 扫描完成后按记忆自动勾上命中的 L3（保留强调底色 + 标注，用户可取消）。
                 this.autocheck_remembered_l3();
                 this.finish_phase(cx);
             });
@@ -479,7 +473,6 @@ impl AppView {
             self.run_clean(ids, cx);
             return;
         }
-        self.confirm_remember = false;
         self.confirm = Some(flow);
         self.clean_note = None;
         self.alert_expanded = false;
@@ -492,10 +485,9 @@ impl AppView {
         cx.notify();
     }
 
-    /// 取消整轮确认（弹窗右上/「取消全部」）：关掉弹窗，什么都不清。
+    /// 取消整轮确认（弹窗右上 × / 点遮罩 / Esc）：关掉弹窗，什么都不清。
     pub fn cancel_confirm(&mut self, cx: &mut Context<Self>) {
         self.confirm = None;
-        self.confirm_remember = false;
         // 挂起的待确认勾选：取消 = 保持未勾选（不回滚已勾好的别的行）。
         self.pending_check = None;
         self.clean_note = None;
@@ -503,70 +495,43 @@ impl AppView {
         cx.notify();
     }
 
-    /// 弹窗里点「跳过此项」：不动这条 L3，问下一条。
-    pub fn confirm_skip(&mut self, cx: &mut Context<Self>) {
-        // 挂起待确认勾选（勾选那一刻弹的窗）：跳过 = 保持未勾选。
-        if self.pending_check.take().is_some() {
-            self.confirm = None;
-            self.confirm_remember = false;
-            self.state.recompute_selection();
-            cx.notify();
-            return;
-        }
-        let Some(flow) = self.confirm.as_mut() else {
-            return;
-        };
-        flow.advance(false);
-        self.confirm_remember = false;
-        self.after_confirm_step(cx);
-    }
-
-    /// 弹窗里点「允许清理」：放行当前 L3（含「以后不再询问」记忆），问下一条。
+    /// 弹窗里点「允许清理」：放行当前 L3，问下一条。
+    ///
+    /// 0.09 修订（Dism++ 风格）：弹窗只剩这一个按钮，**允许即永久记住**这条规则
+    /// —— 写进 `confirm_remember.json`，下次启动扫描自动勾上、不再弹窗。
     pub fn confirm_accept(&mut self, cx: &mut Context<Self>) {
         // 挂起待确认勾选（勾选那一刻弹的窗）：允许 = 真正勾上 + 记入本会话已确认。
         if let Some(idx) = self.pending_check.take() {
             if let Some(row) = self.state.rules.get_mut(idx) {
                 row.checked = TriState::Checked;
                 let id = row.id.clone();
-                // 「以后不再询问」记忆：写盘失败不影响流程。
-                if self.confirm_remember {
-                    self.confirm_memory.remember(&id);
-                    let _ = crate::confirm_memory::save(&self.confirm_memory);
-                }
+                // 允许即永久记住：写盘失败不影响流程（静默降级，不阻断清理）。
+                self.confirm_memory.remember(&id);
+                let _ = crate::confirm_memory::save(&self.confirm_memory);
                 // 记入本会话已确认：点「清理」时不再重复问它。
                 self.session_confirmed.insert(id);
             }
             self.confirm = None;
-            self.confirm_remember = false;
             self.state.recompute_selection();
             cx.notify();
             return;
         }
-        // 记忆勾选：先把当前 L3 记下来（写盘失败不影响流程）。
+        // 逐条队列：当前这条 L3 允许即永久记住。
         let cur = self
             .confirm
             .as_ref()
             .and_then(|f| f.current_l3().map(str::to_string));
-        if let Some(id) = cur.clone() {
-            if self.confirm_remember {
-                self.confirm_memory.remember(&id);
-                // 写盘失败（目录只读 / 磁盘满）静默降级，不阻断清理。
-                let _ = crate::confirm_memory::save(&self.confirm_memory);
-            }
+        if let Some(id) = cur {
+            self.confirm_memory.remember(&id);
+            // 写盘失败（目录只读 / 磁盘满）静默降级，不阻断清理。
+            let _ = crate::confirm_memory::save(&self.confirm_memory);
             // 只要用户允许过，就记入本会话已确认（点「清理」时不再重复问）。
             self.session_confirmed.insert(id);
         }
         if let Some(flow) = self.confirm.as_mut() {
-            flow.advance(true);
+            flow.advance();
         }
-        self.confirm_remember = false;
         self.after_confirm_step(cx);
-    }
-
-    /// 切换弹窗里「以后不再询问此规则」的勾选态。
-    pub fn toggle_confirm_remember(&mut self, cx: &mut Context<Self>) {
-        self.confirm_remember = !self.confirm_remember;
-        cx.notify();
     }
 
     /// 推进确认流程：走到就绪就进清理，否则停在下一步（重绘弹窗）。
@@ -674,7 +639,7 @@ impl AppView {
 
     /// 扫描完成后：把命中持久记忆（`confirm_remember.json`）的 L3 行**自动勾上**。
     ///
-    /// 记忆语义 = 「记住 → 扫描后自动勾上」（用户明知有风险仍选定过）。整行红底
+    /// 记忆语义 = 「记住 → 扫描后自动勾上」（用户明知有风险仍选定过）。整行强调底色
     /// 与「已按记忆自动选中」标注照常显示，用户可手动取消（安全阀）。不改动
     /// 未命中记忆的行，也不碰非 L3 行。
     fn autocheck_remembered_l3(&mut self) {
@@ -730,7 +695,7 @@ impl Render for AppView {
         // 有进行中的确认流程 → 在整窗之上叠一层模态弹窗。
         let overlay = self.confirm.as_ref().map(|flow| match flow.next_step() {
             ConfirmStep::AskL3 { .. } => {
-                l3_dialog(&self.state, &theme, flow, self.confirm_remember, cx).into_any_element()
+                l3_dialog(&self.state, &theme, flow, cx).into_any_element()
             }
             ConfirmStep::AskSafe { .. } => {
                 safe_dialog(&self.state, &theme, flow, cx).into_any_element()

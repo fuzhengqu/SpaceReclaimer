@@ -15,7 +15,7 @@
 - [x] ⑥ 规则内嵌 · 清理接线 · 清单/图标 · 单 exe 绿色发布
 - [x] ⑦ 0.07：L3 行内二次勾选确认 · 移除安装源依赖项 14 条 · 国内 AI 应用与编码 Agent 宿主缓存支持（frag-07）
 - [x] ⑧ 0.08：Dism++ 风格视觉（配色层次 + 强调色阶 + 行语义色带）· 逐条确认弹窗 + 安全项汇总 · 「不再询问此规则」本地记忆
-- [x] ⑨ 0.09：实测反馈三修复（拆 `size_bytes==0` 双重入口拦截 · 整行强调色 · 勾选 L3 即弹确认）
+- [x] ⑨ 0.09：实测反馈三修复（拆 `size_bytes==0` 双重入口拦截 · 整行强调色 · 勾选 L3 即弹确认）· 视觉/弹窗二修（琥珀强调色 · Dism++ 单按钮弹窗「确认即永久记住」）
 
 ### 当前实现要点
 
@@ -32,23 +32,30 @@
      队列空 → `next_step()` 返回 `Nothing` → 渲染为空 `div`。**两处门槛全拆**：
      `clean_gate` 与 `ConfirmFlow::build` 改为**只看勾选**，`size_bytes` 仅用于显示。
   2. **整行强调色**——原来 `row_band` 只画 3px 左竖线，行底仍浅色。现 `rule_list::row`
-     整行 `theme.row_tint(level)` 底色：**只有 L3** 给饱和红底 + 白字（悬停保持红底），
+     整行 `theme.row_tint(level)` 底色：**只有 L3** 给强调底色（悬停保持），
      L0/L1/L2 全素（连 3px 色带一并去掉）。勾选框 / 图标 / 风险标记 / 次要文字均有
      `_tinted` 变体跟随前景色。
   3. **勾选 L3 即弹确认**——`toggle_row` 拦截：勾上未确认的 L3 时**先不置 `Checked`**，
      挂起 `pending_check` 并弹单条确认窗（`ConfirmFlow::for_single_l3`）；点「允许清理」
-     才真勾上并记入 `session_confirmed`，点「跳过」保持未勾选。点「清理」不再对同一轮里
-     已当场确认过的 L3 重复弹窗（`ConfirmFlow::build` 读 `session_confirmed`）。
-- **0.09 · 记忆语义**：记忆 = 「记住 → 扫描完成后自动勾上」——`finish_phase` 调
-  `autocheck_remembered_l3`，对命中 `confirm_remember.json` 的 L3 行自动置 `Checked`，
-  但仍照常显示整行红底 + 「已按记忆自动选中」小标注（`AppView::remembered_auto`），
-  用户可手动取消（安全阀：手动碰过即移除标注）。
-- **0.08 · 逐条确认弹窗**：顶栏「清理」不再直接动手，而是先建 `ConfirmFlow`
+     才真勾上并记入 `session_confirmed`（点 × / 遮罩 / Esc 保持未勾选）。点「清理」不再对
+     同一轮里已当场确认过的 L3 重复弹窗（`ConfirmFlow::build` 读 `session_confirmed`）。
+- **0.09 · 视觉/弹窗二修**（0.09 首轮真机反馈）：
+  1. **强调色改琥珀**——首轮 L3 整行是「饱和红底 + 白字」太深，改成**琥珀黄底 + 深字**：
+     底 `theme.status_risky()`（`warn`=`0xC98A1E`），字 `theme.risky_fg()`（`0x8A5A10`），
+     `row_tint_fg_muted()` 同系深琥珀降透明。风险项标题条、勾选实心块一并走琥珀。
+  2. **弹窗完全对齐 Dism++**——删「以后不再询问此规则」勾选框、删「跳过此项」，
+     弹窗只剩**一个**「允许清理」按钮；退出靠右上 × / 点遮罩 / Esc（整轮不清，等同取消）。
+- **0.09 · 记忆语义**：记忆 = **「确认即永久记住」**——点一次「允许清理」即把该规则 id
+  写进 `confirm_remember.json`（无需额外勾选）；`finish_phase` 调 `autocheck_remembered_l3`，
+  命中记忆的 L3 行下次启动自动勾上，但仍照常显示整行强调底色 + 「已按记忆自动选中」小标注
+  （`AppView::remembered_auto`），用户可手动取消（安全阀：手动碰过即移除标注）。
+- **0.09 · 逐条确认弹窗**：顶栏「清理」不再直接动手，而是先建 `ConfirmFlow`
   （`confirm_dialog.rs`）。危险项（L3）**每条一个模态弹窗**（位置 `x/y`），
-  安全项（L0/L1/L2）合并成一个汇总确认框；每个 L3 弹窗带「以后不再询问此规则」勾选，
-  记忆写入 `%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`（`confirm_memory.rs`，
-  手写最小 JSON，无新依赖），坏 JSON / 读失败一律静默降级为「无记忆」，绝不阻断清理。
-  记忆命中的 L3 直放清单，不入弹窗。原行内二次点击 chip（`list.l3_pending`）已移除。
+  安全项（L0/L1/L2）合并成一个汇总确认框；L3 弹窗**只有一个「允许清理」按钮**，
+  允许即永久记住，写盘 `%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`
+  （`confirm_memory.rs`，手写最小 JSON，无新依赖），坏 JSON / 读失败一律静默降级为
+  「无记忆」，绝不阻断清理。记忆命中的 L3 直放清单，不入弹窗。原行内二次点击 chip
+  （`list.l3_pending`）已移除。
 - **0.08 · Dism++ 风格视觉**：`theme.rs` 新增表面分层（`sunken`/`card_bg`）、
   `border_strong`、完整强调色阶（`accent_hover`/`accent_active`/`accent_fg`/`accent_tint`）、
   语义前景/底色对（`ok_fg`/`risky_fg`/`danger_fg` + `ok_tint`/`risky_tint`/`danger_tint`）。

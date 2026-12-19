@@ -1,6 +1,6 @@
 //! 逐条确认弹窗的「记忆」存储。
 //!
-//! 用户在 L3 高风险确认弹窗里勾选「以后不再询问此规则」后，该规则 id 会写进
+//! 用户在 L3 高风险确认弹窗里点「允许清理」（0.09 起即「确认即永久记住」）后，该规则 id 会写进
 //! 这里；下次遇到同一规则直接按「允许清理」放行，不再弹窗。
 //!
 //! 存储位置：`%LOCALAPPDATA%\SpaceReclaimer\confirm_remember.json`。
@@ -19,7 +19,7 @@ const FILE_NAME: &str = "confirm_remember.json";
 /// 配置目录名（`%LOCALAPPDATA%\SpaceReclaimer`）。
 const APP_DIR: &str = "SpaceReclaimer";
 
-/// 记忆集合 —— 一组「以后不再询问」的规则 id。
+/// 记忆集合 —— 一组「已确认允许、不再询问」的规则 id。
 ///
 /// 用 [`BTreeSet`] 保证序列化顺序稳定（写入内容可复现，便于测试与人工核对）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -4,9 +4,10 @@
 //! （[`ConfirmFlow`]）。行内能点掉的东西不可信，所以核心不变量改成在弹窗流程里
 //! 用纯逻辑证明：
 //!
-//! 1. L3 项**未经「允许」绝不进入清理**（跳过 = 不动它，红线不可退让）；
+//! 1. L3 项**未经「允许」绝不进入清理**（0.09 起弹窗只剩「允许清理」，
+//!    没问过的 L3 不推进一步就进不了允许清单，红线不可退让）；
 //! 2. 安全项（L0/L1/L2）不逐条问，收在一个汇总确认里；
-//! 3. 「以后不再询问」的记忆命中后，那条 L3 不再弹窗、直接算允许；
+//! 3. 「确认即永久记住」的记忆命中后，那条 L3 不再弹窗、直接算允许；
 //! 4. 记忆的序列化 / 解析往返稳定，坏 JSON 静默降级为空记忆（绝不阻断清理）。
 
 use sr_ui::confirm_memory::{ConfirmMemory, parse, serialize};
@@ -56,7 +57,7 @@ fn pick(state: &sr_ui::AppState, level: Level, nth: usize) -> (usize, String) {
 }
 
 #[test]
-fn l3_must_be_allowed_before_it_reaches_clean() {
+fn unasked_l3_never_reaches_clean() {
     let mut state = fresh();
     let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
     arm(&mut state, l3_idx, 4096, Level::L3);
@@ -71,20 +72,26 @@ fn l3_must_be_allowed_before_it_reaches_clean() {
     }
     assert_eq!(flow.current_l3(), Some(l3_id.as_str()));
 
-    // 用户「跳过」：这条 L3 **绝不能**出现在允许清单里。
-    flow.advance(false);
+    // 还没点「允许清理」：这条 L3 **绝不能**出现在允许清单里。
+    assert!(
+        !flow.allowed_ids().contains(&l3_id),
+        "未确认的 L3 不得进入清理"
+    );
+
+    // 用户点「允许清理」（0.09 起无参数，只有「允许」这一条路径）。
+    flow.advance();
     let step = flow.next_step();
     let ConfirmStep::Ready { allowed } = step else {
         panic!("问完后应就绪，实际 {step:?}");
     };
     assert!(
-        !allowed.contains(&l3_id),
-        "被跳过的 L3 不得进入清理：{allowed:?}"
+        allowed.contains(&l3_id),
+        "允许后的 L3 应进入清理：{allowed:?}"
     );
 }
 
 #[test]
-fn l3_allowed_enters_clean_but_skipped_does_not() {
+fn every_asked_l3_enters_clean() {
     let mut state = fresh();
     let (a_idx, a_id) = pick(&state, Level::L3, 0);
     let (b_idx, b_id) = pick(&state, Level::L3, 1);
@@ -99,17 +106,17 @@ fn l3_allowed_enters_clean_but_skipped_does_not() {
 
     let mut flow = ConfirmFlow::build(&state, |_| false, &no_session());
     assert_eq!(flow.l3_total(), 2);
-    // 第一条允许，第二条跳过。
+    // 逐条问、逐条允许。
     assert_eq!(flow.current_l3(), Some(first.1.as_str()));
-    flow.advance(true);
+    flow.advance();
     assert_eq!(flow.current_l3(), Some(second.1.as_str()));
-    flow.advance(false);
+    flow.advance();
 
     let ConfirmStep::Ready { allowed } = flow.next_step() else {
         panic!("两条 L3 问完应就绪");
     };
     assert!(allowed.contains(&first.1), "被允许的 L3 应进入清理");
-    assert!(!allowed.contains(&second.1), "被跳过的 L3 不得进入清理");
+    assert!(allowed.contains(&second.1), "被允许的 L3 应进入清理");
 }
 
 #[test]
@@ -154,7 +161,7 @@ fn checked_rows_count_even_with_zero_size() {
         ConfirmStep::AskL3 { index, total } => assert_eq!((index, total), (1, 1)),
         other => panic!("0 B 的已勾选 L3 仍应弹窗，实际 {other:?}"),
     }
-    flow.advance(true);
+    flow.advance();
     let ConfirmStep::Ready { allowed } = flow.next_step() else {
         panic!("允许后应就绪");
     };
@@ -180,14 +187,14 @@ fn session_confirmed_l3_is_not_asked_again() {
 }
 
 #[test]
-fn remembered_l3_is_skipped_and_counts_as_allowed() {
+fn remembered_l3_is_not_asked_and_counts_as_allowed() {
     let mut state = fresh();
     let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
     arm(&mut state, l3_idx, 4096, Level::L3);
 
     // 记忆里已有这条 → 不再逐条问，直接算允许。
     let flow = ConfirmFlow::build(&state, |id| id == l3_id, &no_session());
-    assert_eq!(flow.remembered_skipped(), 1, "记忆命中数应被统计");
+    assert_eq!(flow.remembered_allowed(), 1, "记忆命中数应被统计");
     assert_eq!(flow.l3_total(), 0, "记忆命中的 L3 不再进队列");
     let step = flow.next_step();
     let ConfirmStep::Ready { allowed } = step else {
@@ -197,7 +204,7 @@ fn remembered_l3_is_skipped_and_counts_as_allowed() {
 }
 
 #[test]
-fn skip_and_allow_all_only_touch_the_queue() {
+fn allow_all_l3_fills_the_queue() {
     let mut state = fresh();
     let (a_idx, _) = pick(&state, Level::L3, 0);
     let (b_idx, _) = pick(&state, Level::L3, 1);
@@ -213,14 +220,44 @@ fn skip_and_allow_all_only_touch_the_queue() {
         panic!("全部允许后应就绪");
     };
     assert_eq!(allowed.len(), 3);
+}
 
-    // 「全部跳过」→ 一条都别想进。
-    let mut skip = ConfirmFlow::build(&state, |_| false, &no_session());
-    skip.skip_all_l3();
-    let ConfirmStep::Ready { allowed } = skip.next_step() else {
-        panic!("全部跳过后应就绪（无安全项）");
+/// 「确认即永久记住」端到端：一条 L3 允许过一次后，把它记进持久记忆，
+/// 下一次扫描（`ConfirmFlow::build` 喂真实记忆）就不再弹窗、直接算允许。
+///
+/// 这条把 0.09 的核心语义钉死：**弹窗只有「允许清理」一个按钮，
+/// 允许 = 写盘永久记住**（旧的「以后不再询问」勾选框已删除）。
+#[test]
+fn allow_once_persists_so_next_scan_does_not_ask_again() {
+    let mut state = fresh();
+    let (l3_idx, l3_id) = pick(&state, Level::L3, 0);
+    arm(&mut state, l3_idx, 8192, Level::L3);
+
+    // 第一次：逐条问这条 L3；用户允许 → 写进持久记忆（确认即记住）。
+    let mut memory = ConfirmMemory::new();
+    let mut flow = ConfirmFlow::build(&state, |id| memory.is_remembered(id), &no_session());
+    match flow.next_step() {
+        ConfirmStep::AskL3 { .. } => {}
+        other => panic!("首次应弹窗问这条 L3，实际 {other:?}"),
+    }
+    let cur = flow.current_l3().map(str::to_string).expect("有当前 L3");
+    memory.remember(&cur);
+    flow.advance();
+    let ConfirmStep::Ready { allowed } = flow.next_step() else {
+        panic!("允许后应就绪");
     };
-    assert!(allowed.is_empty(), "全部跳过时不应有允许项：{allowed:?}");
+    assert!(allowed.contains(&l3_id), "允许过的 L3 应进清理");
+
+    // 记忆经序列化往返后仍然命中（模拟重启读盘）。
+    let memory = parse(&serialize(&memory));
+
+    // 第二次扫描：同一条 L3 在记忆里 → 不再弹窗，直接算允许。
+    let again = ConfirmFlow::build(&state, |id| memory.is_remembered(id), &no_session());
+    assert_eq!(again.l3_total(), 0, "记忆命中的 L3 不再进队列");
+    let ConfirmStep::Ready { allowed } = again.next_step() else {
+        panic!("记忆命中且无安全项时应直接就绪");
+    };
+    assert_eq!(allowed, vec![l3_id], "记忆命中的 L3 直接算允许");
 }
 
 // ─────────────────────────── 记忆存储 ───────────────────────────

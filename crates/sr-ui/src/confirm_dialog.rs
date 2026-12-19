@@ -4,8 +4,9 @@
 //! 分两种形态：
 //!
 //! 1. **危险项（L3）逐条卡**：一个弹窗只问一条规则，题干说清「是什么 / 删了
-//!    会怎样 / 占多大 / 在哪」，并带「以后不再询问此规则」记忆勾选。
-//!    用户点「允许清理」放行这一条，「跳过此项」不动它。全部问完再进清理。
+//!    会怎样 / 占多大 / 在哪」。0.09 修订：只留「允许清理」一个按钮 ——
+//!    允许即**永久记住**这条规则（写盘，下次自动勾上、不再弹窗）；想放弃则点
+//!    右上 × / 遮罩 / Esc（整轮不清）。全部问完再进清理。
 //! 2. **安全项汇总卡**：L0/L1/L2 打包成一个确认框，列出条数与总量，
 //!    确认后与「已允许的 L3」一起进入清理。
 //!
@@ -65,7 +66,7 @@ pub struct ConfirmFlow {
 impl ConfirmFlow {
     /// 从状态与记忆构造：L3 里已被记忆命中的**直接算已允许**，不再进队列。
     ///
-    /// 记忆命中数通过 [`Self::remembered_skipped`] 读出，供界面提示。
+    /// 记忆命中数通过 [`Self::remembered_allowed`] 读出，供界面提示。
     /// `session_confirmed`（本次会话里用户勾选时已当场确认过的 L3 id）里的规则
     /// 也直接算已允许 —— 点「清理」时不再对同一轮里问过一次的 L3 重复弹窗。
     pub fn build(
@@ -146,8 +147,8 @@ impl ConfirmFlow {
         self.safe.len()
     }
 
-    /// 记忆命中而被跳过的 L3 条数。
-    pub fn remembered_skipped(&self) -> usize {
+    /// 记忆命中（或本会话已确认）而**直接算允许**的 L3 条数。
+    pub fn remembered_allowed(&self) -> usize {
         self.l3_allowed.len()
     }
 
@@ -174,22 +175,15 @@ impl ConfirmFlow {
         }
     }
 
-    /// 推进：当前 L3 已处理（`allowed = true` 记入允许集合），游标前移。
+    /// 推进：当前 L3 已「允许」，记入允许集合并把游标前移。
     ///
-    /// **只有 `allowed` 为真才把该 id 记进允许集合** —— 用户「跳过」的 L3
-    /// 绝不能进清理（红线：跳过 = 不动它）。
-    pub fn advance(&mut self, allowed: bool) {
+    /// 0.09 修订：弹窗只剩「允许清理」，没有「跳过」路径，本函数不再有
+    /// `allowed` 参数 —— 调用它即代表用户放行了当前这条 L3。
+    pub fn advance(&mut self) {
         if let Some(id) = self.l3.get(self.cursor).cloned() {
-            if allowed {
-                self.l3_allowed.push(id);
-            }
+            self.l3_allowed.push(id);
             self.cursor += 1;
         }
-    }
-
-    /// 跳过**当前及剩余**所有 L3（不清理它们），直接进汇总/就绪。
-    pub fn skip_all_l3(&mut self) {
-        self.cursor = self.l3.len();
     }
 
     /// 允许**当前及剩余**所有 L3。
@@ -220,17 +214,27 @@ pub fn find_rule<'a>(state: &'a AppState, id: &str) -> Option<&'a RuleRow> {
 // ─────────────────────────── 渲染 ───────────────────────────
 
 /// 弹窗遮罩 + 居中卡片的公共外壳。
-fn shell(theme: &Theme, card: impl IntoElement) -> impl IntoElement {
+///
+/// 点遮罩（卡片外区域）= 取消整轮（Dism++ 风格：弹窗只留主按钮，退出靠 × / 遮罩 / Esc）。
+/// `on_cancel` 由调用方给出（通常接 [`crate::app_view::AppView::cancel_confirm`]）。
+fn shell(
+    theme: &Theme,
+    card: impl IntoElement,
+    on_cancel: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+) -> impl IntoElement {
     div()
+        .id("dialog-overlay")
         .absolute()
         .inset_0()
         .flex()
         .items_center()
         .justify_center()
         .bg(theme.overlay(0.38))
-        // 遮罩拦住点击，防止误触背后的列表/按钮。
+        // 点遮罩 = 取消（卡片自身的点击被吞掉，不会冒泡到这里触发取消）。
+        .on_click(on_cancel)
         .child(
             div()
+                .id("dialog-card")
                 .flex()
                 .flex_col()
                 .w(px(560.0))
@@ -240,12 +244,21 @@ fn shell(theme: &Theme, card: impl IntoElement) -> impl IntoElement {
                 .border_1()
                 .border_color(theme.border_strong)
                 .overflow_hidden()
+                // 吞掉卡片内的点击，避免误触遮罩取消。
+                .on_click(|_, _, _| {})
                 .child(card),
         )
 }
 
-/// 弹窗标题行（左色条 + 标题 + 可选副题）。
-fn title_row(theme: &Theme, title: &str, accent: gpui::Hsla) -> impl IntoElement {
+/// 弹窗标题行（左色条 + 标题 + 右上 × 关闭）。
+///
+/// `on_close` = 右上 × 的取消回调（整轮不清），与点遮罩同义。
+fn title_row(
+    theme: &Theme,
+    title: &str,
+    accent: gpui::Hsla,
+    on_close: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
+) -> impl IntoElement {
     div()
         .flex()
         .flex_row()
@@ -258,9 +271,25 @@ fn title_row(theme: &Theme, title: &str, accent: gpui::Hsla) -> impl IntoElement
         .child(div().flex_none().w(px(3.0)).h(px(16.0)).rounded_full().bg(accent))
         .child(
             div()
+                .flex_1()
                 .text_size(px(theme.font_size + 2.0))
                 .text_color(theme.text)
                 .child(SharedString::from(title.to_string())),
+        )
+        .child(
+            div()
+                .id("dialog-close")
+                .flex_none()
+                .size(px(22.0))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(theme.radius))
+                .text_color(theme.text_muted)
+                .hover(|s| s.bg(theme.row_hover))
+                .cursor_pointer()
+                .on_click(on_close)
+                .child("×"),
         )
 }
 
@@ -314,39 +343,17 @@ fn primary_button(
         .child(label)
 }
 
-/// 弹窗次操作按钮（描边）。
-fn ghost_button(
-    id: &'static str,
-    label: SharedString,
-    theme: &Theme,
-    on_click: impl Fn(&gpui::ClickEvent, &mut gpui::Window, &mut gpui::App) + 'static,
-) -> impl IntoElement {
-    div()
-        .id(id)
-        .px(px(14.0))
-        .h(px(30.0))
-        .flex()
-        .items_center()
-        .rounded(px(theme.radius))
-        .bg(theme.row_bg)
-        .border_1()
-        .border_color(theme.border)
-        .text_color(theme.text_muted)
-        .hover(|s| s.bg(theme.row_hover))
-        .cursor_pointer()
-        .on_click(on_click)
-        .child(label)
-}
-
 /// 渲染**危险项（L3）逐条确认**弹窗。
 ///
+/// Dism++ 风格：只问一条规则，题干说清「是什么 / 删了会怎样 / 占多大 / 在哪」。
+/// 只留「允许清理」一个按钮 —— 允许即**永久记住**这条规则（下次不再弹窗）。
+/// 想放弃则点右上角 × / 遮罩 / Esc（整轮不清）。
+///
 /// - `flow`：当前流程（决定题干是哪一条、第几项）。
-/// - `remember`：本次弹窗的「以后不再询问」勾选态。
 pub fn l3_dialog(
     state: &AppState,
     theme: &Theme,
     flow: &ConfirmFlow,
-    remember: bool,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
@@ -375,7 +382,12 @@ pub fn l3_dialog(
     );
 
     let mut card = div().flex().flex_col();
-    card = card.child(title_row(theme, t(lang, "confirm.l3_title"), theme.status_danger()));
+    card = card.child(title_row(
+        theme,
+        t(lang, "confirm.l3_title"),
+        theme.status_risky(),
+        cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
+    ));
     card = card.child(
         div()
             .flex()
@@ -433,14 +445,8 @@ pub fn l3_dialog(
                     .child(SharedString::from(t(lang, "confirm.l3_body"))),
             ),
     );
-    // 记忆勾选。
-    card = card.child(
-        div()
-            .px(px(18.0))
-            .pb(px(6.0))
-            .child(remember_row(remember, lang, theme, cx)),
-    );
-    // 底部按钮。
+    // 底部按钮：Dism++ 风格 —— 只留「允许清理」一个按钮。允许即永久记住这条规则。
+    // 想放弃则点右上角 × / 遮罩 / Esc（走 [`crate::app_view::AppView::cancel_confirm`]）。
     card = card.child(
         div()
             .flex()
@@ -451,29 +457,21 @@ pub fn l3_dialog(
             .py(px(12.0))
             .border_t_1()
             .border_color(theme.border_weak)
-            .child(ghost_button(
-                "confirm-cancel-all",
-                SharedString::from(t(lang, "confirm.cancel_all")),
-                theme,
-                cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
-            ))
-            .child(ghost_button(
-                "confirm-skip",
-                SharedString::from(t(lang, "confirm.skip")),
-                theme,
-                cx.listener(|this, _, _, cx| this.confirm_skip(cx)),
-            ))
             .child(primary_button(
                 "confirm-accept",
                 SharedString::from(t(lang, "confirm.accept")),
-                theme.status_danger(),
-                gpui::white(),
-                theme.danger_fg(),
+                theme.status_risky(),
+                theme.risky_fg(),
+                theme.warn,
                 theme,
                 cx.listener(|this, _, _, cx| this.confirm_accept(cx)),
             )),
     );
-    shell(theme, card)
+    shell(
+        theme,
+        card,
+        cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
+    )
 }
 
 /// 渲染**安全项汇总确认**弹窗。
@@ -502,12 +500,13 @@ pub fn safe_dialog(
         crate::i18n::tf(lang, "detail.items", &[&items.to_string()])
     );
 
-    let allowed_l3 = flow.remembered_skipped();
+    let allowed_l3 = flow.remembered_allowed();
     let mut card = div().flex().flex_col();
     card = card.child(title_row(
         theme,
         t(lang, "confirm.safe_title"),
         theme.accent,
+        cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
     ));
     card = card.child(
         div()
@@ -568,12 +567,6 @@ pub fn safe_dialog(
             .py(px(12.0))
             .border_t_1()
             .border_color(theme.border_weak)
-            .child(ghost_button(
-                "confirm-cancel-all2",
-                SharedString::from(t(lang, "confirm.cancel_all")),
-                theme,
-                cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
-            ))
             .child(primary_button(
                 "confirm-accept-safe",
                 SharedString::from(t(lang, "confirm.accept_all")),
@@ -584,34 +577,9 @@ pub fn safe_dialog(
                 cx.listener(|this, _, _, cx| this.confirm_accept(cx)),
             )),
     );
-    shell(theme, card)
-}
-
-/// 「以后不再询问此规则」行（带上/下留白与右侧说明）。
-fn remember_row(
-    checked: bool,
-    lang: crate::types::Lang,
-    theme: &Theme,
-    cx: &mut Context<AppView>,
-) -> impl IntoElement {
-    let state = if checked {
-        crate::types::TriState::Checked
-    } else {
-        crate::types::TriState::Unchecked
-    };
-    div()
-        .id("confirm-remember")
-        .flex()
-        .flex_row()
-        .items_center()
-        .gap(px(8.0))
-        .cursor_pointer()
-        .on_click(cx.listener(|this, _, _, cx| this.toggle_confirm_remember(cx)))
-        .child(div().flex_none().child(crate::widgets::tri_checkbox(state, theme)))
-        .child(
-            div()
-                .text_size(px(theme.font_small))
-                .text_color(theme.text_muted)
-                .child(SharedString::from(t(lang, "confirm.remember"))),
-        )
+    shell(
+        theme,
+        card,
+        cx.listener(|this, _, _, cx| this.cancel_confirm(cx)),
+    )
 }

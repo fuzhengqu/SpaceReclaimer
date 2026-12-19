@@ -128,7 +128,7 @@ fn row(
     let r = &state.rules[idx];
     let focused = state.focused == Some(idx);
     let row_h = theme.line_height + theme.row_pad_y * 2.0;
-    // 整行强调底色（Dism++ 风格）：**只有 L3** 给饱和红底 + 白字，
+    // 整行强调底色（Dism++ 风格）：**只有 L3** 给琥珀黄底 + 深字，
     // L0/L1/L2 一律走素净的 `row_bg`（连原来的 3px 绿/琥珀色带也去掉）。
     let tint = theme.row_tint(r.level);
     let bg = match tint {
@@ -184,7 +184,7 @@ fn row(
         .bg(bg)
         .text_color(fg)
         .cursor_pointer()
-        // 红底行悬停保持红底（略亮一点），避免悬停把强调色洗掉。
+        // 强调色行悬停保持强调色（略亮一点），避免悬停把底色洗掉。
         .hover(move |s| match tint {
             Some(c) => s.bg(c.opacity(0.88)),
             None => s.bg(theme.row_hover),
@@ -239,7 +239,7 @@ fn row(
                             .rounded_full()
                             .px(px(6.0))
                             .py(px(1.0))
-                            .bg(gpui::hsla(0.0, 0.0, 1.0, 0.22))
+                            .bg(gpui::hsla(0.09, 0.79, 0.30, 0.18))
                             .text_color(fg)
                             .text_size(px(theme.font_size - 2.0))
                             .child(SharedString::from(auto_tag)),

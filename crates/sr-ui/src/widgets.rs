@@ -31,10 +31,10 @@ pub fn tri_checkbox(state: TriState, theme: &Theme) -> impl IntoElement {
     tri_checkbox_tinted(state, theme, None)
 }
 
-/// 带整行强调底色的勾选框（L3 红底行用）。
+/// 带整行强调底色的勾选框（L3 琥珀强调底色行用）。
 ///
-/// `on_tint = Some(fg)` 时：未勾选框改用白描边（在红底上可见），已勾选的实心
-/// 方块改用白底 + 红勾（在红底上形成反差）。`None` 时与 [`tri_checkbox`] 一致。
+/// `on_tint = Some(fg)` 时：未勾选框改用浅描边（在强调色底上可见），已勾选的实心
+/// 方块改用 `fg`（深琥珀）底 + 浅勾（在强调色底上形成反差）。`None` 时与 [`tri_checkbox`] 一致。
 pub fn tri_checkbox_tinted(state: TriState, theme: &Theme, on_tint: Option<gpui::Hsla>) -> impl IntoElement {
     let size = px(BOX_SIZE);
     let radius = px((theme.radius * 0.5).clamp(1.0, 4.0));
@@ -72,12 +72,8 @@ pub fn tri_checkbox_tinted(state: TriState, theme: &Theme, on_tint: Option<gpui:
         }
         // 实心底上画一个对勾（短撇 + 长捺），与 Indeterminate 的横杠区分开。
         TriState::Checked => {
-            // 红底行：白方块上的勾用红，反差清晰；普通行：强调色方块上的白勾。
-            let check_color = match on_tint {
-                Some(_) => theme.status_danger(),
-                None => theme.row_bg,
-            };
-            check_mark(check_color).into_any_element()
+            // 深琥珀实心方块上画浅勾（底色），反差清晰。
+            check_mark(theme.row_bg).into_any_element()
         }
     };
 
@@ -201,7 +197,7 @@ pub fn category_icon(cat: Category, theme: &Theme, size: f32) -> impl IntoElemen
     category_icon_tinted(cat, theme, size, theme.category_color(cat))
 }
 
-/// 分类线条图标（可指定颜色）：L3 红底行用白色前景时走这里。
+/// 分类线条图标（可指定颜色）：L3 强调底色行要跟随前景色时走这里。
 pub fn category_icon_tinted(
     cat: Category,
     _theme: &Theme,
@@ -323,8 +319,8 @@ pub fn row_icon(icon: &Option<IconRef>, cat: Category, theme: &Theme) -> impl In
 
 /// 列表行前图标（可指定整行强调底色上的前景色）。
 ///
-/// `on_tint = Some(fg)` 时（L3 红底行），程序图标占位底改用半透明白、
-/// 首字母与线条图标改用 `fg`（白），在红底上保持可读。`None` 时同 [`row_icon`]。
+/// `on_tint = Some(fg)` 时（L3 强调色行），程序图标占位底改用半透明浅色、
+/// 首字母与线条图标改用 `fg`（深琥珀），在强调色底上保持可读。`None` 时同 [`row_icon`]。
 pub fn row_icon_tinted(
     icon: &Option<IconRef>,
     cat: Category,
