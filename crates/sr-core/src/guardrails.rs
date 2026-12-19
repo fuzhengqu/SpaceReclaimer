@@ -263,9 +263,6 @@ pub fn is_forbidden_directory(dir_name: &str) -> bool {
 const FORBIDDEN_DIRECTORY_ALLOWED_PATHS: &[&str] = &[
     // 百度网盘内核日志目录（仅存放 *.log 历史日志）
     r"%APPDATA%\BaiduYunKernel\Data",
-    // Codex CLI 日志子目录（仅存放 *.log 诊断日志）
-    r"%USERPROFILE%\.codex\log",
-    r"%USERPROFILE%\.codex\logs",
 ];
 
 /// 绝对路径是否为「禁清目录名但已核实安全」的精确路径（自身或子路径）。

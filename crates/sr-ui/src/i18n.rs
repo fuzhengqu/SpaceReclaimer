@@ -1,6 +1,6 @@
 //! 最小 i18n —— 6 语言字典，zh-Hans 为权威，其余语言缺失键回落 zh-Hans。
 //!
-//! 键名与界面上的静态文案一一对应。真实规则文案（170 条）不在这里，
+//! 键名与界面上的静态文案一一对应。真实规则文案（167 条）不在这里，
 //! 它们随规则 XML 走（P4）。
 
 use crate::types::Lang;
@@ -59,6 +59,8 @@ const ZH_HANS: &[(&str, &str)] = &[
     ("list.column.count", "文件数"),
     ("list.empty", "没有匹配的项目"),
     ("list.risky_tag", "有风险"),
+    ("list.l3_pending", "再点一次确认"),
+    ("nav.l3_batch_hint", "待逐条确认的高风险项："),
     ("detail.title", "详情"),
     ("detail.placeholder", "从左侧列表选择一项查看详情"),
     ("detail.generated_by", "产生原因"),
@@ -132,6 +134,8 @@ const ZH_HANT: &[(&str, &str)] = &[
     ("list.column.count", "檔案數"),
     ("list.empty", "沒有符合的項目"),
     ("list.risky_tag", "有風險"),
+    ("list.l3_pending", "再點一次確認"),
+    ("nav.l3_batch_hint", "待逐條確認的高風險項："),
     ("detail.title", "詳細資料"),
     ("detail.placeholder", "從左側清單選擇一項以查看詳細資料"),
     ("detail.generated_by", "產生原因"),
@@ -205,6 +209,8 @@ const EN: &[(&str, &str)] = &[
     ("list.column.count", "Files"),
     ("list.empty", "No matching items"),
     ("list.risky_tag", "Risky"),
+    ("list.l3_pending", "Click again to confirm"),
+    ("nav.l3_batch_hint", "High-risk items to confirm one by one: "),
     ("detail.title", "Details"),
     ("detail.placeholder", "Select an item to see details"),
     ("detail.generated_by", "Why it exists"),
@@ -278,6 +284,8 @@ const FR: &[(&str, &str)] = &[
     ("list.column.count", "Fichiers"),
     ("list.empty", "Aucun élément correspondant"),
     ("list.risky_tag", "Risqué"),
+    ("list.l3_pending", "Cliquez encore pour confirmer"),
+    ("nav.l3_batch_hint", "Éléments à risque à confirmer un par un : "),
     ("detail.title", "Détails"),
     ("detail.placeholder", "Sélectionnez un élément pour voir les détails"),
     ("detail.generated_by", "Origine"),
@@ -351,6 +359,8 @@ const JA: &[(&str, &str)] = &[
     ("list.column.count", "ファイル数"),
     ("list.empty", "一致する項目がありません"),
     ("list.risky_tag", "リスクあり"),
+    ("list.l3_pending", "もう一度クリックで確認"),
+    ("nav.l3_batch_hint", "個別に確認が必要な高リスク項目："),
     ("detail.title", "詳細"),
     ("detail.placeholder", "項目を選択すると詳細が表示されます"),
     ("detail.generated_by", "生成理由"),
@@ -424,6 +434,8 @@ const RU: &[(&str, &str)] = &[
     ("list.column.count", "Файлов"),
     ("list.empty", "Нет подходящих элементов"),
     ("list.risky_tag", "Риск"),
+    ("list.l3_pending", "Нажмите ещё раз"),
+    ("nav.l3_batch_hint", "Опасные элементы для поштучного подтверждения: "),
     ("detail.title", "Подробности"),
     ("detail.placeholder", "Выберите элемент для просмотра подробностей"),
     ("detail.generated_by", "Причина появления"),

@@ -13,8 +13,8 @@ use super::model::{RuleDocument, RuleItem};
 use super::parse_str;
 use crate::view::{RuleView, rule_view};
 
-/// 内嵌的 6 个规则片段（顺序 = 文件名升序，与目录装载一致）。
-const FRAGMENTS: [(&str, &str); 6] = [
+/// 内嵌的 7 个规则片段（顺序 = 文件名升序，与目录装载一致）。
+const FRAGMENTS: [(&str, &str); 7] = [
     (
         "frag-01-baseline.rules.xml",
         include_str!("../../../../rules/frag-01-baseline.rules.xml"),
@@ -38,6 +38,10 @@ const FRAGMENTS: [(&str, &str); 6] = [
     (
         "frag-06-residue.rules.xml",
         include_str!("../../../../rules/frag-06-residue.rules.xml"),
+    ),
+    (
+        "frag-07-cn-ai.rules.xml",
+        include_str!("../../../../rules/frag-07-cn-ai.rules.xml"),
     ),
 ];
 
@@ -102,9 +106,9 @@ mod tests {
     use crate::level::Level;
 
     #[test]
-    fn embeds_170_rules() {
-        assert_eq!(count(), 170, "应内嵌 170 条规则");
-        assert_eq!(views().len(), 170, "视图数应与条目数一致");
+    fn embeds_167_rules() {
+        assert_eq!(count(), 167, "应内嵌 167 条规则");
+        assert_eq!(views().len(), 167, "视图数应与条目数一致");
         assert!(is_available());
     }
 
@@ -122,7 +126,7 @@ mod tests {
                 Level::L3 => l3 += 1,
             }
         }
-        assert_eq!((l0, l1, l2, l3), (3, 60, 91, 16), "级别分布应为 L0=3/L1=60/L2=91/L3=16");
+        assert_eq!((l0, l1, l2, l3), (2, 64, 85, 16), "级别分布应为 L0=2/L1=64/L2=85/L3=16");
     }
 
     /// 内嵌装载必须与目录装载**同序同长**（否则界面顺序会随装载方式漂移）。

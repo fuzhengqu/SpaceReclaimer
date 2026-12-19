@@ -14,7 +14,6 @@ baseline-13-system-appx	#系统自带Appx应用	移除所有系统自带 Appx �
 baseline-14-windows-report	#Windows报告	程序异常时系统留下的稳定性报告（WER 上报目录）。	删除后无法再向微软反馈这些崩溃报告；可能与崩溃转储规则重叠。
 baseline-15-windows-event	#Windows事件	Windows 运行产生的事件日志（在线时走 wevtutil 官方接口）。	清理后事件查看器历史将丢失，可能影响故障取证。默认不勾选。
 baseline-16-windows-update-record	#Windows更新安装记录	通过 Windows Update 安装更新后保存的记录（SoftwareDistribution\DataStore）。	删除后更新历史记录将被清空，需暂停 Windows Update 服务后由官方路由处理。
-baseline-17-installer-dir	#Installer目录	清理被取代的 msp 补丁并减少 Installer 目录大小（走官方 NCInstallerFolderCleanup）。	（实验性功能）清理后将无法卸载被取代的 msp 更新。默认不勾选。
 baseline-18-corrupted-appx	#损坏的Appx	清理损坏的 Appx（如 VS 通用应用 XAML 设计器暴力删除后残留的损坏包）。	
 baseline-19-restore-point	#系统还原点	删除全部还原点后（当系统还原已启用时）重新创建一个新的还原点。	清理后将无法使用之前创建的还原点。
 baseline-20-retail-demo	#零售演示离线内容	为 Windows 零售演示模式缓存的离线内容。	
@@ -30,10 +29,8 @@ baseline-29-prefetch	#Windows预读取文件（by 辰g.）	用于加速下次程
 baseline-30-thumbnail-cache	#缩略图缓存	资源管理器缩略图与图标缓存（当前用户+所有用户）。	清理后需重启 explorer，缩略图会重建。
 baseline-31-wininet-webcache	#WinINet网页缓存	清理各用户与应用容器下 WinINet 组件的网页缓存（仅默认目录）。	清理后网页需重新下载缓存，可能影响个别应用的离线内容；默认不勾选。
 baseline-32-wininet-cookies	#WinINet Cookies	清理各用户与应用容器下 WinINet 组件的 Cookies（仅默认目录）。	会清除各站点登录状态，需重新登录所有网站/应用。默认不勾选。
-baseline-33-package-cache	#Package Cache目录	WIX 类安装程序的安装源缓存（无主 MSI 缓存经官方路由清理）。	清理后基于 WIX 的安装程序可正常卸载；升级/修复/增添组件需联网或安装镜像。
 baseline-34-defender-history	#Windows Defender保护历史记录	Windows Defender 保护历史记录（日志过多会导致打开该界面闪退）。	清理后无法还原被隔离文件。
 baseline-35-webpi-cache	#WebPI缓存	Web 平台安装程序的缓存。	
-baseline-36-vs-installer-cache	#新版Visual Studio安装源缓存	Visual Studio 2017+ 的安装源缓存。	清理后升级/修复/增添组件/卸载 VS 2017+ 需联网。
 baseline-37-boot-backup	#Boot备份信息	修改启动信息后系统创建的备份（用于回滚）。	删除后无法回滚启动项修改。默认不勾选。
 baseline-38-hardlink-backup	#硬链接备份	硬链接合并功能留下的备份文件（$HardLinkBackup）。	删除后将导致硬链接合并操作无法回滚！
 baseline-39-corel-videostudio	#会声会影素材存档	会声会影使用过程中在 SmartProxy 目录产生的素材存档。	请确保所有编辑的视频已经保存！
@@ -56,18 +53,7 @@ baseline-55-vs-settings-logs	#Visual Studio日志	使用 Visual Studio 所产生
 baseline-56-idm-temp	#IDM临时文件（by MS-PC2）	Internet Download Manager 临时下载文件。	清理 IDM 临时文件可能导致正在下载的任务需要重新下载！
 baseline-59-obsolete-drivers	#过期驱动	删除计算机中不使用的驱动程序以节省驱动存储池空间（走 pnputil 官方路由）。	对精简系统或手动处理过驱动的系统可能发生驱动签名问题；清理前会导出驱动以便回滚。默认不勾选。
 baseline-60-obsolete-appx	#过期Appx应用	Appx 应用升级时留下的、不再使用的旧版本。	少数用户报告称使用后无法打开 Appx 应用，需要重新安装。默认不勾选。
-baseline-61-installer-patch-cache	#Installer基线缓存	使用 Installer 技术安装的程序产生的基线缓存（$PatchCache$）。	可能导致卸载 Office、VM 等应用需要安装包；走官方路由处理。
-baseline-62-office-install-source	#Office安装源	安装 Office 后产生的安装源（MSOCache），删除后能正常安装 Office 更新。	清理后将无法卸载（只能升级安装或强行删除）；Office 2007 及以下删除后还影响安装更新。
-baseline-63-office-c2r-source	#Office 365/2016安装源	安装 Office 365/2016 后产生的安装源（ClickToRun）。	清理可能导致无法正常卸载 Office。
-baseline-65-realtek-audio-cache	#瑞昱声卡驱动安装源缓存（by YukiSakura）	瑞昱声卡安装后残留的安装源缓存（仅 Setup/RtlUpd 等安装器缓存子目录）。	此条目可能影响瑞昱声卡驱动的卸载。
-baseline-66-java-install-cache	#Java安装源缓存（by YukiSakura）	Java 安装后留下的安装源缓存（jre 版本号目录、installcache、tmpinstall）。	此条目可能影响 Java 的卸载。
-baseline-67-intel-driver-cache	#Intel驱动安装源缓存（by YukiSakura）	Intel 驱动安装后留下的安装源缓存。	此条目可能影响 Intel 驱动的卸载。
-baseline-68-nvidia-driver-cache	#英伟达驱动安装源缓存（by YukiSakura）	英伟达驱动安装后留下的安装源缓存（Installer2、nvbackend\packages）。	此条目可能影响英伟达驱动的卸载。
-baseline-69-nvidia-downloader	#英伟达驱动安装包（by Ailick）	NVIDIA GeForce Experience 更新程序时产生的安装包。	此条目可能影响英伟达驱动的卸载 默认不勾选。
-baseline-70-sqlserver-update-cache	#Microsoft SQL Server更新缓存（by Honry、撕裂五维空间）	安装 Microsoft SQL Server 补丁残留的安装缓存与日志。	此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。
-baseline-71-adobe-acrobat-cache	#Adobe Acrobat安装源缓存（by Honry）	安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。	删除此条目可能导致 Adobe Acrobat 无法正常卸载！
 baseline-72-avira-temp	#小红伞临时文件	小红伞（Avira）在自动升级过程中残留的临时文件与备份。	
-baseline-73-dotnet-install-cache	#Microsoft .NET安装缓存（by 撕裂五维空间）	安装 Microsoft .NET 补丁残留的安装缓存（Multi-Targeting Pack\*\SetupCache）。	此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。
 win11-eventlog-application	Windows 事件日志（应用程序）	清除「应用程序」事件日志中的历史记录（走 wevtutil 官方接口，日志服务自动保留架构）。	清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。
 win11-eventlog-system	Windows 事件日志（系统）	清除「系统」事件日志中的历史记录（走 wevtutil 官方接口）。	清除后将失去这部分日志的历史取证线索；系统会继续正常记录新日志。默认勾选。
 win11-eventlog-setup	Windows 事件日志（安装）	清除「Setup」安装事件日志中的历史记录（走 wevtutil 官方接口）。	

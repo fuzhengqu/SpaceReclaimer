@@ -72,16 +72,16 @@ mod integration_tests {
     }
 
     #[test]
-    fn loads_all_six_fragments_170_items_and_validates() {
+    fn loads_all_seven_fragments_167_items_and_validates() {
         let dir = workspace_rules_dir();
         assert!(dir.is_dir(), "规则目录应存在: {}", dir.display());
 
         let (doc, parse_errors) = load_directory(&dir);
         assert!(parse_errors.is_empty(), "解析应无错误: {parse_errors:?}");
-        assert_eq!(doc.items.len(), 170, "合并后应为 170 条");
+        assert_eq!(doc.items.len(), 167, "合并后应为 167 条");
 
         let result = validate_items(&doc.items);
-        assert_eq!(result.item_count, 170);
+        assert_eq!(result.item_count, 167);
         assert!(
             !result.has_errors(),
             "校验不应有 Error，实际: {:?}",
@@ -108,7 +108,7 @@ mod integration_tests {
                 Level::L3 => l3 += 1,
             }
         }
-        assert_eq!((l0, l1, l2, l3), (3, 60, 91, 16), "级别分布应为 L0=3/L1=60/L2=91/L3=16");
+        assert_eq!((l0, l1, l2, l3), (2, 64, 85, 16), "级别分布应为 L0=2/L1=64/L2=85/L3=16");
     }
 
     #[test]
@@ -122,14 +122,17 @@ mod integration_tests {
     }
 
     #[test]
-    fn baseline_has_69_dismpp_entries() {
+    fn baseline_has_55_dismpp_entries() {
         let (doc, _) = load_directory(&workspace_rules_dir());
         let n = doc
             .items
             .iter()
             .filter(|i| i.source == RuleSource::DismppBaseline)
             .count();
-        assert_eq!(n, 69, "基线（frag-01）应为 69 条 DismppBaseline（原 70，红线移除 iTunes 备份 1 条）");
+        assert_eq!(
+            n, 55,
+            "基线（frag-01）应为 55 条 DismppBaseline（原 70，红线移除 iTunes 备份 1 条 + 0.07 需求 2 安装源保护 14 条）"
+        );
     }
 
     /// 真实规则集上的适用性判定必须**正常返回**（不 panic、不整批次全灭）。
@@ -139,7 +142,7 @@ mod integration_tests {
     #[test]
     fn real_rules_are_evaluated_and_windows10_rule_applies() {
         let (doc, _) = load_directory(&workspace_rules_dir());
-        assert_eq!(doc.items.len(), 170);
+        assert_eq!(doc.items.len(), 167);
 
         let mut applicable = 0usize;
         for it in &doc.items {

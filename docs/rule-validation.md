@@ -2,14 +2,14 @@
 
 > 生成时间(UTC):2026-12-16 00:00:00
 > 生成方式:`cargo test --workspace`(全量静态校验 + 覆盖矩阵)后核对本报告。
-> 规则目录:`rules/`(6 个片段文件)。
+> 规则目录:`rules/`(7 个片段文件)。
 
 ## 1. 结论
 
-- 规则条目:**170** 条
+- 规则条目:**167** 条
 - 校验结果:**✅ 通过** ——错误 **0**,警告 **0**,提示 **0**
-- 级别分布:L0 安全 3 / L1 建议 60 / L2 谨慎 91 / L3 高风险 16
-- 来源分布:Dism++ 基线 **69** 条 / 本项目新增 **101** 条
+- 级别分布:L0 安全 2 / L1 建议 64 / L2 谨慎 85 / L3 高风险 16
+- 来源分布:Dism++ 基线 **55** 条 / 本项目新增 **112** 条
 
 ## 2. 静态校验详情
 
@@ -31,36 +31,36 @@
 
 | 级别 | 含义 | 默认勾选 | 条数 |
 |---|---|---|---:|
-| L0 安全 | 删除后无任何功能影响 | ✅ | 3 |
-| L1 建议 | 删除后几乎无影响(会自动重建) | ✅ | 60 |
-| L2 谨慎 | 删除后可恢复但有代价(需重登/重下) | ⬜ | 91 |
+| L0 安全 | 删除后无任何功能影响 | ✅ | 2 |
+| L1 建议 | 删除后几乎无影响(会自动重建) | ✅ | 64 |
+| L2 谨慎 | 删除后可恢复但有代价(需重登/重下) | ⬜ | 85 |
 | L3 高风险 | 不可逆或影响系统,需强警告 | ⬜ | 16 |
 
 ### 3.2 按大类
 
 | 大类 | 条数 |
 |---|---:|
-| System | 28 |
+| System | 25 |
 | Win11 | 25 |
-| ThirdParty | 24 |
+| AiAgent | 25 |
+| ThirdParty | 21 |
 | ChatOffice | 17 |
-| AiAgent | 14 |
-| DevTools | 12 |
 | Browser | 11 |
 | Media | 11 |
+| DevTools | 9 |
 | OldVersionBackup | 9 |
-| DriverCache | 7 |
 | OfficeCollab | 7 |
 | Obsolete | 5 |
+| DriverCache | 2 |
 
 ### 3.3 动作构成
 
-- 含路径动作的规则:147 条(共 346 个路径动作)
-- 含引擎动作的规则:23 条(共 25 个引擎动作)
+- 含路径动作的规则:148 条(共 345 个路径动作)
+- 含引擎动作的规则:19 条(共 21 个引擎动作)
 
 | 路径动作类型 | 条数 |
 |---|---:|
-| Delete | 344 |
+| Delete | 343 |
 | EmptyDirectory | 2 |
 
 ### 3.4 引擎处理器(官方接口优先)
@@ -73,13 +73,9 @@
 | `DismComponentCleanup` | DISM 组件存储清理(官方接口,清理被取代的 WinSxS 组件) |
 | `DismDriverCleanup` | pnputil 驱动包清理(清理未使用的第三方驱动) |
 | `ExternalTool` | 外部工具桥接(调用规则指定的官方命令行) |
-| `MsiCacheOrphanCleanup` | 孤立 MSI 安装缓存清理 |
 | `NCCorruptedAppXOnlineCleanup` | 损坏的 AppX 包清理 |
 | `NCDOCacheOnlineCleanup` | 传递优化缓存清理(Delivery Optimization 官方接口) |
-| `NCInstallerFolderCleanup` | Windows\Installer 孤立安装缓存清理(走 MSI 官方语义) |
-| `NCPackageCacheFolderCleanup` | ProgramData\Package Cache 安装源缓存清理 |
 | `NCSRPointOnlineCleanup` | 系统还原点清理(vssadmin 删除历史还原点) |
-| `NCVSPackageCacheCleanup` | Visual Studio 包缓存清理 |
 | `RecycleBinEmpty` | 清空回收站 |
 | `RestorePointCreate` | 创建系统还原点(清理前回滚点) |
 | `VssAdminCleanup` | vssadmin 卷影副本清理 |
@@ -87,18 +83,13 @@
 
 ## 4. 需虚拟机破坏性实测的规则(`RequireBreakTest=true`)
 
-共 **9** 条。这些规则在纳入默认勾选前,须在快照/虚拟机中做实测,确认清理后可正常使用、无副作用。
+共 **4** 条。这些规则在纳入默认勾选前,须在快照/虚拟机中做实测,确认清理后可正常使用、无副作用。
 
 | 规则 Id | 名称 | 级别 | 类别 |
 |---|---|---|---|
 | `baseline-01-winsxs-superseded` | #被取代的WinSxS组件 | Careful | Obsolete |
-| `baseline-17-installer-dir` | #Installer目录 | Careful | System |
-| `baseline-33-package-cache` | #Package Cache目录 | Careful | System |
-| `baseline-36-vs-installer-cache` | #新版Visual Studio安装源缓存 | Careful | DevTools |
 | `baseline-59-obsolete-drivers` | #过期驱动 | Careful | DriverCache |
 | `baseline-60-obsolete-appx` | #过期Appx应用 | Careful | System |
-| `baseline-70-sqlserver-update-cache` | #Microsoft SQL Server更新缓存（by Honry、撕裂五维空间） | Careful | DevTools |
-| `baseline-73-dotnet-install-cache` | #Microsoft .NET安装缓存（by 撕裂五维空间） | Careful | DevTools |
 | `win11-appx-cleanup` | Microsoft Store 应用旧版本 | Careful | Win11 |
 
 ## 5. 聊天 / 办公类(白名单缓存)安全审查

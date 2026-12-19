@@ -83,7 +83,7 @@ fn rc_source(manifest: &Path, icon: &Path) -> String {
     let manifest = abs(manifest).display().to_string().replace('\\', "/");
     let icon = abs(icon).display().to_string().replace('\\', "/");
 
-    // 0.6.0 → 0,6,0,0（VERSIONINFO 只接受 4 段数字）。
+    // 0.7.0 → 0,7,0,0（VERSIONINFO 只接受 4 段数字）。
     let mut parts: Vec<u32> = std::env::var("CARGO_PKG_VERSION")
         .unwrap_or_else(|_| "0.0.0".into())
         .split('.')

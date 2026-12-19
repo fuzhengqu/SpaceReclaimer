@@ -13,19 +13,22 @@
 - [x] ④ 清理：回收站删除 + 三态结果，`RecycleGuard` 预检/校验堵死「静默永久删除」
 - [x] ⑤ 官方处理器 + `IsApplicable` + 残留判据 + DOP / 进度节流
 - [x] ⑥ 规则内嵌 · 清理接线 · 清单/图标 · 单 exe 绿色发布
+- [x] ⑦ 0.07：L3 行内二次勾选确认 · 移除安装源依赖项 14 条 · 国内 AI 应用与编码 Agent 宿主缓存支持（frag-07）
 
 ### 当前实现要点
 
-- **规则数据源**：`sr_core::rules::builtin`（`include_str!` 内嵌 6 个
-  `rules/*.rules.xml`，`OnceLock` 解析一次，170 条，级别 3/60/91/16）。
+- **规则数据源**：`sr_core::rules::builtin`（`include_str!` 内嵌 7 个
+  `rules/*.rules.xml`，`OnceLock` 解析一次，167 条，级别 2/64/85/16）。
   界面 crate 直接依赖 `sr-core`，冻结的界面契约 `types.rs` 形状稳定。
 - **清理接线**：`data::clean_gate` 两道门（勾选且非空 → L3 二次确认）→
   `clean_ids_with_progress`（`std::thread::scope` + 原子取号，每线程独立 `Session`，
   DOP 与扫描同源）→ `apply_clean_outcome` 只扣减真正回收掉的量。
-- **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件。
+- **L3 二次确认**：顶栏「清理」→「确认清理 / 取消」，未确认不动任何文件；
+  并在规则行内加「二次点击勾选」双保险——首次点选 L3 行标记为待确认（左侧 warn 竖条
+  + `list.l3_pending` 提示），再点同一行才真正勾选，取消勾选无需确认。
 - **资源编译**：自写 `crates/sr-app/build.rs` 调 Windows SDK `rc.exe`，把
   `app.manifest`（`requireAdministrator` + permonitorv2 + longPathAware）、图标（6 档）
-  与 VERSIONINFO（0.6.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
+  与 VERSIONINFO（0.7.0）编进 exe。`.rc` 用 UTF-16LE + BOM 写，否则中文说明乱码。
 - **WinUI 风格自绘滚动条**：gpui 没有内建 Scrollbar，`overflow_y_scroll` 只响应滚轮不画滚动条。
   `widgets::v_scrollbar` + `ScrollControl` 用 `canvas` 在滚动区右侧叠加短胶囊滑块
   （`ScrollHandle` + `.track_scroll`），三态显示：默认隐藏 → 指针进入滚动区显示 3px
@@ -44,8 +47,8 @@
 
 ## 规则集
 
-- 170 条（覆盖 Dism++ 基线 72/73）：L0=3 / L1=60 / L2=91 / L3=16。
-- 多语言：zh-Hans/zh-Hant/en/ja/ru/fr 各 170 条规则 + 18 项 UI，校验器逐语种确认
+- 167 条（覆盖 Dism++ 基线 55/70 可覆盖项）：L0=2 / L1=64 / L2=85 / L3=16。
+- 多语言：zh-Hans/zh-Hant/en/ja/ru/fr 各 167 条规则 + 18 项 UI，校验器逐语种确认
   条目数一致（孤儿/空名/重复均为 0）。
 - 聊天/办公类规则必须 `CacheOnly=true`（白名单式）。
 - 重复规则治理：`chat-*`（Careful，默认不勾）为唯一权威条目。
@@ -53,8 +56,10 @@
 ## 关键决策备忘
 
 - 引擎裁撤 2 个 Dism++ 函数：DismCompactOs、DismHardLinkMerge（功能由「被取代组件/过期驱动」覆盖）。
-- **红线裁撤 1 条上游规则**：`#64 苹果 iTunes 备份`（路径 `%AppData%\Apple Computer\MobileSync\Backup\` 属 iPhone 备份，含通讯录/照片/短信等**真实用户数据**）——按「绝不删除用户数据」红线整条移除，宁可漏清绝不错清。Dism++ 覆盖口径由 73/73 变为 **72/73**。
-- **逐条安全审计**：170 条规则全部逐条审计，产出 `docs/rule-safety-audit.md`（判定：安全 / 需加固 / 已加固 + 三层护栏依据）。
+- **红线裁撤 1 条上游规则**：`#64 苹果 iTunes 备份`（路径 `%AppData%\Apple Computer\MobileSync\Backup\` 属 iPhone 备份，含通讯录/照片/短信等**真实用户数据**）——按「绝不删除用户数据」红线整条移除，宁可漏清绝不错清。（0.07 需求 2 另移除 14 条安装源依赖项。）
+- **逐条安全审计**：全部规则逐条审计，产出 `docs/rule-safety-audit.md`（判定：安全 / 需加固 / 已加固 + 三层护栏依据）。
+- **0.07 需求 2 · 移除安装源依赖项 14 条**：凡 Warning 命中「删除后无法卸载 / 修复 / 更新」语义的规则（含 `baseline-69/70`）整条移除，避免 Office 2024 等因安装源被清而无法打开。宁可漏清，绝不错清。
+- **0.07 需求 3 · 国内 AI + 编码 Agent 宿主**：新增 `rules/frag-07-cn-ai.rules.xml`（12 条，全 `AiAgent`），覆盖通义灵码 / Trae / Qoder / CodeBuddy / Comate / JetBrains 系 IDE 缓存，以及 VS Code（`%APPDATA%\Code`）、VSCodium、Cursor 图形缓存与 Codex CLI `~/.codex\{cache,tmp}`。修正 frag-05 中指向不存在 `~/.codex\log(s)` 的死规则。调研与「为何清不出垃圾」根因见 `docs/agent-app-cache-boundaries.md`。红线照旧：绝不触碰会话历史 / 模型权重 / 凭据 / 配置 / 已装插件。
 - 删除默认进回收站，可恢复。
 - L0/L1 默认勾选；L2/L3 默认不勾；L3 必须带 Warning。
 - 受保护系统根（WinSxS / Installer / Package Cache / SoftwareDistribution 等）不得普通文件删除，必须走官方 API。

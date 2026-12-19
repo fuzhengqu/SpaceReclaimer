@@ -70,7 +70,7 @@ fn arm(state: &mut sr_ui::AppState, idx: usize, bytes: u64, items: u32, level: L
 #[test]
 fn gate_nothing_when_nothing_checked() {
     let state = initial_state();
-    // 刚启动：170 条规则、全 0、全未勾选。
+    // 刚启动：167 条规则、全 0、全未勾选。
     assert_eq!(clean_gate(&state.rules, false), CleanGate::Nothing);
     assert_eq!(clean_gate(&state.rules, true), CleanGate::Nothing);
 }
@@ -98,7 +98,7 @@ fn gate_ignores_unchecked_and_empty_rows() {
 #[test]
 fn gate_blocks_l3_until_confirmed() {
     let mut state = initial_state();
-    // 找一条真实的 L3 规则（规则集里存在 15 条），再找一条非 L3 的。
+    // 找一条真实的 L3 规则（规则集里存在 16 条），再找一条非 L3 的。
     let (l3_idx, safe_idx) = {
         let l3 = state
             .rules

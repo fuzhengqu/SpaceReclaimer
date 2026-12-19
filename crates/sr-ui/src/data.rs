@@ -1,4 +1,4 @@
-//! 数据源 —— 启动时用 `sr_core` **内嵌的真实规则**（170 条）构造初始状态。
+//! 数据源 —— 启动时用 `sr_core` **内嵌的真实规则**（167 条）构造初始状态。
 //!
 //! 规则来自 `sr_core::rules::builtin`：6 个 `rules/*.rules.xml` 片段在编译期内嵌，
 //! 启动时零读盘；本模块只做**一层薄适配**，把 `sr_core::view::RuleView` 的
@@ -27,7 +27,7 @@ pub fn shell_recycler() -> ShellRecycler {
 
 /// 构造一份完整的初始界面状态。
 ///
-/// 规则列表 170 条，`size_bytes`/`item_count` 全 0，`phase = Ready`；
+/// 规则列表 167 条，`size_bytes`/`item_count` 全 0，`phase = Ready`；
 /// 结果面板为空 —— 真实数字要等用户点「扫描」后由 [`apply_outcome`] 回填。
 pub fn initial_state() -> AppState {
     let mut state = AppState {
@@ -240,6 +240,37 @@ pub fn clean_gate(rules: &[RuleRow], l3_confirmed: bool) -> CleanGate {
     }
 }
 
+/// 单行点击的判定结果 —— [`row_toggle_plan`] 的产物。
+///
+/// 把「一次点击到底该干什么」从 GPUI 视图层抽成纯函数，便于无头测试
+/// （`tests/clean_wiring.rs` 直接断言本枚举），也避免把交互规则散落在视图里。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowTogglePlan {
+    /// 首次点击一条未勾选的 L3 行：只登记「待二次确认」，勾选态不动。
+    ArmL3Pending,
+    /// 真正切换勾选态（普通行、取消勾选、或已待确认的 L3 行第二次点击）。
+    Toggle,
+}
+
+/// 单行点击的二次确认判定（L3 风险行需连续点两次）。
+///
+/// 纯函数：只依赖「该行级别 / 当前勾选态 / 是否已处于待确认态」，返回本次点击
+/// 该走哪种动作。视图层据此决定是登记待确认还是真正切换勾选。
+///
+/// 规则：
+/// - 非 L3 行：永远是 [`RowTogglePlan::Toggle`]。
+/// - L3 行：
+///   - 已待确认（`is_pending`）→ [`RowTogglePlan::Toggle`]（第二次点击，真正勾上）。
+///   - 未勾选且未待确认 → [`RowTogglePlan::ArmL3Pending`]（第一次点击，只提醒）。
+///   - 已勾选（要取消）→ [`RowTogglePlan::Toggle`]（取消无需二次确认）。
+pub fn row_toggle_plan(level: Level, checked: bool, is_pending: bool) -> RowTogglePlan {
+    if level == Level::L3 && !checked && !is_pending {
+        RowTogglePlan::ArmL3Pending
+    } else {
+        RowTogglePlan::Toggle
+    }
+}
+
 /// 一次真实清理的汇总 —— 每条被清规则一份 [`CleanReport`]。
 ///
 /// 只包含**真正传进来的**规则 id（未勾选的规则不参与，也不会出现在这里）。
@@ -443,10 +474,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn initial_state_has_170_real_rules_with_no_sizes() {
+    fn initial_state_has_167_real_rules_with_no_sizes() {
         assert!(rules_available(), "真实规则应已装载");
         let s = initial_state();
-        assert_eq!(s.rules.len(), 170, "初始列表应为 170 条真实规则");
+        assert_eq!(s.rules.len(), 167, "初始列表应为 167 条真实规则");
         assert_eq!(s.phase, Phase::Ready);
         assert!(
             s.rules.iter().all(|r| r.size_bytes == 0 && r.item_count == 0),
@@ -461,7 +492,7 @@ mod tests {
         let s = initial_state();
         let count = |l: Level| s.rules.iter().filter(|r| r.level == l).count();
         let dist = (count(Level::L0), count(Level::L1), count(Level::L2), count(Level::L3));
-        assert_eq!(dist, (3, 60, 91, 16), "级别分布应为 L0=3/L1=60/L2=91/L3=16");
+        assert_eq!(dist, (2, 64, 85, 16), "级别分布应为 L0=2/L1=64/L2=85/L3=16");
     }
 
     #[test]
@@ -517,5 +548,46 @@ mod tests {
         // Top 项只列有命中的规则。
         assert!(res.top_items.iter().all(|r| r.size_bytes > 0));
         assert_eq!(res.top_items.len(), 3);
+    }
+
+    #[test]
+    fn row_toggle_plan_arms_first_click_on_unchecked_l3() {
+        // 未勾选、未待确认的 L3 行：第一次点击只登记待确认，不勾选。
+        assert_eq!(
+            row_toggle_plan(Level::L3, false, false),
+            RowTogglePlan::ArmL3Pending
+        );
+    }
+
+    #[test]
+    fn row_toggle_plan_toggles_second_click_on_l3() {
+        // 已待确认的 L3 行：第二次点击才真正切换勾选态。
+        assert_eq!(
+            row_toggle_plan(Level::L3, false, true),
+            RowTogglePlan::Toggle
+        );
+    }
+
+    #[test]
+    fn row_toggle_plan_unchecks_l3_without_confirm() {
+        // 已勾选的 L3 行：取消勾选无需二次确认。
+        assert_eq!(row_toggle_plan(Level::L3, true, false), RowTogglePlan::Toggle);
+        assert_eq!(row_toggle_plan(Level::L3, true, true), RowTogglePlan::Toggle);
+    }
+
+    #[test]
+    fn row_toggle_plan_keeps_non_l3_single_click() {
+        // 非 L3 行：任何情况都是单击直接切换，绝不被二次确认拦下。
+        for level in [Level::L0, Level::L1, Level::L2] {
+            for checked in [true, false] {
+                for pending in [true, false] {
+                    assert_eq!(
+                        row_toggle_plan(level, checked, pending),
+                        RowTogglePlan::Toggle,
+                        "{level:?} checked={checked} pending={pending} 应单击直接切换"
+                    );
+                }
+            }
+        }
     }
 }

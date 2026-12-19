@@ -14,7 +14,6 @@ baseline-13-system-appx	#系統內建 Appx 應用程式	移除所有系統內建
 baseline-14-windows-report	#Windows 報告	程式異常時系統留下的穩定性報告（WER 上報目錄）。	刪除後無法再向微軟回報這些當機報告；可能與當機傾印規則重疊。
 baseline-15-windows-event	#Windows 事件	Windows 執行產生的事件記錄（線上時走 wevtutil 官方介面）。	清理後事件檢視器歷史將遺失，可能影響故障鑑識。預設不勾選。
 baseline-16-windows-update-record	#Windows 更新安裝記錄	透過 Windows Update 安裝更新後儲存的記錄（SoftwareDistribution\DataStore）。	刪除後更新歷程記錄將被清空，需暫停 Windows Update 服務後由官方路由處理。
-baseline-17-installer-dir	#Installer 目錄	清理被取代的 msp 修補程式並縮減 Installer 目錄大小（走官方 NCInstallerFolderCleanup）。	（實驗性功能）清理後將無法解除安裝被取代的 msp 更新。預設不勾選。
 baseline-18-corrupted-appx	#損毀的 Appx	清理損毀的 Appx（如 VS 通用應用程式 XAML 設計工具強制刪除後殘留的損毀套件）。	
 baseline-19-restore-point	#系統還原點	刪除全部還原點後（當系統還原已啟用時）重新建立一個新的還原點。	清理後將無法使用先前建立的還原點。
 baseline-20-retail-demo	#零售示範離線內容	為 Windows 零售示範模式快取的離線內容。	
@@ -30,10 +29,8 @@ baseline-29-prefetch	#Windows 預讀取檔案（by 辰g.）	用於加速下次�
 baseline-30-thumbnail-cache	#縮圖快取	檔案總管縮圖與圖示快取（目前使用者＋所有使用者）。	清理後需重新啟動 explorer，縮圖會重建。
 baseline-31-wininet-webcache	#WinINet 網頁快取	清理各使用者與應用程式容器下 WinINet 元件的網頁快取（僅預設目錄）。	清理後網頁需重新下載快取，可能影響個別應用程式的離線內容；預設不勾選。
 baseline-32-wininet-cookies	#WinINet Cookies	清理各使用者與應用程式容器下 WinINet 元件的 Cookies（僅預設目錄）。	會清除各網站登入狀態，需重新登入所有網站/應用程式。預設不勾選。
-baseline-33-package-cache	#Package Cache 目錄	WIX 類安裝程式的安裝來源快取（無主 MSI 快取經官方路由清理）。	清理後基於 WIX 的安裝程式可正常解除安裝；升級/修復/新增元件需連網或安裝映像。
 baseline-34-defender-history	#Windows Defender 保護歷程記錄	Windows Defender 保護歷程記錄（記錄過多會導致開啟該介面當機）。	清理後無法還原被隔離檔案。
 baseline-35-webpi-cache	#WebPI 快取	Web 平台安裝程式的快取。	
-baseline-36-vs-installer-cache	#新版 Visual Studio 安裝來源快取	Visual Studio 2017+ 的安裝來源快取。	清理後升級/修復/新增元件/解除安裝 VS 2017+ 需連網。
 baseline-37-boot-backup	#Boot 備份資訊	修改啟動資訊後系統建立的備份（用於回復）。	刪除後無法回復啟動項修改。預設不勾選。
 baseline-38-hardlink-backup	#硬連結備份	硬連結合併功能留下的備份檔案（$HardLinkBackup）。	刪除後將導致硬連結合併操作無法回復！
 baseline-39-corel-videostudio	#會聲會影素材存檔	會聲會影使用過程中在 SmartProxy 目錄產生的素材存檔。	請確認所有編輯的影片皆已儲存！
@@ -56,18 +53,7 @@ baseline-55-vs-settings-logs	#Visual Studio 記錄	使用 Visual Studio 所產�
 baseline-56-idm-temp	#IDM 暫存檔案（by MS-PC2）	Internet Download Manager 暫存下載檔案。	清理 IDM 暫存檔案可能導致正在下載的工作需要重新下載！
 baseline-59-obsolete-drivers	#過期驅動程式	刪除電腦中未使用的驅動程式以節省驅動存放區空間（走 pnputil 官方路由）。	對精簡系統或手動處理過驅動程式的系統可能發生驅動簽章問題；清理前會匯出驅動以便回復。預設不勾選。
 baseline-60-obsolete-appx	#過期 Appx 應用程式	Appx 應用程式升級時留下的、不再使用的舊版本。	少數使用者回報稱使用後無法開啟 Appx 應用程式，需要重新安裝。預設不勾選。
-baseline-61-installer-patch-cache	#Installer 基線快取	使用 Installer 技術安裝的程式產生的基線快取（$PatchCache$）。	可能導致解除安裝 Office、VM 等應用程式需要安裝包；走官方路由處理。
-baseline-62-office-install-source	#Office 安裝來源	安裝 Office 後產生的安裝來源（MSOCache），刪除後能正常安裝 Office 更新。	清理後將無法解除安裝（只能升級安裝或強制刪除）；Office 2007 及以下刪除後還影響安裝更新。
-baseline-63-office-c2r-source	#Office 365/2016 安裝來源	安裝 Office 365/2016 後產生的安裝來源（ClickToRun）。	清理可能導致無法正常解除安裝 Office。
-baseline-65-realtek-audio-cache	#瑞昱音效卡驅動安裝來源快取（by YukiSakura）	瑞昱音效驅動安裝後殘留的安裝來源快取（僅 Setup/RtlUpd 等安裝器快取子目錄）。	此條目可能影響瑞昱音效卡驅動程式的解除安裝。
-baseline-66-java-install-cache	#Java 安裝來源快取（by YukiSakura）	Java 安裝後留下的安裝來源快取（jre 版本號目錄、installcache、tmpinstall）。	此條目可能影響 Java 的解除安裝。
-baseline-67-intel-driver-cache	#Intel 驅動安裝來源快取（by YukiSakura）	Intel 驅動安裝後留下的安裝來源快取。	此條目可能影響 Intel 驅動程式的解除安裝。
-baseline-68-nvidia-driver-cache	#NVIDIA 驅動安裝來源快取（by YukiSakura）	NVIDIA 驅動安裝後留下的安裝來源快取（Installer2、nvbackend\packages）。	此條目可能影響 NVIDIA 驅動程式的解除安裝。
-baseline-69-nvidia-downloader	#NVIDIA 驅動安裝包（by Ailick）	NVIDIA GeForce Experience 更新程式時產生的安裝包。	此條目可能影響 NVIDIA 驅動程式的解除安裝 預設不勾選。
-baseline-70-sqlserver-update-cache	#Microsoft SQL Server 更新快取（by Honry、撕裂五維空間）	安裝 Microsoft SQL Server 修補程式殘留的安裝快取與記錄。	此條目可能引發意外問題，需經虛擬機器破壞性實測。預設不勾選。
-baseline-71-adobe-acrobat-cache	#Adobe Acrobat 安裝來源快取（by Honry）	安裝 Adobe Acrobat 後留下的安裝快取（Setup Files）。	刪除此條目可能導致 Adobe Acrobat 無法正常解除安裝！
 baseline-72-avira-temp	#小紅傘暫存檔案	小紅傘（Avira）在自動升級過程中殘留的暫存檔案與備份。	
-baseline-73-dotnet-install-cache	#Microsoft .NET 安裝快取（by 撕裂五維空間）	安裝 Microsoft .NET 修補程式殘留的安裝快取（Multi-Targeting Pack\*\SetupCache）。	此條目可能引發意外問題，需經虛擬機器破壞性實測。預設不勾選。
 win11-eventlog-application	Windows 事件記錄（應用程式）	清除「應用程式」事件記錄中的歷史記錄（走 wevtutil 官方介面，記錄服務自動保留架構）。	清除後將失去這部分記錄的歷史鑑識線索；系統會繼續正常記錄新記錄。預設勾選。
 win11-eventlog-system	Windows 事件記錄（系統）	清除「系統」事件記錄中的歷史記錄（走 wevtutil 官方介面）。	清除後將失去這部分記錄的歷史鑑識線索；系統會繼續正常記錄新記錄。預設勾選。
 win11-eventlog-setup	Windows 事件記錄（安裝）	清除「Setup」安裝事件記錄中的歷史記錄（走 wevtutil 官方介面）。	

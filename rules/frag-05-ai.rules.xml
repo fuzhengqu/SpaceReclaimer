@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   片段 05：AI Agent 应用缓存清理（新规）。
-  覆盖 Q13 选定的 10 大类：Claude / ChatGPT+Codex / GitHub Copilot / Cursor /
+  覆盖 Q13 选定的 10 大类：Claude / ChatGPT / GitHub Copilot / Cursor /
   Windsurf / Ollama / LM Studio / ComfyUI / SD WebUI / Continue+Cline+Aider。
+  Codex CLI 缓存规则见 frag-07（旧 log 目录规则为死规则，已移除）。
   红线：绝不动「模型权重 / 生成作品 / 对话历史 / API Key 与凭据 / 配置文件」。
   仅清官方或权威来源确认可自动重建的「清洗缓存/日志/临时/更新包」。
   来源：docs/app-cache-boundaries.md（逐目录判据）。
@@ -50,16 +51,8 @@
     </Paths>
   </Item>
 
-  <Item Id="ai-codex-cli-log" Name="Codex CLI 日志（保留凭据与配置）" Level="Careful" Category="AiAgent"
-        Source="NewRule" Group="AI Agent 应用">
-    <Description>Codex CLI（~/.codex）下的日志目录；不含 config、auth、sessions（配置与凭据）。</Description>
-    <Warning>仅清 log 子目录；绝不触碰 auth/config/sessions。默认不勾选。</Warning>
-    <Applicable><FileExist>%USERPROFILE%\.codex</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\log\" />
-      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\logs\" />
-    </Paths>
-  </Item>
+  <!-- Codex CLI 的缓存规则已迁至 frag-07（ai-codex-cli-cache）：旧规则指向不存在的
+       ~/.codex\log\ 与 ~/.codex\logs\ 目录（实测死规则），已移除。 -->
 
   <!-- ===== AI-3 GitHub Copilot ===== -->
 

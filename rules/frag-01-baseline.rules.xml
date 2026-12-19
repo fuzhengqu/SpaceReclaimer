@@ -189,16 +189,6 @@
     </Actions>
   </Item>
 
-  <Item Id="baseline-17-installer-dir" Name="#Installer目录" Level="Careful" Category="System"
-        Source="DismppBaseline" BaselineNo="17" Group="#系统相关" RequireBreakTest="true">
-    <Description>清理被取代的 msp 补丁并减少 Installer 目录大小（走官方 NCInstallerFolderCleanup）。</Description>
-    <Warning>（实验性功能）清理后将无法卸载被取代的 msp 更新。默认不勾选。</Warning>
-    <Applicable><FileExist>%SystemDrive%\Windows\Installer</FileExist></Applicable>
-    <Actions>
-      <RuleAction Handler="NCInstallerFolderCleanup" RequireElevation="true" BackupFirst="true" />
-    </Actions>
-  </Item>
-
   <Item Id="baseline-18-corrupted-appx" Name="#损坏的Appx" Level="Careful" Category="System"
         Source="DismppBaseline" BaselineNo="18" Group="#系统相关">
     <Description>清理损坏的 Appx（如 VS 通用应用 XAML 设计器暴力删除后残留的损坏包）。仅移除经逐一校验确实损坏、且无法修复的包，可正常使用的包一律不动。</Description>
@@ -359,16 +349,6 @@
 
   <!-- ===== #应用程序 ===== -->
 
-  <Item Id="baseline-33-package-cache" Name="#Package Cache目录" Level="Careful" Category="System"
-        Source="DismppBaseline" BaselineNo="33" Group="#应用程序" RequireBreakTest="true">
-    <Description>WIX 类安装程序的安装源缓存（无主 MSI 缓存经官方路由清理）。</Description>
-    <Warning>清理后基于 WIX 的安装程序可正常卸载；升级/修复/增添组件需联网或安装镜像。</Warning>
-    <Applicable><FileExist>%ProgramData%\Package Cache</FileExist></Applicable>
-    <Actions>
-      <RuleAction Handler="NCPackageCacheFolderCleanup" RequireElevation="true" BackupFirst="true" />
-    </Actions>
-  </Item>
-
   <Item Id="baseline-34-defender-history" Name="#Windows Defender保护历史记录" Level="Careful" Category="System"
         Source="DismppBaseline" BaselineNo="34" Group="#应用程序">
     <Description>Windows Defender 保护历史记录（日志过多会导致打开该界面闪退）。</Description>
@@ -386,16 +366,6 @@
     <Paths>
       <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Local\Microsoft\Web Platform Installer\" />
     </Paths>
-  </Item>
-
-  <Item Id="baseline-36-vs-installer-cache" Name="#新版Visual Studio安装源缓存" Level="Careful" Category="DevTools"
-        Source="DismppBaseline" BaselineNo="36" Group="#应用程序" RequireBreakTest="true">
-    <Description>Visual Studio 2017+ 的安装源缓存。</Description>
-    <Warning>清理后升级/修复/增添组件/卸载 VS 2017+ 需联网。</Warning>
-    <Applicable><FileExist>%ProgramData%\Microsoft\VisualStudio\Packages</FileExist></Applicable>
-    <Actions>
-      <RuleAction Handler="NCVSPackageCacheCleanup" RequireElevation="true" BackupFirst="true" />
-    </Actions>
   </Item>
 
   <!-- ===== #备份文件 ===== -->
@@ -628,121 +598,22 @@
     </Actions>
   </Item>
 
-  <Item Id="baseline-61-installer-patch-cache" Name="#Installer基线缓存" Level="Safe" Category="System"
-        Source="DismppBaseline" BaselineNo="61" Group="#系统相关">
-    <Description>使用 Installer 技术安装的程序产生的基线缓存（$PatchCache$）。</Description>
-    <Warning>可能导致卸载 Office、VM 等应用需要安装包；走官方路由处理。</Warning>
-    <Applicable><FileExist>%SystemRoot%\Installer\$PatchCache$</FileExist></Applicable>
-    <Actions>
-      <RuleAction Handler="MsiCacheOrphanCleanup" RequireElevation="true" BackupFirst="true" />
-    </Actions>
-  </Item>
-
-  <!-- 安全决策 B：#3 安装源保护。
-       上游 Dism++ 将 Office 安装源列为 L0 安全；实测删除 MSOCache 后卸载 Office 会报
-       「找不到安装源」，破坏卸载能力。本片段将其降级为 L2 谨慎，默认不勾，并加「影响卸载」提示。
-       UninstallSourceGuard（引擎侧）会在执行时再次校验，确保不留半删除状态。 -->
-  <Item Id="baseline-62-office-install-source" Name="#Office安装源" Level="Careful" Category="ThirdParty"
-        Source="DismppBaseline" BaselineNo="62" Group="#应用程序">
-    <Description>安装 Office 后产生的安装源（MSOCache）。</Description>
-    <Warning>清理后将无法卸载 Office（只能升级安装或强行删除）；Office 2007 及以下删除后还影响安装更新。默认不勾选。</Warning>
-    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Office</RegExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\"><Query>MSOCache</Query></RulePath>
-    </Paths>
-  </Item>
-
-  <Item Id="baseline-63-office-c2r-source" Name="#Office 365/2016安装源" Level="Careful" Category="ThirdParty"
-        Source="DismppBaseline" BaselineNo="63" Group="#应用程序">
-    <Description>安装 Office 365/2016 后产生的安装源（ClickToRun）。</Description>
-    <Warning>清理可能导致无法正常卸载 Office。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramData%\Microsoft\ClickToRun\</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramData%\Microsoft\ClickToRun\"><Excluded>MachineData</Excluded><Excluded>UserData</Excluded></RulePath>
-    </Paths>
-  </Item>
+  <!-- 安全决策 B 升级（0.07 需求 2）：上游 Dism++ 的 baseline-61/62/63 均为「安装源缓存」——
+       $PatchCache$、MSOCache、ClickToRun。实测删除后 Office / 组件卸载会报「找不到安装源」，
+       破坏应用卸载/修复/更新能力。按新红线「凡 Warning 命中『删除后无法卸载/修复/更新』语义的
+       规则项整条移除」，这三项直接删除，不再提供该清理项（宁可漏清，绝不错清）。 -->
 
   <!-- 红线删除：上游 baseline-64「苹果 iTunes 备份」路径为 MobileSync\Backup\（iPhone 备份，
        含通讯录/照片/短信等真实用户数据）。上游无对应缓存路径可收窄，按红线「绝不删除用户数据」
        整条移除，不再提供该清理项（宁可漏清，绝不错清）。 -->
 
-  <Item Id="baseline-65-realtek-audio-cache" Name="#瑞昱声卡驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
-        Source="DismppBaseline" BaselineNo="65" Group="#缓存文件">
-    <Description>瑞昱声卡安装后残留的安装源缓存（仅 Setup/RtlUpd 等安装器缓存子目录）。</Description>
-    <Warning>此条目可能影响瑞昱声卡驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramFiles%\Realtek\Audio</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Realtek\Audio\"><Query>Setup</Query><Query>RtlUpd</Query><Query>SetupCache</Query></RulePath>
-    </Paths>
-  </Item>
+  <!-- 安全决策 B 升级（0.07 需求 2）：baseline-65/66/67/68/69 均为第三方驱动/运行时的「安装源缓存」
+       （瑞昱声卡、Java、Intel、英伟达驱动安装源与安装包），Warning 均明确「可能影响卸载（找不到
+       安装源）」。按新红线整条移除，不再提供，避免清理后驱动无法卸载。 -->
 
-  <Item Id="baseline-66-java-install-cache" Name="#Java安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
-        Source="DismppBaseline" BaselineNo="66" Group="#缓存文件">
-    <Description>Java 安装后留下的安装源缓存（jre 版本号目录、installcache、tmpinstall）。</Description>
-    <Warning>此条目可能影响 Java 的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
-    <Applicable><RegExist>HKEY_LOCAL_MACHINE\SOFTWARE\JavaSoft</RegExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\Roaming\Oracle\Java\"><Query>jre*.*.*_*</Query><Query>installcache</Query><Query>tmpinstall</Query></RulePath>
-    </Paths>
-  </Item>
-
-  <Item Id="baseline-67-intel-driver-cache" Name="#Intel驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
-        Source="DismppBaseline" BaselineNo="67" Group="#缓存文件">
-    <Description>Intel 驱动安装后留下的安装源缓存。</Description>
-    <Warning>此条目可能影响 Intel 驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramData%\Intel\Package Cache</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramData%\Intel\Package Cache\" />
-    </Paths>
-  </Item>
-
-  <Item Id="baseline-68-nvidia-driver-cache" Name="#英伟达驱动安装源缓存（by YukiSakura）" Level="Careful" Category="DriverCache"
-        Source="DismppBaseline" BaselineNo="68" Group="#缓存文件">
-    <Description>英伟达驱动安装后留下的安装源缓存（Installer2、nvbackend\packages）。</Description>
-    <Warning>此条目可能影响英伟达驱动的卸载（删除后卸载程序可能找不到安装源）。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramFiles%\NVIDIA Corporation</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\NVIDIA Corporation\Installer2\" />
-      <RulePath Kind="Delete" RootPath="%SystemDrive%\Users\*\AppData\NVIDIA\nvbackend\packages\" />
-    </Paths>
-  </Item>
-
-  <!-- 安全修订：上游标为 L1 推荐（默认勾选），但 Warning 明确「可能影响英伟达驱动的卸载」，
-       名实不符。降级为 L2 谨慎（默认不勾），避免被默认清理而破坏驱动卸载能力。 -->
-  <Item Id="baseline-69-nvidia-downloader" Name="#英伟达驱动安装包（by Ailick）" Level="Careful" Category="DriverCache"
-        Source="DismppBaseline" BaselineNo="69" Group="#临时文件">
-    <Description>NVIDIA GeForce Experience 更新程序时产生的安装包。</Description>
-    <Warning>此条目可能影响英伟达驱动的卸载。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramData%\NVIDIA Corporation\Downloader</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramData%\NVIDIA Corporation\Downloader\" />
-    </Paths>
-  </Item>
-
-  <Item Id="baseline-70-sqlserver-update-cache" Name="#Microsoft SQL Server更新缓存（by Honry、撕裂五维空间）" Level="Careful" Category="DevTools"
-        Source="DismppBaseline" BaselineNo="70" Group="#缓存文件" RequireBreakTest="true">
-    <Description>安装 Microsoft SQL Server 补丁残留的安装缓存与日志。</Description>
-    <Warning>此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramFiles%\Microsoft SQL Server</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft SQL Server\*\Setup Bootstrap\"><Query>Update Cache</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft SQL Server\*\Setup Bootstrap\"><Query>Update Cache</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft SQL Server\*\Setup Bootstrap\Log\" />
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft SQL Server\*\Setup Bootstrap\Log\" />
-    </Paths>
-  </Item>
-
-  <!-- 安全修订：上游标为 L0 安全，但 Warning 明确「可能导致 Adobe Acrobat 无法正常卸载」，名实不符。
-       本片段降级为 L2 谨慎（默认不勾），避免被当作安全项默认清理而破坏卸载能力。 -->
-  <Item Id="baseline-71-adobe-acrobat-cache" Name="#Adobe Acrobat安装源缓存（by Honry）" Level="Careful" Category="ThirdParty"
-        Source="DismppBaseline" BaselineNo="71" Group="#缓存文件">
-    <Description>安装 Adobe Acrobat 后留下的安装缓存（Setup Files）。</Description>
-    <Warning>删除此条目可能导致 Adobe Acrobat 无法正常卸载！默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Adobe\Acrobat DC\Setup Files\" />
-    </Paths>
-  </Item>
+  <!-- 安全决策 B 升级（0.07 需求 2）：baseline-70「SQL Server 更新缓存」、baseline-71「Adobe Acrobat
+       安装源缓存」、baseline-73「.NET 安装缓存」均属安装源/更新缓存，Warning 命中「无法正常卸载 /
+       可能引发意外问题」。按新红线整条移除，不再提供。 -->
 
   <Item Id="baseline-72-avira-temp" Name="#小红伞临时文件" Level="Safe" Category="ThirdParty"
         Source="DismppBaseline" BaselineNo="72" Group="#临时文件">
@@ -750,17 +621,6 @@
     <Applicable><FileExist>%ProgramData%\Avira</FileExist></Applicable>
     <Paths>
       <RulePath Kind="Delete" RootPath="%ProgramData%\Avira\*\" CacheOnly="true"><Query>TEMP</Query><Query>BACKUP</Query></RulePath>
-    </Paths>
-  </Item>
-
-  <Item Id="baseline-73-dotnet-install-cache" Name="#Microsoft .NET安装缓存（by 撕裂五维空间）" Level="Careful" Category="DevTools"
-        Source="DismppBaseline" BaselineNo="73" Group="#缓存文件" RequireBreakTest="true">
-    <Description>安装 Microsoft .NET 补丁残留的安装缓存（Multi-Targeting Pack\*\SetupCache）。</Description>
-    <Warning>此条目可能引发意外问题，需经虚拟机破坏性实测。默认不勾选。</Warning>
-    <Applicable><FileExist>%ProgramFiles%\Microsoft.NET\Multi-Targeting Pack</FileExist></Applicable>
-    <Paths>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles%\Microsoft.NET\Multi-Targeting Pack\*\"><Query>SetupCache</Query></RulePath>
-      <RulePath Kind="Delete" RootPath="%ProgramFiles(x86)%\Microsoft.NET\Multi-Targeting Pack\*\"><Query>SetupCache</Query></RulePath>
     </Paths>
   </Item>
 

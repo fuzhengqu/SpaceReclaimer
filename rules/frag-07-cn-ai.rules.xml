@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  片段 07：国内 AI 应用 + 编码 Agent 宿主 + 本地模型的缓存清理（需求 3 增量）。
+
+  背景（详见 docs/agent-app-cache-boundaries.md）：
+   - 旧 frag-05 的 Codex 规则指向不存在的 ~/.codex\log\ 与 ~/.codex\logs\ 目录（死规则）；
+   - 本机唯一产生大量可清垃圾的是 %APPDATA%\Code（VS Code / Copilot 宿主）；
+   - 国内 AI 应用此前一条规则都没有。
+
+  红线（不可违反）：绝不动「模型权重 / 生成作品 / 对话历史 / API Key 与凭据 /
+   配置与规则文件 / 已安装插件与扩展本体」。只清官方或权威来源确认可自动重建的
+   「缓存 / 日志 / 临时」目录，且每个被删目录的**叶子名**必须命中
+   sr-core 的缓存目录白名单（guardrails::CACHE_DIRECTORY_NAMES / CACHE_NAME_PATTERNS），
+   否则 CacheOnly 校验直接拒绝。
+
+  级别约定：
+   - Recommended(L1)：缓存/日志语义明确、程序自动重建，默认勾选；
+   - Careful(L2)：路径存在少量不确定性（第三方实测/派生 IDE 命名），默认不勾选。
+
+  本片段为纯增量。
+-->
+<Rules SchemaVersion="1.0" SourceFile="frag-07-cn-ai.rules.xml">
+
+  <!-- ===== CN-AI-1 通义灵码 TONGYI Lingma（阿里云） ===== -->
+
+  <Item Id="ai-lingma-cache" Name="通义灵码缓存与日志（保留记忆与配置）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>通义灵码（阿里云）用户数据根 ~/.lingma 下的缓存与日志子目录；不含记忆库、账号凭据与设置。</Description>
+    <Warning>仅清缓存与日志；记忆库（2.5 起）与账号配置不动，删后首次使用会重建索引。默认不勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.lingma</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.lingma\" CacheOnly="true">
+        <Query>cache</Query>
+        <Query>Cache</Query>
+        <Query>logs</Query>
+        <Query>log</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== CN-AI-2 Trae / Trae CN（字节跳动） ===== -->
+
+  <Item Id="ai-trae-cache" Name="Trae / Trae CN 缓存与日志（保留会话与状态）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>Trae 与 Trae CN（VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User\globalStorage\state.vscdb（会话/鉴权状态）与 User\workspaceStorage（含对话）。</Description>
+    <Warning>仅清缓存与日志；会话历史与鉴权状态不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Trae\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Trae CN\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== CN-AI-3 阿里 Qoder ===== -->
+
+  <Item Id="ai-qoder-cache" Name="Qoder 缓存与日志（保留会话与状态）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>Qoder（阿里，VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User 下的状态数据库与会话。</Description>
+    <Warning>仅清缓存与日志；会话历史与鉴权状态不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Qoder\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== CN-AI-4 腾讯 CodeBuddy ===== -->
+
+  <Item Id="ai-codebuddy-cache" Name="腾讯 CodeBuddy 缓存与日志（保留会话与状态）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>腾讯 CodeBuddy（VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User 下的状态数据库与会话。</Description>
+    <Warning>仅清缓存与日志；会话历史与鉴权状态不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\CodeBuddy\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== CN-AI-5 百度 Comate / MarsCode ===== -->
+
+  <Item Id="ai-comate-cache" Name="百度 Comate / MarsCode 缓存与日志（保留会话与状态）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>百度 Comate（原 MarsCode，VS Code 派生）的 Cache、CachedData、Code Cache、GPUCache 与 logs；不含 User 下的状态数据库与会话。</Description>
+    <Warning>仅清缓存与日志；会话历史与鉴权状态不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Comate\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\MarsCode\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>CachedData</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== CN-AI-6 JetBrains 系（CodeGeeX / 通义灵码 / AI Assistant 宿主） ===== -->
+
+  <Item Id="ai-jetbrains-cache" Name="JetBrains IDE 缓存与日志（保留配置与插件）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="国内 AI 应用">
+    <Description>JetBrains 系 IDE（CodeGeeX / 通义灵码 / AI Assistant 的宿主）在 %LOCALAPPDATA%\JetBrains 下的 caches 与 log 目录，等价于官方「Invalidate Caches / Restart」；不含 %APPDATA%\JetBrains 的配置、插件与设置。</Description>
+    <Warning>仅清索引缓存与日志；配置与插件不动，删后首次打开工程会重建索引。默认勾选。</Warning>
+    <Applicable><FileExist>%LOCALAPPDATA%\JetBrains</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\JetBrains\" CacheOnly="true">
+        <Query>caches</Query>
+        <Query>log</Query>
+        <Query>logs</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== AGENT-1 VS Code / Copilot 宿主缓存（本机主要垃圾来源） ===== -->
+
+  <Item Id="ai-vscode-cache" Name="VS Code 宿主缓存（保留工作区与聊天记录）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="编码 Agent 宿主">
+    <Description>VS Code（%APPDATA%\Code）的图形/配置缓存（DawnCache、DawnGraphiteCache、DawnWebGPUCache、CachedExtensionVSIXs）与通用缓存（Cache、Code Cache、GPUCache、blob_storage）；绝不触碰 User\globalStorage（含 Copilot 凭据）、User\workspaceStorage（含聊天记录）、agent-host 与 settings.json。</Description>
+    <Warning>仅清可重建缓存；工作区状态与聊天记录（workspaceStorage）绝不纳入。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Code</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>DawnCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
+        <Query>CachedExtensionVSIXs</Query>
+        <Query>blob_storage</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== AGENT-2 VSCodium / Code - Insiders（VS Code 派生同族） ===== -->
+
+  <Item Id="ai-vscodium-cache" Name="VSCodium / Code - Insiders 缓存（保留工作区与聊天记录）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="编码 Agent 宿主">
+    <Description>VSCodium 与 Code - Insiders 的图形/配置缓存与通用缓存；绝不触碰 User\globalStorage 与 User\workspaceStorage。</Description>
+    <Warning>仅清可重建缓存；工作区状态与聊天记录不动。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\VSCodium\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>DawnCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
+        <Query>CachedExtensionVSIXs</Query>
+        <Query>blob_storage</Query>
+      </RulePath>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Code - Insiders\" CacheOnly="true">
+        <Query>Cache</Query>
+        <Query>Code Cache</Query>
+        <Query>GPUCache</Query>
+        <Query>DawnCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
+        <Query>CachedExtensionVSIXs</Query>
+        <Query>blob_storage</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== AGENT-3 OpenAI Codex CLI（修正 frag-05 死规则） ===== -->
+
+  <Item Id="ai-codex-cli-cache" Name="Codex CLI 缓存与临时目录（保留凭据/配置/会话）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="编码 Agent 宿主">
+    <Description>Codex CLI（~/.codex）的运行时缓存目录 cache 与临时目录 tmp；绝不触碰 sessions（对话会话）、plugins（已装插件）、auth.json、config.toml、memories*、skills、rules。</Description>
+    <Warning>仅清 cache 与 tmp 缓存；对话会话(sessions)、已装插件(plugins)、凭据与配置绝不纳入。默认不勾选。</Warning>
+    <Applicable><FileExist>%USERPROFILE%\.codex</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\cache\" CacheOnly="true" />
+      <RulePath Kind="Delete" RootPath="%USERPROFILE%\.codex\tmp\" CacheOnly="true" />
+    </Paths>
+  </Item>
+
+  <!-- ===== AGENT-4 Cursor / Windsurf 图形缓存补强（DawnCache 族） ===== -->
+
+  <Item Id="ai-cursor-dawn-cache" Name="Cursor 图形缓存补强（保留会话与状态）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="编码 Agent 宿主">
+    <Description>Cursor 的 DawnCache、DawnGraphiteCache、DawnWebGPUCache、CachedExtensionVSIXs 与 blob_storage 等通用缓存；不含 User\globalStorage\state.vscdb 与 .cursor 下的会话记录。</Description>
+    <Warning>仅清图形/扩展缓存；聊天历史与编辑器状态不动。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\Cursor</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\Cursor\" CacheOnly="true">
+        <Query>DawnCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
+        <Query>CachedExtensionVSIXs</Query>
+        <Query>blob_storage</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <!-- ===== AGENT-5 本地模型应用补强（绝不触碰模型与作品） ===== -->
+
+  <Item Id="ai-ollama-server-log" Name="Ollama 应用缓存目录（绝不触碰模型）" Level="Careful" Category="AiAgent"
+        Source="NewRule" Group="本地模型应用">
+    <Description>Ollama 在 %LOCALAPPDATA%\Ollama 下的缓存目录（若存在）；绝不触碰 ~/.ollama\models 模型权重与 blobs/manifests，也不触碰本体安装目录。</Description>
+    <Warning>仅清缓存目录；删除模型=需重新下载数十 GB，本规则绝不纳入模型目录。默认不勾选。</Warning>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%LOCALAPPDATA%\Ollama\" CacheOnly="true">
+        <Query>cache</Query>
+        <Query>Cache</Query>
+        <Query>GPUCache</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+  <Item Id="ai-lmstudio-cache-extra" Name="LM Studio 图形与扩展缓存（绝不触碰模型）" Level="Recommended" Category="AiAgent"
+        Source="NewRule" Group="本地模型应用">
+    <Description>LM Studio 的 DawnCache、DawnGraphiteCache、DawnWebGPUCache、CachedData、blob_storage 等通用缓存；绝不触碰 ~/.lmstudio\models 模型目录与 settings。</Description>
+    <Warning>仅清图形/扩展缓存；模型目录与设置不动。默认勾选。</Warning>
+    <Applicable><FileExist>%APPDATA%\LM Studio</FileExist></Applicable>
+    <Paths>
+      <RulePath Kind="Delete" RootPath="%APPDATA%\LM Studio\" CacheOnly="true">
+        <Query>DawnCache</Query>
+        <Query>DawnGraphiteCache</Query>
+        <Query>DawnWebGPUCache</Query>
+        <Query>CachedData</Query>
+        <Query>blob_storage</Query>
+      </RulePath>
+    </Paths>
+  </Item>
+
+</Rules>

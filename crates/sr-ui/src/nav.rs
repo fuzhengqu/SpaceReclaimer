@@ -32,9 +32,23 @@ const NAV_WIDTH: f32 = 208.0;
 pub fn nav_tree(
     state: &AppState,
     theme: &Theme,
+    pending_l3: &std::collections::HashSet<usize>,
     cx: &mut Context<AppView>,
 ) -> impl IntoElement {
     let lang = state.lang;
+    // 某分类下待二次确认的 L3 行数（只算该分类；`None` = 全部）。
+    let pending_in = |cat: Option<Category>| -> usize {
+        pending_l3
+            .iter()
+            .filter(|&&i| {
+                state
+                    .rules
+                    .get(i)
+                    .map(|r| cat.is_none_or(|c| r.category == c))
+                    .unwrap_or(false)
+            })
+            .count()
+    };
 
     let mut col = div()
         .flex()
@@ -97,6 +111,22 @@ pub fn nav_tree(
             theme,
             cx,
         ));
+        // 该分类有 L3 行被批量置为待确认态：给一行小提示，说明还要逐条再点一次。
+        let n = pending_in(Some(cat));
+        if n > 0 {
+            col = col.child(
+                div()
+                    .px(px(theme.row_pad_x))
+                    .pb(px(4.0))
+                    .text_size(px(theme.font_small))
+                    .text_color(theme.warn)
+                    .child(SharedString::from(format!(
+                        "{}{}",
+                        t(lang, "nav.l3_batch_hint"),
+                        n
+                    ))),
+            );
+        }
     }
 
     col

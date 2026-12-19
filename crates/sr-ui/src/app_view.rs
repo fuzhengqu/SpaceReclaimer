@@ -27,11 +27,11 @@ use gpui::{
 
 use crate::data::{
     apply_clean_outcome, apply_outcome, clean_ids_with_progress, initial_state, rule_count,
-    scan_now_with_progress, shell_recycler,
+    row_toggle_plan, scan_now_with_progress, shell_recycler, RowTogglePlan,
 };
 use crate::i18n::{t, tf};
 use crate::resolve_open_target;
-use crate::types::{AppState, Category, Lang, TriState, format_bytes};
+use crate::types::{AppState, Category, Lang, Level, TriState, format_bytes};
 
 use crate::detail::detail_panel;
 use crate::nav::nav_tree;
@@ -86,6 +86,13 @@ pub struct AppView {
     /// 界面上「清理」按钮变成「确认清理 / 取消」，`n` 只用于文案。
     /// 未确认时**绝不**进入清理。
     confirm_l3: Option<usize>,
+    /// 行内「二次勾选确认」的待确认集合（L3 风险行的行号）。
+    ///
+    /// L3 行第一次点勾只登记到这里（`TriState` 不变），同一行再点一次才真正
+    /// 勾上；点其他行 / 切换分类 / 重新扫描会清空。与清理前的
+    /// [`confirm_l3`] 门构成「勾选两次 + 清理再确认」双保险。
+    /// 用集合而非单值：分类批量勾选时会把该分类下所有 L3 行一起登记为待确认。
+    pending_l3: std::collections::HashSet<usize>,
     /// 清理一行短摘要（进度行显示）。
     clean_note: Option<CleanNote>,
     /// 底部结果面板的「告警详情」是否展开（默认收起，新一轮扫描/清理时复位）。
@@ -117,6 +124,7 @@ impl AppView {
             path_hint: None,
             scan_progress: 0.0,
             confirm_l3: None,
+            pending_l3: std::collections::HashSet::new(),
             clean_note: None,
             alert_expanded: false,
             list_scroll: ScrollControl::new(),
@@ -125,15 +133,52 @@ impl AppView {
         }
     }
 
+    /// 勾选/取消一行。
+    ///
+    /// **L3 风险行需行内二次点击确认**（参考 Dism++ 的同项二次确认）：
+    /// - 目标为「勾选」且该行是 L3：第一次点只把行号登记进 [`Self::pending_l3`]
+    ///   （`TriState` 不变，行内显示「再点一次确认」），同一行再点一次才真正勾上。
+    /// - 点**任何其他行**会清掉整个待确认集合（只认同一行连续两次）。
+    /// - 取消勾选、非 L3 行：行为完全不变。
     pub fn toggle_row(&mut self, idx: usize, cx: &mut Context<Self>) {
+        let Some(row) = self.state.rules.get(idx) else {
+            return;
+        };
+        let checked = row.checked.is_checked();
+        // 目标为「勾选一条 L3」：走二次确认，未确认前不动勾选态。
+        if row_toggle_plan(row.level, checked, self.pending_l3.contains(&idx))
+            == RowTogglePlan::ArmL3Pending
+        {
+            // 点其他行会清空待确认集合：先清掉别的，只留当前行。
+            self.pending_l3.clear();
+            self.pending_l3.insert(idx);
+            self.state.focused = Some(idx);
+            self.path_hint = None;
+            cx.notify();
+            return;
+        }
         if let Some(row) = self.state.rules.get_mut(idx) {
             row.checked = match row.checked {
                 TriState::Checked => TriState::Unchecked,
                 _ => TriState::Checked,
             };
         }
+        // 任何一次真正生效的勾选都清掉待确认态。
+        self.pending_l3.clear();
         self.state.recompute_selection();
         cx.notify();
+    }
+
+    /// 该行是否处于「L3 待二次确认」态（供列表行渲染读取）。
+    pub fn is_pending_l3(&self, idx: usize) -> bool {
+        self.pending_l3.contains(&idx)
+    }
+
+    /// 清空所有行内待确认态（切换分类 / 重新扫描时调用）。
+    fn clear_pending_l3(&mut self) {
+        if !self.pending_l3.is_empty() {
+            self.pending_l3.clear();
+        }
     }
 
     pub fn toggle_category_pub(&mut self, cat: Category, cx: &mut Context<Self>) {
@@ -147,16 +192,46 @@ impl AppView {
             .iter()
             .filter(|r| r.category == cat)
             .all(|r| r.checked.is_checked());
-        let target = if all_checked {
-            TriState::Unchecked
-        } else {
-            TriState::Checked
-        };
-        for r in self.state.rules.iter_mut().filter(|r| r.category == cat) {
-            r.checked = target;
+        // 分类全选取消：把所有非 L3 行清掉，并清掉待确认态。
+        if all_checked {
+            for r in self.state.rules.iter_mut().filter(|r| r.category == cat) {
+                r.checked = TriState::Unchecked;
+            }
+            self.pending_l3.clear();
+            self.state.recompute_selection();
+            cx.notify();
+            return;
+        }
+        // 分类全选：非 L3 行照常勾上；**L3 行批量置为待确认态**（不直接勾），
+        // 需要用户逐条再点一次确认 —— 避免一键勾上全部高风险项。
+        self.pending_l3.clear();
+        for (idx, r) in self.state.rules.iter_mut().enumerate() {
+            if r.category != cat {
+                continue;
+            }
+            if r.level == Level::L3 {
+                r.checked = TriState::Unchecked;
+                self.pending_l3.insert(idx);
+            } else {
+                r.checked = TriState::Checked;
+            }
         }
         self.state.recompute_selection();
         cx.notify();
+    }
+
+    /// 某分类下处于「L3 待确认」态的行数（供导航行提示文案）。
+    pub fn pending_l3_in_category(&self, cat: Option<Category>) -> usize {
+        self.pending_l3
+            .iter()
+            .filter(|&&i| {
+                self.state
+                    .rules
+                    .get(i)
+                    .map(|r| cat.is_none_or(|c| r.category == c))
+                    .unwrap_or(false)
+            })
+            .count()
     }
 
     pub fn select_category_pub(&mut self, cat: Option<Category>, cx: &mut Context<Self>) {
@@ -164,6 +239,8 @@ impl AppView {
         self.state.filter = cat;
         self.state.focused = None;
         self.path_hint = None;
+        // 切换分类 = 换了视图范围，行内待确认态不再成立。
+        self.clear_pending_l3();
         cx.notify();
     }
 
@@ -289,6 +366,7 @@ impl AppView {
         self.path_hint = None;
         // 新一次扫描从干净状态开始：上一次的清理提示/待确认态不再成立。
         self.confirm_l3 = None;
+        self.pending_l3.clear();
         self.clean_note = None;
         self.alert_expanded = false;
         // 扫描过程不占屏幕：用户没手动动过面板时先收回，扫完再自动展开。
@@ -566,9 +644,15 @@ impl Render for AppView {
                     .min_h(px(0.0))
                     .overflow_hidden()
                     // 左：导航树
-                    .child(nav_tree(&self.state, &theme, cx))
+                    .child(nav_tree(&self.state, &theme, &self.pending_l3, cx))
                     // 中：规则列表
-                    .child(rule_list(&self.state, &theme, &self.list_scroll, cx))
+                    .child(rule_list(
+                        &self.state,
+                        &theme,
+                        &self.list_scroll,
+                        &self.pending_l3,
+                        cx,
+                    ))
                     // 右：详情面板
                     .child(detail_panel(
                         &self.state,

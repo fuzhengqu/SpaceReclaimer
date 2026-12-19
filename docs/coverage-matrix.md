@@ -6,9 +6,10 @@
 ## 总览
 
 - 上游清理项:**73** 条
-- 本程序直接对应:**70** 条(映射到 `baseline-*` 规则)
+- 本程序直接对应:**55** 条(映射到 `baseline-*` 规则)
 - 主动裁撤:**2** 条 —— CompactOs(#57)、硬链接合并(#58)。裁撤理由见下表脚注。
-- 本程序新增(超出上游):**101** 条(Win11 深清 + 第三方激进全覆盖 + 聊天办公 + AI),总额 **170** 条。
+- 0.07 需求 2 移除:**14** 条 —— 凡「删除后无法卸载 / 修复 / 更新」的安装源依赖项整条移除(见下表)。宁可漏清、绝不错清。
+- 本程序新增(超出上游):**112** 条(Win11 深清 + 第三方激进全覆盖 + 聊天办公 + AI),总额 **167** 条。
 
 ## 逐条对照
 
@@ -30,7 +31,7 @@
 | 14 | L3(风险) | #Windows鎶ュ憡 | ✅ 已覆盖 | `baseline-14-windows-report` | Risky |
 | 15 | L3(风险) | #Windows浜嬩欢 | ✅ 已覆盖 | `baseline-15-windows-event` | Risky |
 | 16 | L2(谨慎) | #Windows鏇存柊瀹夎璁板綍 | ✅ 已覆盖 | `baseline-16-windows-update-record` | Careful |
-| 17 | L0(安全) | #Installer鐩綍 | ✅ 已覆盖 | `baseline-17-installer-dir` | Careful |
+| 17 | L0(安全) | #Installer鐩綍 | ⚠️ 0.07 移除 | — | — |
 | 18 | L2(谨慎) | #鎹熷潖鐨凙ppx | ✅ 已覆盖 | `baseline-18-corrupted-appx` | Careful |
 | 19 | L2(谨慎) | #绯荤粺杩樺師鐐? | ✅ 已覆盖 | `baseline-19-restore-point` | Careful |
 | 20 | L2(谨慎) | #闆跺敭婕旂ず绂荤嚎鍐呭 | ✅ 已覆盖 | `baseline-20-retail-demo` | Careful |
@@ -46,10 +47,10 @@
 | 30 | L2(谨慎) | #缂╃暐鍥剧紦瀛? | ✅ 已覆盖 | `baseline-30-thumbnail-cache` | Careful |
 | 31 | L3(风险) | #WinINet缃戦〉缂撳瓨 | ✅ 已覆盖 | `baseline-31-wininet-webcache` | Risky |
 | 32 | L2(谨慎) | #WinINet Cookies | ✅ 已覆盖 | `baseline-32-wininet-cookies` | Risky |
-| 33 | L2(谨慎) | #Package Cache鐩綍 | ✅ 已覆盖 | `baseline-33-package-cache` | Careful |
+| 33 | L2(谨慎) | #Package Cache鐩綍 | ⚠️ 0.07 移除 | — | — |
 | 34 | L2(谨慎) | #Windows Defender淇濇姢鍘嗗彶璁板綍 | ✅ 已覆盖 | `baseline-34-defender-history` | Careful |
 | 35 | L2(谨慎) | #WebPI缂撳瓨 | ✅ 已覆盖 | `baseline-35-webpi-cache` | Careful |
-| 36 | L2(谨慎) | #鏂扮増Visual Studio瀹夎婧愮紦瀛? | ✅ 已覆盖 | `baseline-36-vs-installer-cache` | Careful |
+| 36 | L2(谨慎) | #鏂扮増Visual Studio瀹夎婧愮紦瀛? | ⚠️ 0.07 移除 | — | — |
 | 37 | L3(风险) | #Boot澶囦唤淇℃伅 | ✅ 已覆盖 | `baseline-37-boot-backup` | Risky |
 | 38 | L2(谨慎) | #纭摼鎺ュ浠? | ✅ 已覆盖 | `baseline-38-hardlink-backup` | Careful |
 | 39 | L2(谨慎) | #浼氬０浼氬奖绱犳潗瀛樻。 | ✅ 已覆盖 | `baseline-39-corel-videostudio` | Careful |
@@ -74,21 +75,21 @@
 | 58 | L0(安全) | #纭摼鎺ュ悎骞讹紙杈冩參锛? | ➖ 已裁撤 | — | — |
 | 59 | L0(安全) | #杩囨湡椹卞姩 | ✅ 已覆盖 | `baseline-59-obsolete-drivers` | Careful |
 | 60 | L0(安全) | #杩囨湡Appx搴旂敤 | ✅ 已覆盖 | `baseline-60-obsolete-appx` | Careful |
-| 61 | L0(安全) | #Installer鍩虹嚎缂撳瓨 | ✅ 已覆盖 | `baseline-61-installer-patch-cache` | Safe |
-| 62 | L0(安全) | #Office瀹夎婧? | ✅ 已覆盖 | `baseline-62-office-install-source` | Careful |
-| 63 | L0(安全) | #Office 365/2016瀹夎婧? | ✅ 已覆盖 | `baseline-63-office-c2r-source` | Careful |
+| 61 | L0(安全) | #Installer鍩虹嚎缂撳瓨 | ⚠️ 0.07 移除 | — | — |
+| 62 | L0(安全) | #Office瀹夎婧? | ⚠️ 0.07 移除 | — | — |
+| 63 | L0(安全) | #Office 365/2016瀹夎婧? | ⚠️ 0.07 移除 | — | — |
 | 64 | L0(安全) | #鑻规灉iTunes澶囦唤 | ❌ 红线裁撤 | — | — |
-| 65 | L0(安全) | #鐟炴槺澹板崱椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-65-realtek-audio-cache` | Careful |
-| 66 | L0(安全) | #Java瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-66-java-install-cache` | Careful |
-| 67 | L0(安全) | #Intel椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ✅ 已覆盖 | `baseline-67-intel-driver-cache` | Careful |
-| 68 | L0(安全) | #鑻变紵杈鹃┍鍔ㄥ畨瑁呮簮缂撳瓨锛坆y YukiSakura锛? | ✅ 已覆盖 | `baseline-68-nvidia-driver-cache` | Careful |
-| 69 | L1(推荐) | #鑻变紵杈鹃┍鍔ㄥ畨瑁呭寘锛坆y Ailick锛? | ✅ 已覆盖 | `baseline-69-nvidia-downloader` | Recommended |
-| 70 | L0(安全) | #Microsoft SQL Server鏇存柊缂撳瓨锛坆y Honry銆佹挄瑁備簲缁寸┖闂达級 | ✅ 已覆盖 | `baseline-70-sqlserver-update-cache` | Careful |
-| 71 | L0(安全) | #Adobe Acrobat瀹夎婧愮紦瀛橈紙by Honry锛? | ✅ 已覆盖 | `baseline-71-adobe-acrobat-cache` | Safe |
+| 65 | L0(安全) | #鐟炴槺澹板崱椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ⚠️ 0.07 移除 | — | — |
+| 66 | L0(安全) | #Java瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ⚠️ 0.07 移除 | — | — |
+| 67 | L0(安全) | #Intel椹卞姩瀹夎婧愮紦瀛橈紙by YukiSakura锛? | ⚠️ 0.07 移除 | — | — |
+| 68 | L0(安全) | #鑻变紵杈鹃┍鍔ㄥ畨瑁呮簮缂撳瓨锛坆y YukiSakura锛? | ⚠️ 0.07 移除 | — | — |
+| 69 | L1(推荐) | #鑻变紵杈鹃┍鍔ㄥ畨瑁呭寘锛坆y Ailick锛? | ⚠️ 0.07 移除 | — | — |
+| 70 | L0(安全) | #Microsoft SQL Server鏇存柊缂撳瓨锛坆y Honry銆佹挄瑁備簲缁寸┖闂达級 | ⚠️ 0.07 移除 | — | — |
+| 71 | L0(安全) | #Adobe Acrobat瀹夎婧愮紦瀛橈紙by Honry锛? | ⚠️ 0.07 移除 | — | — |
 | 72 | L0(安全) | #灏忕孩浼炰复鏃舵枃浠? | ✅ 已覆盖 | `baseline-72-avira-temp` | Safe |
-| 73 | L0(安全) | #Microsoft .NET瀹夎缂撳瓨锛坆y 鎾曡浜旂淮绌洪棿锛? | ✅ 已覆盖 | `baseline-73-dotnet-install-cache` | Careful |
+| 73 | L0(安全) | #Microsoft .NET瀹夎缂撳瓨锛坆y 鎾曡浜旂淮绌洪棿锛? | ⚠️ 0.07 移除 | — | — |
 
-## 脚注:主动裁撤的 3 项
+## 脚注:主动裁撤 / 红线裁撤 / 0.07 移除的项目
 
 | 上游# | 项目 | 裁撤理由 |
 |---:|---|---|
@@ -96,8 +97,11 @@
 | 58 | 硬链接合并(较慢) | WinSxS 硬链接合并由 DISM 组件清理(#1,已覆盖)内部处理;独立做全盘硬链接扫描/合并耗时长、易误伤,由被取代组件清理统一承担。 |
 | 64 | 苹果iTunes备份 | 路径为 `%AppData%\Apple Computer\MobileSync\Backup\`，属 iPhone 备份（含通讯录/照片/短信等**真实用户数据**），按「绝不删除用户数据」红线整条裁撤。 |
 
+> **0.07 需求 2 另移除 14 条**（上游 #17 / #33 / #36 / #61 / #62 / #63 / #65 / #66 / #67 / #68 / #69 / #70 / #71 / #73）：这些项均属「安装源 / 安装缓存 / 驱动安装包 / 更新缓存」，删除后可能导致对应软件**无法卸载 / 修复 / 更新**（实测表现为 Office 2024 打不开并报错）。按「绝不破坏系统 / 第三方应用」红线整条移除，宁可漏清、绝不错清。
+
 ## 结论
 
-- 上游 73 条中,69 条由 `baseline-*` 直接覆盖,3 条以等价能力承担,1 条按红线主动裁撤(`#64 苹果 iTunes 备份`)。
+- 上游 73 条中,**55** 条由 `baseline-*` 直接覆盖,3 条以等价能力承担,3 条按裁撤处理(2 条主动裁撤 + 1 条红线裁撤)。
 - 其中 2 条（CompactOs #57、硬链接合并 #58）为经论证主动裁撤，均不减少任何「用户可清理垃圾」的能力；另 1 条（#64 苹果 iTunes 备份）因触及「绝不删除用户数据」红线裁撤。
-- 另新增 101 条上游不具备的清理规则,`baseline-*` 合计 69 条,总规则数 170。
+- **0.07 需求 2 另移除 14 条**上游安装源 / 安装缓存项(见上方脚注)，避免删除后软件无法卸载 / 修复 / 更新。
+- 另新增 112 条上游不具备的清理规则,`baseline-*` 合计 55 条,总规则数 167。
